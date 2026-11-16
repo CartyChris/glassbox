@@ -44,5 +44,23 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   `delegate` (orch41) has depth 1. Agent mode = `swe41Run`; the self-improvement loop (`evolve41`) edits only the H41
   harness — never the core protocol, tasks, verifiers or gate. E2E: start dev/pass41/pw/servers.mjs, run e2e41.mjs.
 
+- Pass 42 (dev/pass42; `node dev/pass42/pw/gates42.mjs <gate>` runs any one check):
+  - Tool approvals live in ONE place: `trust42(spec,args)` inside `toolInvoke`. A new tool source must be classed in
+    `trustKind42` (unknown = change = asks). Never add a `confirm()` or a side path.
+  - Streaming renders in place (`streamPatch42`/`morph42`); `stream42.mjs` checks every frame equals a fresh render. If you
+    change `turn40HTML`, run it. Markdown for messages goes through `md42(m)` (cached), not `md40` directly.
+  - Read layout once: mark, measure, then edit (see `clamp36`). A loop that reads `scrollHeight` after each write is a
+    forced layout per item. Check with `node dev/pass42/pw/cost42.mjs <url> <tab>` (layoutCount should be small).
+  - Native code: only `native/rust/simjoin` ships. Rule in `native/LEDGER.md`: ≥3× on the path people use AND identical
+    output, measured by `nat42.mjs`, with the JavaScript kept as reference and fallback. After changing it run
+    `bash native/build.sh` in the dev tree, rebuild the page, then `bash native/build.sh --verify`.
+  - Self-upgrade: `upGate42` (panel/theme/skill/agent rule) and `coreGate42` + `coreVerdict42` (the app's own source, on
+    a copy judged against an untouched copy in the same sandbox) are the gates. `coreProtected42` lists what no model
+    edit may touch — the gauntlet, these gates, `trust*`, `app42Safe`, the CSP. Add new gates to that list.
+  - Local models (`upIsLocal42`) are additions-only everywhere in Upgrade; ask Ollama for `reasoning:{effort:'none'}`
+    when you need an answer rather than a think.
+  - Nod is reached only through the bridge `/proxy` (`nodCall42`); `nodReq42` builds the request and refuses non-API paths.
+  - Performance claims are old-vs-new back to back (`ab42.mjs`), never one absolute run — this machine swings ±30%.
+
 ## Deploy
 `vercel --prod --yes --scope cloud-ops-game-time` from this folder, then confirm the live `GlassBox.html` hash equals the local one.

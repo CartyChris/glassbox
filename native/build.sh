@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Build GlassBox's native kernel (Rust) to WebAssembly and embed it (base64) for the single-file app.
+#   bash native/build.sh            build, write p42/native-data.js (dev tree) or print sizes
+#   bash native/build.sh --verify   rebuild and check the bytes equal the ones inside ../GlassBox.html
+# Needs: Rust with `rustup target add wasm32-unknown-unknown`. Nothing else has to be installed.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"; OUT="$HERE/out"; mkdir -p "$OUT"
+
+# Rust: exact set-similarity join (the linker is Rust's own rust-lld)
+( cd "$HERE/rust/simjoin" && CARGO_TARGET_DIR="$HERE/target" \
+  RUSTFLAGS="-C strip=symbols --remap-path-prefix=$HERE=. --remap-path-prefix=$HOME=~" \
+  cargo build --release --target wasm32-unknown-unknown --quiet )
+cp "$HERE/target/wasm32-unknown-unknown/release/gb_simjoin.wasm" "$OUT/simjoin.wasm"
+
+b64(){ base64 < "$1" | tr -d '\n'; }
+sha(){ shasum -a 256 "$1" | cut -d' ' -f1; }
+if [ "${1:-}" = "--verify" ]; then
+  HTML="${2:-$HERE/../GlassBox.html}"; [ -f "$HTML" ] || HTML="$HERE/../../GlassBox.html"
+  ok=1
+  for pair in "NAT42_SJ_B64:simjoin.wasm"; do
+    name="${pair%%:*}"; file="${pair##*:}"
+    emb="$(grep -o "const $name='[A-Za-z0-9+/=]*'" "$HTML" | head -1 | sed "s/const $name='//; s/'$//")"
+    if [ -n "$emb" ] && [ "$emb" = "$(b64 "$OUT/$file")" ]; then echo "same  $file  $(wc -c < "$OUT/$file" | tr -d ' ') bytes  sha256 $(sha "$OUT/$file" | cut -c1-16)";
+    else echo "DIFF  $file (embedded bytes differ from a fresh build)"; ok=0; fi
+  done
+  [ "$ok" = 1 ] && echo "PASS: the WebAssembly in the build is byte-identical to a fresh build from source" || { echo "FAIL"; exit 1; }
+  exit 0
+fi
+DATA="$HERE/../p42/native-data.js"
+if [ -d "$(dirname "$DATA")" ]; then
+  { echo "/* Native kernel, built by native/build.sh from native/rust/simjoin (source is in the repo). */"
+    echo "const NAT42_SJ_B64='$(b64 "$OUT/simjoin.wasm")';"; } > "$DATA"
+  echo "wrote $DATA"
+fi
+echo "simjoin.wasm $(wc -c < "$OUT/simjoin.wasm" | tr -d ' ') bytes"

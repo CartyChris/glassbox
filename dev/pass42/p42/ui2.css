@@ -1,0 +1,22 @@
+/* Upgrade */
+.up42-chks{display:grid;gap:5px;margin:10px 0}
+.up42-chk{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink2)}
+.up42-chk .ic40{width:15px;height:15px;flex:0 0 auto}
+.up42-chk.ok .ic40{color:var(--good)}.up42-chk.bad .ic40{color:var(--bad)}.up42-chk.warn .ic40{color:var(--warn)}
+.up42-chk.bad{color:var(--ink)}
+.up42-sw{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.up42-sw span{width:26px;height:26px;border-radius:8px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent)}
+.up42-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.up42-th{display:grid;gap:6px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--ink) 4.5%,transparent)}
+#up-ask{width:100%;min-height:76px}
+.ct42{margin-top:10px}
+
+.core42-p{margin:8px 0}.core42-p .patchbox{max-height:26vh;margin:4px 0;white-space:pre-wrap;word-break:break-word}
+.core42-del{border-left:3px solid var(--bad,#e5484d);opacity:.85}.core42-add{border-left:3px solid var(--good,#30a46c)}
+
+/* long pages of cards: a card that is off screen is not laid out or painted until it is scrolled to */
+#view-settings .wrap>.card,#view-local .wrap>.card,#view-modelhub .wrap>.card,#view-customise .wrap>.card,#view-library .wrap>.card{content-visibility:auto;contain-intrinsic-size:auto 420px}
+
+/* the sidebar filter and pins stay in reach however far the list is scrolled */
+:root[data-shell="side"] #side42{position:sticky;top:-10px;z-index:3;margin:-10px -6px 4px;padding:14px 8px 9px;background:color-mix(in srgb,var(--bg2,var(--bg)) 97%,var(--ink));border-bottom:.5px solid color-mix(in srgb,var(--ink) 9%,transparent)}
+:root[data-shell="side"] #tabs{scroll-padding-top:140px}

@@ -75,6 +75,51 @@ one reports *why*, because an unexplained warning is noise.
 
 ---
 
+## What the latest pass added
+
+**Home.** The app opens on one page: a box to type into (Chat, Agent or Research), starts picked from your setup
+answers, your recent chats, and a plain list of what is ready and what is not — with the one button that fixes each.
+The sidebar has a filter, pins and recents. Every earlier look, theme and layout is still in Customise, plus two new
+ones (Jet: flat and fast; High contrast).
+
+**Approvals per call.** Tools that only look run. Tools that change something wait for your yes, on a card that shows
+exactly what will be sent. You can also make everything ask, or nothing. A tool you always allow is not asked about again.
+
+**Upgrade — the app improves itself, with any model.** Describe what you want. A model you choose (OpenRouter, any
+provider, or a local one) proposes a new panel, a theme, a skill or a rule for the agent; the app checks it; nothing is
+installed until you press Apply; everything can be undone. Local models are held to *additions only*. **Change the app
+itself** goes further: the model edits a copy of the app's own source, and you only get that copy if it starts and passes
+all of the app's own checks, next to an untouched copy, in a sandbox that cannot see your data.
+
+**Nod.** [Nod](https://github.com/n8n-io/nod) is n8n's personal agent with its own computer and browser. The Nod tab
+sends errands to a Nod you run, shows what it says and answers its approval requests. Any model here can hand work to it.
+Nod refuses web pages on purpose, so this goes through the bridge.
+
+**More platforms, and sign-in.** Meta Muse Spark, OpenAI, Anthropic, Together, Fireworks and Perplexity are one switch
+and a key away (Models → Providers). "Sign in with OpenRouter" gets a key without copying one.
+
+**A terminal anywhere.** `bash cloud/start-terminal.sh` prints one connect code; paste it in Terminal → Your own host.
+A Codespace on this repo prints it for you and comes with Claude Code, Codex, Gemini CLI, OpenCode and Kimi Code.
+"Shared session" lets Ghostty, Warp or any terminal app join the same shell (`tmux attach -t glassbox`).
+
+**Faster.** Old build against new, measured back to back with the CPU slowed four times to stand in for a phone:
+
+| | Before | After |
+|---|---|---|
+| Work blocking the page at start | 1,650 ms | 775 ms |
+| Switching tabs (typical / slow) | 102 / 260 ms | 55 / 126 ms |
+| Drawing a streamed answer (300 updates) | 1,277 ms | 472 ms |
+| Re-drawing a 200-message chat | 369 ms | 53 ms |
+| Background work while idle (per 5 s) | 271 ms | 84 ms |
+| Finding near-duplicates in 2,000 dataset rows | 3,318 ms | 22 ms |
+
+The last row (measured at full speed) is the one piece of native code: a Rust set-similarity join compiled to WebAssembly
+([native/](native/), 59 KB, identical results to the JavaScript it replaced, which stays as the fallback). Everything
+else that was slow was the page doing the same drawing twice, and was fixed there. A C scanner was also built, measured
+at under 3× and deleted — [native/LEDGER.md](native/LEDGER.md) has the numbers.
+
+---
+
 ## Everything else
 
 **Models and providers** — any model id on any OpenAI-compatible provider, live `/models`
@@ -208,6 +253,13 @@ values on `window.__gb`, which is how its own test suite drives it:
 const span = window.__gb.spanStart('my-call', 'llm', { model: 'x' });
 window.__gb.spanEnd(span, acc);
 console.log(window.__gb.checkReasoning().flags);
+```
+
+The WebAssembly inside the page is built from [native/rust/simjoin](native/rust/simjoin). To rebuild it, or to prove the
+bytes in `GlassBox.html` came from that source (needs Rust with the `wasm32-unknown-unknown` target):
+
+```bash
+bash native/build.sh --verify
 ```
 
 ---
