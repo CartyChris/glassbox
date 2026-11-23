@@ -62,5 +62,19 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Nod is reached only through the bridge `/proxy` (`nodCall42`); `nodReq42` builds the request and refuses non-API paths.
   - Performance claims are old-vs-new back to back (`ab42.mjs`), never one absolute run — this machine swings ±30%.
 
+- Pass 43 (dev/pass43): the phone tab bar.
+  - Never let the page itself scroll or bounce: views scroll (`overscroll-behavior-y:contain`), `html,body` are `none`.
+    Fixed chrome on iOS moves with a page bounce.
+  - Anything that runs on `resize` / `visualViewport` resize writes only on change (`attr43`). Check:
+    `node dev/pass43/pw/iosprobe.mjs <url>` — it must PASS (and it FAILS on the pass-42 build, so it can).
+  - Never call `scrollIntoView` on navigation chrome: on iOS it can scroll the page; scroll the row itself.
+  - Do not put `user-select:none` on a container that holds a text field: iOS will not type into it.
+  - Tab-bar edits go through the pure `hub43*` functions and `hub39Complete`; every switched-on section must stay in
+    exactly one tab (`bar43.mjs` checks it after every step). `hub39Visible` drops non-sections (the ＋ button has no id).
+  - Tabs: 2–5 (`HUB43_MIN`/`HUB43_MAX`). A hub icon is an ICONS36 key or `l:<IC40 key>`; render with `hub39Ic`.
+  - Any CSS or layout change after the layout audit ran means the audit runs again before shipping
+    (`node dev/pass39/pw/overlap39.mjs <url> 440` and `ENG=chromium … 375`, both TOTAL 0). Pass 42 shipped 20 failures this way.
+  - No `content-visibility:auto` on phone pages: its stand-in heights make the page jump while scrolling.
+
 ## Deploy
 `vercel --prod --yes --scope cloud-ops-game-time` from this folder, then confirm the live `GlassBox.html` hash equals the local one.

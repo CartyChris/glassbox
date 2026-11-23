@@ -1,0 +1,14 @@
+import { webkit } from 'playwright';
+const b = await webkit.launch(); const p = await (await b.newContext({ viewport: { width: +(process.argv[3]||393), height: 852 }, isMobile: true, hasTouch: true })).newPage();
+await p.addInitScript(() => { try { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); } catch (_) {} });
+await p.goto(process.argv[2], { waitUntil: 'load' }); await p.waitForFunction(() => window.__gb && document.querySelector('.view.active')); await p.waitForTimeout(800);
+console.log(JSON.stringify(await p.evaluate(async () => { hub43Edit(); await new Promise(r => setTimeout(r, 300));
+  document.querySelectorAll('.hub43 details').forEach(d => d.open = true); document.querySelector('[data-iconfor="0"]').click(); await new Promise(r => setTimeout(r, 200));
+  const m = document.querySelector('.overlay .modal'), R = m.getBoundingClientRect();
+  const lim = R.left + m.clientLeft + m.clientWidth + 1; const wide = [...m.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > lim).map(e => e.tagName + '.' + String(e.className).slice(0, 30) + ' ' + Math.round(e.getBoundingClientRect().right) + '/' + Math.round(e.scrollWidth)).slice(0, 12);
+  const cul = []; const walk = el => { for (const c of [...el.children]) { const d = c.style.display; c.style.display = 'none'; const sw = m.scrollWidth; c.style.display = d; if (sw <= m.clientWidth) { cul.push(c.tagName + '.' + String(c.className).slice(0, 40) + ' ' + (c.getAttribute('data-hub') || '')); walk(c); } } };
+  walk(m);
+  const tryHide = sel => { const els = [...m.querySelectorAll(sel)]; const ds = els.map(e => e.style.display); els.forEach(e => e.style.display = 'none'); const sw = m.scrollWidth; els.forEach((e, i) => e.style.display = ds[i]); return sel + ':' + sw; };
+  cul.push(...['.hub43-act', '.hub43-act select', '.hub43-grid', '.hub43-preview', '.seg39', '.hub43-top', '.hub43-row', '.hub43-addv', 'p.help', '.hub43-opts', 'details', '.hub43-pick', '.hub43-vn small'].map(tryHide));
+  return { modalW: Math.round(R.width), scrollW: m.scrollWidth, clientW: m.clientWidth, wide, culprits: cul.slice(0, 12) }; })));
+await b.close();

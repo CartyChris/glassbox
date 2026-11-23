@@ -1,0 +1,77 @@
+/* ── Pass 43: a steady tab bar on iOS ─────────────────────────────────── */
+/* The page itself never scrolls (each view does), so it must never bounce either: a bounce drags the fixed bar with it.
+   A view keeps its own overscroll, so reaching the end of a list does not pass the pull on to the page. */
+html,body{overscroll-behavior:none}
+.view{overscroll-behavior-y:contain}
+/* Navigation chrome behaves like a native control: no grey flash, no text selection or callout on a long press, no
+   double-tap zoom. (Not on the title bar or the section sheet: they hold text fields, and iOS will not type into a field
+   inside a user-select:none parent.) */
+#dock36,#subnav39,#sheet39,:root[data-navsheet="1"] nav.tabs .tab{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#dock36,#subnav39,#sheet39{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* its own compositing layer: siblings animating (the press state, a toast) no longer make the glass behind it flicker */
+:root[data-shell="dock"] #dock36{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;
+  transition:transform .3s var(--ease),opacity .2s var(--ease),visibility 0s}
+/* typing: the bar steps aside like a native tab bar (iOS would otherwise leave it floating over the keyboard) */
+:root[data-shell="dock"][data-kb="1"] #dock36{-webkit-transform:translate3d(0,calc(100% + 48px),0);transform:translate3d(0,calc(100% + 48px),0);
+  opacity:0;visibility:hidden;pointer-events:none;transition:transform .22s var(--ease),opacity .15s var(--ease),visibility 0s .22s}
+:root[data-motion="off"] #dock36{transition:none!important}
+#dock36 button:active{transition-duration:.05s}
+/* labels: always, only under the selected tab, or never (the name stays in each button's accessible label) */
+:root[data-hublabels="none"] #dock36 button span,:root[data-hublabels="active"] #dock36 button:not(.on) span{display:none}
+:root[data-hublabels="none"] #dock36 button .ic36{width:26px;height:26px}
+
+/* ── the tab-bar editor ───────────────────────────────────────────────── */
+.hub43 .seg39{margin:4px 0 8px}
+.hub43-preview{display:flex;gap:2px;padding:5px;margin:6px 0 12px;border-radius:28px;background:var(--glass,var(--panel2));
+  box-shadow:0 10px 28px -12px rgba(0,0,0,.45),inset 0 0 0 .5px color-mix(in srgb,var(--ink) 12%,transparent)}
+.hub43-pb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:22px;color:var(--ink2);font:600 10.5px/1.1 var(--sans)}
+.hub43-pb b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hub43-pb.on{color:var(--acc);background:color-mix(in srgb,var(--ink) 11%,transparent)}
+.hub43-pb .ic36{width:22px;height:22px}
+.hub43-preview[data-labels="none"] .hub43-pb b,.hub43-preview[data-labels="active"] .hub43-pb:not(.on) b{display:none}
+.hub43-list{display:flex;flex-direction:column;gap:10px}
+.hub43-card{border-radius:18px;background:color-mix(in srgb,var(--ink) 5%,transparent);padding:8px 10px 10px;transition:transform .18s var(--ease)}
+.hub43-card.drag43,.hub43-row.drag43{transition:none;position:relative;z-index:3;box-shadow:0 14px 34px -10px rgba(0,0,0,.5);background:var(--panel2)}
+.hub43-top{display:flex;align-items:center;gap:6px}
+.hub43-name{flex:1 1 auto;min-width:0;font-weight:600}
+.hub43-grip,.hub43-ic,.hub43-sq{flex:0 0 auto;display:grid;place-items:center;border:0;background:transparent;color:var(--ink2);border-radius:10px;cursor:pointer;padding:0}
+.hub43-grip{width:28px;height:36px;cursor:grab;touch-action:none;color:var(--ink3)}
+.hub43-ic{width:40px;height:40px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);border-radius:12px}
+.hub43-ic .ic36{width:22px;height:22px}
+.hub43-sq{width:34px;height:34px}
+.hub43-sq:disabled{opacity:.3;cursor:default}
+.hub43-sq .ic36,.hub43-grip .ic36{width:18px;height:18px}
+.hub43-views{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.hub43-row{display:flex;align-items:center;gap:4px;padding:2px 2px 2px 0;border-radius:12px;transition:transform .16s var(--ease)}
+.hub43-vn{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:7px;font-size:14px}
+.hub43-vn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hub43-vn small{color:var(--ink3);font-size:11px;white-space:nowrap}
+.hub43-vn .ic36{width:17px;height:17px;flex:0 0 auto;color:var(--ink3)}
+.hub43-act{position:relative;flex:0 0 auto;width:38px;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--ink2);overflow:hidden}
+.hub43-act .ic36{width:20px;height:20px}
+/* the real control is the native picker laid over the icon: one tap opens it, and it reads as a menu to VoiceOver */
+.hub43-act select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;padding:0;border:0;-webkit-appearance:none;appearance:none}
+.hub43-act:focus-within{outline:2px solid var(--acc);outline-offset:1px}
+.hub43-addv,.hub43-add select{width:100%;margin-top:8px;font-size:13px}
+.hub43-pick{margin:8px 0 4px}
+.hub43-q{width:100%;margin-bottom:8px}
+.hub43-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px;max-height:200px;overflow-y:auto;overscroll-behavior:contain}
+.hub43-grid button{aspect-ratio:1;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--ink2);cursor:pointer;padding:0;min-width:0;min-height:0}
+.hub43-grid button.on{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.hub43-grid button .ic36{width:21px;height:21px}
+.hub43-opts{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.hub43-opt{display:flex;flex-direction:column;gap:4px}
+.hub43-opt>span{font-size:12.5px;color:var(--ink3);font-weight:600}
+.hub43-opt .seg39{margin:0}
+@media (max-width:420px){.hub43-sq{width:30px}}
+.hub43-sec{margin-top:6px}
+.hub43-sec>summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 6px;border-radius:10px;cursor:pointer;font-size:13px;color:var(--ink2)}
+.hub43-sec>summary::-webkit-details-marker{display:none}
+.hub43-sec>summary .ic36{width:16px;height:16px;transition:transform .18s var(--ease)}
+.hub43-sec[open]>summary .ic36{transform:rotate(90deg)}
+.hub43-sec>summary b{color:var(--ink);font-weight:600}
+/* landscape on a notched iPhone: the bar, the title bar and the content stay clear of the notch and the rounded corners */
+:root[data-shell="dock"] #dock36{left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right))}
+:root[data-shell="dock"] .view{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+:root[data-shell="dock"] header.top{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+:root[data-shell="dock"] #subnav39{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}

@@ -7,8 +7,9 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; OUT="$HERE/out"; mkdir -p "$OUT"
 
 # Rust: exact set-similarity join (the linker is Rust's own rust-lld)
+# CARGO_ENCODED_RUSTFLAGS (0x1f-separated), not RUSTFLAGS: a folder name with spaces would split a flag in two
 ( cd "$HERE/rust/simjoin" && CARGO_TARGET_DIR="$HERE/target" \
-  RUSTFLAGS="-C strip=symbols --remap-path-prefix=$HERE=. --remap-path-prefix=$HOME=~" \
+  CARGO_ENCODED_RUSTFLAGS="$(printf -- '-Cstrip=symbols\037--remap-path-prefix=%s=.\037--remap-path-prefix=%s=~' "$HERE" "$HOME")" \
   cargo build --release --target wasm32-unknown-unknown --quiet )
 cp "$HERE/target/wasm32-unknown-unknown/release/gb_simjoin.wasm" "$OUT/simjoin.wasm"
 

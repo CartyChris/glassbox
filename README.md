@@ -75,7 +75,16 @@ one reports *why*, because an unexplained warning is noise.
 
 ---
 
-## What the latest pass added
+## What the latest passes added
+
+**A tab bar that behaves like a native one, arranged your way (pass 43).** On a phone the app has a floating tab bar.
+As a Home Screen app on iPhone it no longer bounces with the page, flashes grey on a tap or rebuilds itself as you move
+around, it gives way to the keyboard the way a native tab bar does, and it keeps clear of the notch in landscape. Tap
+**All → Edit tab bar** to arrange it: two to five tabs (plus All), each holding one page or a group of pages; any of 120
+icons (searchable); any name; drag tabs and pages to reorder them; labels always, only under the selected tab, or off;
+and whether a tab reopens where you left it or at its first page. *Start again from* rebuilds it from your setup
+answers or from the section groups. Whatever you do, every section that is switched on stays in exactly one tab.
+
 
 **Home.** The app opens on one page: a box to type into (Chat, Agent or Research), starts picked from your setup
 answers, your recent chats, and a plain list of what is ready and what is not — with the one button that fixes each.
@@ -102,15 +111,15 @@ and a key away (Models → Providers). "Sign in with OpenRouter" gets a key with
 A Codespace on this repo prints it for you and comes with Claude Code, Codex, Gemini CLI, OpenCode and Kimi Code.
 "Shared session" lets Ghostty, Warp or any terminal app join the same shell (`tmux attach -t glassbox`).
 
-**Faster.** Old build against new, measured back to back with the CPU slowed four times to stand in for a phone:
+**Faster (pass 42).** Old build against new, measured back to back with the CPU slowed four times to stand in for a phone:
 
 | | Before | After |
 |---|---|---|
-| Work blocking the page at start | 1,650 ms | 775 ms |
-| Switching tabs (typical / slow) | 102 / 260 ms | 55 / 126 ms |
-| Drawing a streamed answer (300 updates) | 1,277 ms | 472 ms |
-| Re-drawing a 200-message chat | 369 ms | 53 ms |
-| Background work while idle (per 5 s) | 271 ms | 84 ms |
+| Work blocking the page at start | 1,400 ms | 510 ms |
+| Switching tabs (typical / slow) | 81 / 209 ms | 41 / 95 ms |
+| Drawing a streamed answer (300 updates) | 781 ms | 203 ms |
+| Re-drawing a 200-message chat | 319 ms | 37 ms |
+| Background work while idle (per 5 s) | 122 ms | 21 ms |
 | Finding near-duplicates in 2,000 dataset rows | 3,318 ms | 22 ms |
 
 The last row (measured at full speed) is the one piece of native code: a Rust set-similarity join compiled to WebAssembly

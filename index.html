@@ -3318,12 +3318,90 @@ nav.tabs.tf42-on .tabgroup{display:none!important}
 .core42-p{margin:8px 0}.core42-p .patchbox{max-height:26vh;margin:4px 0;white-space:pre-wrap;word-break:break-word}
 .core42-del{border-left:3px solid var(--bad,#e5484d);opacity:.85}.core42-add{border-left:3px solid var(--good,#30a46c)}
 
-/* long pages of cards: a card that is off screen is not laid out or painted until it is scrolled to */
-#view-settings .wrap>.card,#view-local .wrap>.card,#view-modelhub .wrap>.card,#view-customise .wrap>.card,#view-library .wrap>.card{content-visibility:auto;contain-intrinsic-size:auto 420px}
+
 
 /* the sidebar filter and pins stay in reach however far the list is scrolled */
 :root[data-shell="side"] #side42{position:sticky;top:-10px;z-index:3;margin:-10px -6px 4px;padding:14px 8px 9px;background:color-mix(in srgb,var(--bg2,var(--bg)) 97%,var(--ink));border-bottom:.5px solid color-mix(in srgb,var(--ink) 9%,transparent)}
 :root[data-shell="side"] #tabs{scroll-padding-top:140px}
+</style>
+<style id="ds43">
+/* ── Pass 43: a steady tab bar on iOS ─────────────────────────────────── */
+/* The page itself never scrolls (each view does), so it must never bounce either: a bounce drags the fixed bar with it.
+   A view keeps its own overscroll, so reaching the end of a list does not pass the pull on to the page. */
+html,body{overscroll-behavior:none}
+.view{overscroll-behavior-y:contain}
+/* Navigation chrome behaves like a native control: no grey flash, no text selection or callout on a long press, no
+   double-tap zoom. (Not on the title bar or the section sheet: they hold text fields, and iOS will not type into a field
+   inside a user-select:none parent.) */
+#dock36,#subnav39,#sheet39,:root[data-navsheet="1"] nav.tabs .tab{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#dock36,#subnav39,#sheet39{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* its own compositing layer: siblings animating (the press state, a toast) no longer make the glass behind it flicker */
+:root[data-shell="dock"] #dock36{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;
+  transition:transform .3s var(--ease),opacity .2s var(--ease),visibility 0s}
+/* typing: the bar steps aside like a native tab bar (iOS would otherwise leave it floating over the keyboard) */
+:root[data-shell="dock"][data-kb="1"] #dock36{-webkit-transform:translate3d(0,calc(100% + 48px),0);transform:translate3d(0,calc(100% + 48px),0);
+  opacity:0;visibility:hidden;pointer-events:none;transition:transform .22s var(--ease),opacity .15s var(--ease),visibility 0s .22s}
+:root[data-motion="off"] #dock36{transition:none!important}
+#dock36 button:active{transition-duration:.05s}
+/* labels: always, only under the selected tab, or never (the name stays in each button's accessible label) */
+:root[data-hublabels="none"] #dock36 button span,:root[data-hublabels="active"] #dock36 button:not(.on) span{display:none}
+:root[data-hublabels="none"] #dock36 button .ic36{width:26px;height:26px}
+
+/* ── the tab-bar editor ───────────────────────────────────────────────── */
+.hub43 .seg39{margin:4px 0 8px}
+.hub43-preview{display:flex;gap:2px;padding:5px;margin:6px 0 12px;border-radius:28px;background:var(--glass,var(--panel2));
+  box-shadow:0 10px 28px -12px rgba(0,0,0,.45),inset 0 0 0 .5px color-mix(in srgb,var(--ink) 12%,transparent)}
+.hub43-pb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:22px;color:var(--ink2);font:600 10.5px/1.1 var(--sans)}
+.hub43-pb b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hub43-pb.on{color:var(--acc);background:color-mix(in srgb,var(--ink) 11%,transparent)}
+.hub43-pb .ic36{width:22px;height:22px}
+.hub43-preview[data-labels="none"] .hub43-pb b,.hub43-preview[data-labels="active"] .hub43-pb:not(.on) b{display:none}
+.hub43-list{display:flex;flex-direction:column;gap:10px}
+.hub43-card{border-radius:18px;background:color-mix(in srgb,var(--ink) 5%,transparent);padding:8px 10px 10px;transition:transform .18s var(--ease)}
+.hub43-card.drag43,.hub43-row.drag43{transition:none;position:relative;z-index:3;box-shadow:0 14px 34px -10px rgba(0,0,0,.5);background:var(--panel2)}
+.hub43-top{display:flex;align-items:center;gap:6px}
+.hub43-name{flex:1 1 auto;min-width:0;font-weight:600}
+.hub43-grip,.hub43-ic,.hub43-sq{flex:0 0 auto;display:grid;place-items:center;border:0;background:transparent;color:var(--ink2);border-radius:10px;cursor:pointer;padding:0}
+.hub43-grip{width:28px;height:36px;cursor:grab;touch-action:none;color:var(--ink3)}
+.hub43-ic{width:40px;height:40px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);border-radius:12px}
+.hub43-ic .ic36{width:22px;height:22px}
+.hub43-sq{width:34px;height:34px}
+.hub43-sq:disabled{opacity:.3;cursor:default}
+.hub43-sq .ic36,.hub43-grip .ic36{width:18px;height:18px}
+.hub43-views{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.hub43-row{display:flex;align-items:center;gap:4px;padding:2px 2px 2px 0;border-radius:12px;transition:transform .16s var(--ease)}
+.hub43-vn{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:7px;font-size:14px}
+.hub43-vn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hub43-vn small{color:var(--ink3);font-size:11px;white-space:nowrap}
+.hub43-vn .ic36{width:17px;height:17px;flex:0 0 auto;color:var(--ink3)}
+.hub43-act{position:relative;flex:0 0 auto;width:38px;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--ink2);overflow:hidden}
+.hub43-act .ic36{width:20px;height:20px}
+/* the real control is the native picker laid over the icon: one tap opens it, and it reads as a menu to VoiceOver */
+.hub43-act select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;padding:0;border:0;-webkit-appearance:none;appearance:none}
+.hub43-act:focus-within{outline:2px solid var(--acc);outline-offset:1px}
+.hub43-addv,.hub43-add select{width:100%;margin-top:8px;font-size:13px}
+.hub43-pick{margin:8px 0 4px}
+.hub43-q{width:100%;margin-bottom:8px}
+.hub43-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px;max-height:200px;overflow-y:auto;overscroll-behavior:contain}
+.hub43-grid button{aspect-ratio:1;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--ink2);cursor:pointer;padding:0;min-width:0;min-height:0}
+.hub43-grid button.on{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.hub43-grid button .ic36{width:21px;height:21px}
+.hub43-opts{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.hub43-opt{display:flex;flex-direction:column;gap:4px}
+.hub43-opt>span{font-size:12.5px;color:var(--ink3);font-weight:600}
+.hub43-opt .seg39{margin:0}
+@media (max-width:420px){.hub43-sq{width:30px}}
+.hub43-sec{margin-top:6px}
+.hub43-sec>summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 6px;border-radius:10px;cursor:pointer;font-size:13px;color:var(--ink2)}
+.hub43-sec>summary::-webkit-details-marker{display:none}
+.hub43-sec>summary .ic36{width:16px;height:16px;transition:transform .18s var(--ease)}
+.hub43-sec[open]>summary .ic36{transform:rotate(90deg)}
+.hub43-sec>summary b{color:var(--ink);font-weight:600}
+/* landscape on a notched iPhone: the bar, the title bar and the content stay clear of the notch and the rounded corners */
+:root[data-shell="dock"] #dock36{left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right))}
+:root[data-shell="dock"] .view{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+:root[data-shell="dock"] header.top{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+:root[data-shell="dock"] #subnav39{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
 </style>
 </head>
 <body>
@@ -34509,6 +34587,52 @@ function gauntletCases(g){
         G({total:0,passed:0,failed:0,ids:[],fails:[]}),g.coreVerdict42({timeout:true},ok).ok,g.coreVerdict42(null,ok).ok].join();},
     antiExpect:v=>v==='false,false,false,false,false,false,false,false,false,false,false'});
 
+  /* ── pass 43: the phone tab bar ── */
+  add({id:'tabbar-reorder-and-move',sub:'ui',uses:['hub43Reorder','hub43MoveView'],
+    what:'tabs and pages reorder, and a page moved to another tab leaves its old one — a tab left empty goes away',
+    run:()=>{const s=[{id:'a',label:'A',icon:'',views:['x','y']},{id:'b',label:'B',icon:'',views:['z']}];
+      const m=g.hub43MoveView(s,'z',0,1),e=g.hub43MoveView(s,'x',1);
+      return [g.hub43Reorder(['p','q','r'],2,0).join(''),g.hub43Reorder(['p','q','r'],0,2).join(''),m.map(t=>t.label+':'+t.views.join('')).join(' '),e.map(t=>t.label+':'+t.views.join('')).join(' '),s[1].views.join('')].join(' | ');},
+    expect:v=>v==='rpq | qrp | A:xzy | A:y B:zx | z',
+    antiWhat:'and a move to a tab that does not exist, or a reorder out of range, changes nothing',
+    anti:()=>{const s=[{id:'a',label:'A',icon:'',views:['x']}];return [JSON.stringify(g.hub43MoveView(s,'x',3))===JSON.stringify(s),g.hub43Reorder(['p','q'],0,5).join(''),g.hub43MoveView([{id:'a',label:'A',views:['x']}],'x',0).length].join();},
+    antiExpect:v=>v==='true,pq,1'});
+  add({id:'tabbar-add-and-remove',sub:'ui',uses:['hub43Add','hub43Remove','HUB43_MAX','HUB43_MIN'],
+    what:'a page can have a tab of its own (taken out of the tab it was in), up to five tabs; removing a tab hands its pages to the tab next to it',
+    run:()=>{const s=[{id:'a',label:'A',icon:'',views:['x','y']},{id:'b',label:'B',icon:'',views:['z']}];
+      const a=g.hub43Add(s,'y','Why','l:pin').slots,r=g.hub43Remove(a,0).slots,r2=g.hub43Remove(a,1).slots;
+      return [a.map(t=>t.id+':'+t.label+':'+t.icon+':'+t.views.join('')).join(' '),r.map(t=>t.label+':'+t.views.join('')).join(' '),r2.map(t=>t.label+':'+t.views.join('')).join(' '),g.HUB43_MAX,g.HUB43_MIN].join(' | ');},
+    expect:v=>v==='a:A::x b:B::z p:y:Why:l:pin:y | B:zx Why:y | A:xz Why:y | 5 | 2',
+    antiWhat:'and a sixth tab, or removing below two, is refused with a reason and changes nothing',
+    anti:()=>{const five=[1,2,3,4,5].map(i=>({id:'h'+i,label:'H'+i,icon:'',views:['v'+i]})),two=five.slice(0,2);
+      const a=g.hub43Add(five,'v1'),r=g.hub43Remove(two,0);return [!!a.error,a.slots.length,!!r.error,r.slots.length].join();},
+    antiExpect:v=>v==='true,5,true,2'});
+  add({id:'tabbar-from-groups',sub:'ui',uses:['hub43FromGroups','hub43Short'],
+    what:'"start from the section groups" makes one tab per group, keeps the biggest four in their own order, and folds the rest into the nearest — every page kept once',
+    run:()=>{const G=[{id:'talk',label:'Chat & reasoning'},{id:'make',label:'Create'},{id:'build',label:'Build & ship'},{id:'models',label:'Models & cost'},{id:'know',label:'Knowledge'}];
+      const of={a:'talk',b:'talk',c:'make',d:'build',e:'build',f:'build',m:'models',n:'models',k:'know'};
+      const s=g.hub43FromGroups(Object.keys(of),v=>of[v],G,3);
+      return s.map(t=>t.label+':'+t.icon+':'+t.views.join('')).join(' ')+' | '+s.flatMap(t=>t.views).length+' | '+g.hub43Short('Agents & teams');},
+    expect:v=>v==='Chat:g:talk:abc Build:g:build:def Models:g:models:mnk | 9 | Agents',
+    antiWhat:'and with room for every group nothing is folded',
+    anti:()=>g.hub43FromGroups(['a','b'],v=>v==='a'?'talk':'make',[{id:'talk',label:'Chat'},{id:'make',label:'Create'}],4).map(t=>t.views.join('')).join(','),antiExpect:v=>v==='a,b'});
+  add({id:'tabbar-only-real-sections',sub:'ui',uses:['hub39Visible','hub43IconKeys'],
+    what:'the tab bar holds only real sections (the "＋ add sections" button used to ride along as a nameless one) and offers every section, group and line icon',
+    run:()=>{const v=g.hub39Visible(),k=g.hub43IconKeys({studio:1,'g:make':1,'ui:grid':1,'ui:x':1},{pin:1});
+      return [v.every(id=>typeof id==='string'&&id&&document.getElementById('view-'+id)),v.length>10,k.join(',')].join(' | ');},
+    expect:v=>v==='true | true | studio,g:make,ui:grid,l:pin',
+    antiWhat:'and no close or chevron glyph is offered as a tab icon',
+    anti:()=>g.hub43IconKeys({'ui:x':1,'ui:chev':1,'ui:more':1},{}).length,antiExpect:v=>v===0});
+  add({id:'tabbar-hides-for-typing',sub:'ui',uses:['editable43'],
+    what:'the bar steps aside for anything that brings up the keyboard: text fields, text areas, pickers and editable text',
+    run:()=>{const mk=(t,ty)=>{const e=document.createElement(t);if(ty)e.type=ty;return e;},ce=document.createElement('div');ce.contentEditable='true';document.body.appendChild(ce);
+      const r=[g.editable43(mk('input')),g.editable43(mk('input','search')),g.editable43(mk('textarea')),g.editable43(mk('select')),g.editable43(ce)].join();ce.remove();return r;},
+    expect:v=>v==='true,true,true,true,true',
+    antiWhat:'and never for buttons, checkboxes, sliders or a read-only field',
+    anti:()=>{const mk=(t,ty)=>{const e=document.createElement(t);if(ty)e.type=ty;return e;},ro=mk('input');ro.readOnly=true;
+      return [g.editable43(mk('button')),g.editable43(mk('input','checkbox')),g.editable43(mk('input','range')),g.editable43(mk('input','submit')),g.editable43(ro),g.editable43(null)].join();},
+    antiExpect:v=>v==='false,false,false,false,false,false'});
+
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -41000,6 +41124,16 @@ const GAUNTLET_SABOTAGE=[
   {id:'core-verdict-always',export:'coreVerdict42',why:'a broken copy of the app is offered as an upgrade',broken:()=>()=>({ok:true,why:''})},
   {id:'core-patch-text-lossy',export:'corePatchText42',why:'the edits handed to a coding agent lose what to find',broken:()=>p=>(p||[]).map(x=>x.replace).join('\n')},
   {id:'core-ask-terms-lost',export:'coreAskTerms42',why:'names given in the request itself are not looked up',broken:()=>()=>[]},
+
+  /* ── pass 43 ── */
+  {id:'tabbar-reorder-noop',export:'hub43Reorder',why:'dragging a tab or a page never changes the order',broken:()=>l=>(l||[]).slice()},
+  {id:'tabbar-move-duplicates',export:'hub43MoveView',why:'a page moved to another tab stays in its old one too',broken:()=>(s,v,to)=>{const n=(s||[]).map(x=>({...x,views:x.views.slice()}));if(n[to])n[to].views.push(v);return n;}},
+  {id:'tabbar-add-unbounded',export:'hub43Add',why:'the bar grows past five tabs and the page stays in two tabs',broken:()=>(s,v,l,i)=>({slots:(s||[]).map(x=>({...x,views:x.views.slice()})).concat([{id:'p:'+v,label:l||v,icon:i||v,views:[v]}])})},
+  {id:'tabbar-remove-loses-pages',export:'hub43Remove',why:'removing a tab throws its pages away',broken:()=>(s,i)=>({slots:(s||[]).filter((x,j)=>j!==i)})},
+  {id:'tabbar-groups-drop-rest',export:'hub43FromGroups',why:'the groups preset loses every page in the groups that did not get a tab',broken:()=>(vis,of,G,m)=>{const by={};(vis||[]).forEach(v=>{(by[of(v)]=by[of(v)]||[]).push(v);});return Object.keys(by).slice(0,m||4).map(id=>({id:'g:'+id,label:id,icon:'g:'+id,views:by[id]}));}},
+  {id:'tabbar-phantom-section',export:'hub39Visible',why:'the "＋" button rides along in the tab bar as a nameless section',broken:()=>()=>[null].concat(REGISTRY.tabs.map(t=>t.id).filter(Boolean))},
+  {id:'tabbar-icons-incomplete',export:'hub43IconKeys',why:'the line icons are not offered, and close/chevron glyphs are',broken:()=>s=>Object.keys(s||{})},
+  {id:'tabbar-keyboard-blind',export:'editable43',why:'the bar stays up over the keyboard (or hides for every button)',broken:()=>el=>!!el&&el.tagName==='INPUT'},
 
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
@@ -56529,7 +56663,9 @@ const HUB39_NEAR={make:['build','know','agents'],build:['make','agents','know'],
   models:['know','agents','build','make'],know:['models','agents','build','make']};
 const HUB39_DEFAULT=['make','agents','know'];
 const HUB39_SLOTS=4;
-let HUB39=Object.assign({mode:'',auto:true,slots:[],last:{},gap:'auto'},store.get('hub39',{}));
+const HUB43_MAX=5,HUB43_MIN=2;
+const NAV43={touch:false,kb:false,kbT:0};
+let HUB39=Object.assign({mode:'',auto:true,slots:[],last:{},gap:'auto',labels:'all',open:'last'},store.get('hub39',{}));
 const hub39Save=()=>store.set('hub39',HUB39);
 /* PURE. Hubs from what is switched on (in the person's order) and what their setup answers asked for.
    Every id in `visible` lands in exactly one hub. */
@@ -56561,7 +56697,7 @@ function hub39Auto(visible,wanted,groupOf){
    that is on but in no hub into the hub auto mode would have used — a newly added section is never stranded. */
 function hub39Complete(saved,auto,visible){
   const vis=new Set(visible||[]),seen=new Set();
-  const slots=(saved||[]).slice(0,HUB39_SLOTS).map(s=>({id:String(s.id||''),label:String(s.label||'Hub').slice(0,18),
+  const slots=(saved||[]).slice(0,HUB43_MAX).map(s=>({id:String(s.id||''),label:String(s.label||'Hub').slice(0,18),
     icon:String(s.icon||''),views:(s.views||[]).filter(v=>vis.has(v)&&!seen.has(v)&&seen.add(v))}));
   if(!slots.length)return auto;
   (visible||[]).forEach(v=>{
@@ -56569,10 +56705,10 @@ function hub39Complete(saved,auto,visible){
     const home=(auto.find(a=>a.views.includes(v))||{}).id;
     (slots.find(s=>s.id===home)||slots[slots.length-1]).views.push(v);
   });
-  return slots;
+  return hub43Prune(slots);
 }
 function hub39Visible(){
-  return (typeof tabOrderedIds==='function'?tabOrderedIds():REGISTRY.tabs.map(t=>t.id)).filter(id=>!tabHidden(id));
+  return (typeof tabOrderedIds==='function'?tabOrderedIds():REGISTRY.tabs.map(t=>t.id)).filter(id=>id&&!tabHidden(id));
 }
 function hub39Wanted(){
   return (ONB.picks||[]).map(id=>ONB_INTERESTS.find(x=>x.id===id)).filter(Boolean).flatMap(i=>(i.core||[]).concat(i.more||[]));
@@ -56593,9 +56729,9 @@ function hub39SetMode(mode){
   HUB39.mode=mode==='classic'?'classic':'tabs';hub39Save();
   if(document.documentElement.getAttribute('data-navsheet')==='1')shellNavSheet36(false);
   applyTabPos();applyUI();
-  toast(HUB39.mode==='classic'?'Classic view: every section in one row across the top':'Tab bar: four hubs at the bottom',2600);
+  toast(HUB39.mode==='classic'?'Classic view: every section in one row across the top':'Tab bar at the bottom',2600);
 }
-const hub39Ic=k=>ic36(k)||ic36('ui:grid');
+const hub39Ic=k=>(/^l:/.test(k||'')&&IC40[k.slice(2)]?ic40(k.slice(2),'ic36'):ic36(k))||ic36('ui:grid');
 function dock39Render(){
   const d=document.getElementById('dock36');if(!d)return;
   const slots=hub39Slots();
@@ -56603,7 +56739,7 @@ function dock39Render(){
   if(d.dataset.k39!==key){
     d.dataset.k39=key;
     d.innerHTML=slots.map(s=>`<button type="button" data-hub39="${esc(s.id)}" aria-label="${esc(s.label)}, ${s.views.length} section${s.views.length===1?'':'s'}">${hub39Ic(s.icon)}<span>${esc(s.label)}</span></button>`).join('')+
-      `<button type="button" data-d36="__all" aria-expanded="false" aria-controls="tabs">${ic36('ui:grid')}<span>All</span></button>`;
+      `<button type="button" data-d36="__all" aria-label="All sections" aria-expanded="false" aria-controls="tabs">${ic36('ui:grid')}<span>All</span></button>`;
   }
   return slots;
 }
@@ -56619,6 +56755,7 @@ function dock39Sync(){
     if(b.dataset.hub39)b.setAttribute('aria-current',on?'page':'false');
     if(b.dataset.d36==='__all')b.setAttribute('aria-expanded',sheet?'true':'false');
   });
+  attr43(document.documentElement,'data-hublabels',HUB39.labels||'all');
   subnav39(hub,v);
 }
 function dock39Tap(id){
@@ -56631,7 +56768,7 @@ function dock39Tap(id){
     if(cur!==s.views[0]&&(!v||v.scrollTop<8))return go(s.views[0]);
     if(v)v.scrollTo({top:0,behavior:'smooth'});return;
   }
-  const last=HUB39.last[id];
+  const last=HUB39.open==='first'?'':HUB39.last[id];
   go(s.views.includes(last)?last:s.views[0]);
 }
 /* The hub's sections as a segmented row under the title. Hidden when a hub has one section or outside the tab bar. */
@@ -56647,15 +56784,21 @@ function subnav39(hub,v){
     el.onclick=e=>{const b=e.target.closest('[data-sub39]');if(b)go(b.dataset.sub39);};
     head.after(el);
   }
-  el.hidden=false;
-  const key=hub.id+'|'+hub.views.join(',')+'|'+v;
+  if(el.hidden)el.hidden=false;
+  const key=hub.id+'|'+hub.views.join(',')+'|'+JSON.stringify(UI.tabLabels||{});
   if(el.dataset.k!==key){
-    el.dataset.k=key;
+    el.dataset.k=key;el._v43=null;
     el.innerHTML=hub.views.map(id=>{
       const t=REGISTRY.tabs.find(x=>x.id===id);const lab=(UI.tabLabels&&UI.tabLabels[id])||(t&&t.text)||id;
-      return `<button type="button" data-sub39="${esc(id)}"${id===v?' class="on" aria-current="page"':''}>${esc(lab)}</button>`;}).join('');
+      return `<button type="button" data-sub39="${esc(id)}">${esc(lab)}</button>`;}).join('');
+  }
+  if(el._v43!==v){
+    el._v43=v;
+    el.querySelectorAll('[data-sub39]').forEach(b=>{const on=b.dataset.sub39===v;b.classList.toggle('on',on);
+      if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
     const a=el.querySelector('.on');
-    if(a)try{a.scrollIntoView({block:'nearest',inline:'center'});}catch(_){}
+    if(a){const l=a.offsetLeft,w=a.offsetWidth,W=el.clientWidth;
+      if(l<el.scrollLeft+8||l+w>el.scrollLeft+W-8)el.scrollTo({left:Math.max(0,l-(W-w)/2),behavior:'smooth'});}
   }
 }
 
@@ -56684,11 +56827,11 @@ function safeArea39(){
 }
 function home39Apply(){
   const de=document.documentElement,sa=standalone39();
-  de.setAttribute('data-standalone',sa?'1':'0');
-  /* A keyboard on screen shrinks the viewport too; never "correct" for it. */
-  const kb=window.visualViewport&&visualViewport.height<innerHeight-80;
-  const g=kb?0:vgap39(screenH39(),innerHeight,sa,HUB39.gap);
-  de.style.setProperty('--vgap39',g+'px');
+  attr43(de,'data-standalone',sa?'1':'0');
+  /* A keyboard on screen shrinks the viewport too; never "correct" for it — keep what was measured before it came up. */
+  const kb=NAV43.kb||(window.visualViewport&&visualViewport.height<innerHeight-80);
+  const was=de.style.getPropertyValue('--vgap39'),g=kb&&was?parseFloat(was)||0:vgap39(screenH39(),innerHeight,sa,HUB39.gap);
+  if(was!==g+'px')de.style.setProperty('--vgap39',g+'px');
   return g;
 }
 function home39Report(){
@@ -56700,62 +56843,7 @@ function home39Report(){
 /* ── Customise the tab bar ─────────────────────────────────────────────── */
 const HUB39_ICONS=['assistant','lab','gen','studio','three','office','brain','vo','bots','modelhub','local','terminal','factory',
   'design','creations','library','metrics','webos','settings','help','guards','graphs','spline','history','g:talk','g:make','g:build','g:know'];
-function hub39Edit(){
-  const slots=hub39Slots();
-  const r=home39Report();
-  const name=id=>{const t=REGISTRY.tabs.find(x=>x.id===id);return (UI.tabLabels&&UI.tabLabels[id])||(t&&t.text)||id;};
-  const rows=slots.map((s,i)=>`<div class="hub39-card" data-hubi="${i}">
-      <div class="hub39-top">
-        <details class="hub39-icons"><summary aria-label="Icon for ${esc(s.label)}">${hub39Ic(s.icon)}</summary>
-          <div class="hub39-iconpick">${HUB39_ICONS.map(k=>`<button type="button" data-hubicon="${i}:${esc(k)}" aria-label="${esc(k.replace('g:',''))} icon"${k===s.icon?' class="on"':''}>${hub39Ic(k)}</button>`).join('')}</div></details>
-        <input class="hub39-name" data-hubname="${i}" value="${esc(s.label)}" maxlength="18" aria-label="Hub ${i+1} name">
-        <span class="hub39-move">
-          <button type="button" class="btn ghost small" data-hubup="${i}"${i===0?' disabled':''} aria-label="Move ${esc(s.label)} left">${ic39u('chevron-left')}</button>
-          <button type="button" class="btn ghost small" data-hubdown="${i}"${i===slots.length-1?' disabled':''} aria-label="Move ${esc(s.label)} right">${ic39u('chevron-right')}</button>
-        </span>
-      </div>
-      <div class="hub39-views">${s.views.map(v=>`<label class="hub39-v">${esc(name(v))}${ic39u('move')}
-        <select data-hubmove="${esc(v)}" aria-label="Move ${esc(name(v))} to another hub">${slots.map((o,j)=>`<option value="${j}"${j===i?' selected':''}>${j===i?'Keep in ':'Move to '}${esc(o.label)}</option>`).join('')}</select></label>`).join('')||'<span class="help">No sections — move some here, or it is hidden from the bar.</span>'}</div>
-    </div>`).join('');
-  openModal(`<div class="hub39-edit">
-    <h3 style="margin-top:0">Phone navigation</h3>
-    <div class="seg39 seg39-big" role="radiogroup" aria-label="Layout on a phone">
-      <button type="button" role="radio" data-hubmode="tabs" aria-checked="${HUB39.mode!=='classic'}"${HUB39.mode!=='classic'?' class="on"':''}>Tab bar</button>
-      <button type="button" role="radio" data-hubmode="classic" aria-checked="${HUB39.mode==='classic'}"${HUB39.mode==='classic'?' class="on"':''}>Classic</button>
-    </div>
-    <p class="help">${HUB39.auto?'Built from your setup answers. Change anything below and it becomes yours; every section that is switched on stays in one of the four hubs.':'Your own layout. Sections you switch on later join the hub they belong to.'}</p>
-    <div class="hub39-list">${rows}</div>
-    <div class="row" style="gap:8px;margin-top:12px">
-      <button type="button" class="btn ghost small" id="hub39-auto"${HUB39.auto?' disabled':''}>Rebuild from my setup answers</button>
-      <button type="button" class="btn ghost small" id="hub39-sections">Switch sections on or off</button>
-      <button type="button" class="btn ghost small" id="hub39-redo">Re-run setup</button>
-    </div>
-    <details class="hub39-diag"><summary>Home Screen app fit</summary>
-      <p class="help">On a phone app added to the Home Screen, some iOS versions leave a strip under the tab bar. This closes it by measuring the screen.</p>
-      <div class="row" style="gap:8px;align-items:center">
-        <select id="hub39-gap" aria-label="Bottom gap correction">
-          <option value="auto"${HUB39.gap==='auto'?' selected':''}>Measure automatically</option>
-          <option value="off"${HUB39.gap==='off'?' selected':''}>Off</option>
-          ${[20,40,60,80,100].map(n=>`<option value="${n}"${String(HUB39.gap)===String(n)?' selected':''}>Lower by ${n}pt</option>`).join('')}
-        </select>
-      </div>
-      <p class="mini muted" id="hub39-diagtext">${r.standalone?'Home Screen app':'In the browser'} · screen ${r.screen}pt · app area ${r.inner}pt${r.visual!=null?' · visible '+r.visual+'pt':''} · safe area ${r.safeTop}/${r.safeBottom}pt · correction ${r.gap}pt</p>
-    </details>
-  </div>`);
-  const commit=next=>{HUB39.auto=false;HUB39.slots=next;hub39Save();applyUI();hub39Edit();};
-  const cur=()=>hub39Slots().map(s=>({...s,views:s.views.slice()}));
-  $$('[data-hubmode]').forEach(b=>b.onclick=()=>{hub39SetMode(b.dataset.hubmode);hub39Edit();});
-  $$('[data-hubname]').forEach(inp=>inp.onchange=()=>{const n=cur();n[+inp.dataset.hubname].label=inp.value.trim()||'Hub';commit(n);});
-  $$('[data-hubicon]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.hubicon.split(/:(.+)/);const n=cur();n[+i].icon=k;commit(n);});
-  $$('[data-hubup]').forEach(b=>b.onclick=()=>{const i=+b.dataset.hubup,n=cur();[n[i-1],n[i]]=[n[i],n[i-1]];commit(n);});
-  $$('[data-hubdown]').forEach(b=>b.onclick=()=>{const i=+b.dataset.hubdown,n=cur();[n[i+1],n[i]]=[n[i],n[i+1]];commit(n);});
-  $$('[data-hubmove]').forEach(sel=>sel.onchange=()=>{const v=sel.dataset.hubmove,to=+sel.value,n=cur();
-    n.forEach(s=>s.views=s.views.filter(x=>x!==v));n[to].views.push(v);commit(n);});
-  const a=$('#hub39-auto');if(a)a.onclick=()=>{HUB39.auto=true;HUB39.slots=[];hub39Save();applyUI();hub39Edit();};
-  const t=$('#hub39-sections');if(t)t.onclick=()=>openTabManager();
-  const rd=$('#hub39-redo');if(rd)rd.onclick=()=>{ONB.done=false;ONB.step=0;saveOnb();closeModal();onbRender();};
-  const gp=$('#hub39-gap');if(gp)gp.onchange=()=>{HUB39.gap=gp.value;hub39Save();home39Apply();hub39Edit();};
-}
+function hub39Edit(){return hub43Edit();}
 /* a few UI icons not in the tab set */
 const IC39_UI={'chevron-left':'<path d="m15 18-6-6 6-6"/>','chevron-right':'<path d="m9 18 6-6-6-6"/>',
   'pencil':'<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
@@ -56787,7 +56875,7 @@ function nav39Boot(){
   if(!HUB39.mode){HUB39.mode=UI.tabPos==='top'?'classic':'tabs';hub39Save();}
   if(!store.get('fx39',false)){if(!UI.fx||UI.fx==='none'){UI.fx='glass';saveUI();}store.set('fx39',true);}
   if(UI.iconStyle==='emoji'){UI.iconStyle='line';saveUI();}
-  sheet39Build();
+  sheet39Build();nav43Boot();
   const d=document.getElementById('dock36');
   if(d)d.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.d36==='__all')return shellNavSheet36();
@@ -59364,6 +59452,243 @@ function mdTail42(box,nb,c){
   }
   const t=document.createElement('template');t.innerHTML=c.headHtml;
   box.replaceChildren(...nb.childNodes);box._hk42=t.content.childNodes.length;box._cut42=c.cut;P42.heads=(P42.heads||0)+1;
+}
+
+/* ═══════════════════ PASS 43 — THE PHONE TAB BAR: STEADY ON iOS, AND YOURS TO ARRANGE ═══════════════════
+   What made the bar "glitch" as a Home Screen app, each measured in WebKit before it was fixed (dev/pass43/pw/iosprobe.mjs):
+     · the whole page could rubber-band — bar included — when a list hit its end: nothing set overscroll-behavior, and the
+       Home Screen gap fix makes the page taller than the screen, so iOS had something to bounce
+     · a grey flash on every tap, labels that selected on a long press, and no press state at all: iOS only shows :active
+       when the page listens for touchstart, and nothing did
+     · the sections row under the title was rebuilt on every switch (and scrolled with scrollIntoView, which may move the page)
+     · every resize event — dozens while the keyboard slides — rewrote two attributes on <html>, restyling the whole app
+     · the keyboard: iOS leaves a fixed bar where the layout viewport ends, so it floated over the keyboard and jumped when
+       it closed. A native app hides its tab bar while you type; this one now does too
+   Customising: 2–5 tabs plus All. A tab is a group of sections or a single page; any icon (120), any name, drag to
+   reorder tabs and sections, labels always / selected only / off, and a tab can reopen where you left it or at its start.
+   Every section that is switched on stays in exactly one tab (hub39Complete), so nothing can be lost by rearranging. */
+function editable43(el){
+  if(!el||el.disabled||el.readOnly)return false;
+  if(el.isContentEditable)return true;
+  const t=el.tagName;if(t==='TEXTAREA'||t==='SELECT')return true;
+  return t==='INPUT'&&!/^(button|submit|reset|checkbox|radio|range|color|file|image|hidden)$/i.test(el.type||'text');
+}
+const coarse43=()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(_){return false;}};
+function kb43Set(on){
+  if(NAV43.kb===on)return;NAV43.kb=on;
+  document.documentElement.setAttribute('data-kb',on?'1':'0');
+}
+function nav43Boot(){
+  /* iOS shows :active (the press state) only on pages that listen for touchstart */
+  document.addEventListener('touchstart',()=>{},{passive:true});NAV43.touch=true;
+  document.addEventListener('focusin',e=>{if(coarse43()&&editable43(e.target)){clearTimeout(NAV43.kbT);kb43Set(true);}});
+  document.addEventListener('focusout',()=>{clearTimeout(NAV43.kbT);
+    NAV43.kbT=setTimeout(()=>{if(!editable43(document.activeElement))kb43Set(false);},180);});
+  if(window.visualViewport)visualViewport.addEventListener('resize',()=>{
+    const small=visualViewport.height<innerHeight*0.72;
+    if(small&&coarse43())kb43Set(true);else if(!small&&!editable43(document.activeElement))kb43Set(false);},{passive:true});
+}
+/* Write only what changed: a resize storm must not restyle the app. */
+function attr43(el,k,v){if(el.getAttribute(k)!==v)el.setAttribute(k,v);}
+
+/* ── tabs: pure helpers ───────────────────────────────────────────────── */
+function hub43Clone(slots){return (slots||[]).map(s=>({id:s.id,label:s.label,icon:s.icon,views:(s.views||[]).slice()}));}
+function hub43Prune(n){const k=n.filter(s=>s.views.length);return k.length?k:n.slice(0,1);}
+/* PURE. Move item `from` to position `to`. */
+function hub43Reorder(list,from,to){
+  const a=(list||[]).slice();if(from===to||from<0||to<0||from>=a.length||to>=a.length)return a;
+  const [x]=a.splice(from,1);a.splice(to,0,x);return a;
+}
+/* PURE. A section into tab `to` at `at` (end if omitted); a tab left empty disappears (never the last one). */
+function hub43MoveView(slots,view,to,at){
+  const n=hub43Clone(slots);if(!n[to])return n;
+  n.forEach(s=>{s.views=s.views.filter(v=>v!==view);});
+  const t=n[to],i=at==null?t.views.length:Math.max(0,Math.min(t.views.length,at));t.views.splice(i,0,view);
+  return hub43Prune(n);
+}
+/* PURE. A section becomes a tab of its own. Refused at the maximum. */
+function hub43Add(slots,view,label,icon){
+  const n=hub43Clone(slots);
+  if(n.length>=HUB43_MAX)return{slots:n,error:'The bar holds '+HUB43_MAX+' tabs and All. Remove one first.'};
+  n.forEach(s=>{s.views=s.views.filter(v=>v!==view);});
+  let id='p:'+view;while(n.some(s=>s.id===id))id+='+';
+  n.push({id,label:String(label||view).slice(0,18),icon:icon||view,views:[view]});
+  return{slots:hub43Prune(n)};
+}
+/* PURE. Remove a tab; its sections join the tab on its left (the second one, for the first). */
+function hub43Remove(slots,i){
+  const n=hub43Clone(slots);
+  if(n.length<=HUB43_MIN||!n[i])return{slots:n,error:'Keep at least '+HUB43_MIN+' tabs.'};
+  n[i>0?i-1:1].views.push(...n[i].views);n.splice(i,1);return{slots:n};
+}
+const hub43Short=l=>String(l||'').split(/\s*&\s*|\s*,\s*/)[0].split(' ').slice(0,2).join(' ').slice(0,14)||'Tab';
+/* PURE. One tab per group of sections, the biggest groups first (at most `max`, in the groups' own order); the groups
+   left over join the nearest group that got a tab. */
+function hub43FromGroups(visible,groupOf,groups,max){
+  const m=max||4,by={},ids=(groups||[]).map(g=>g.id);
+  (visible||[]).forEach(v=>{const g=groupOf(v)||'other';(by[g]=by[g]||[]).push(v);});
+  const order=ids.filter(id=>by[id]).concat(Object.keys(by).filter(id=>!ids.includes(id)));
+  const keep=order.slice().sort((a,b)=>by[b].length-by[a].length||order.indexOf(a)-order.indexOf(b)).slice(0,m);
+  const kept=order.filter(id=>keep.includes(id));
+  const slots=kept.map(id=>{const g=(groups||[]).find(x=>x.id===id);return{id:'g:'+id,label:hub43Short(g?g.label:id),icon:'g:'+id,views:by[id].slice()};});
+  order.filter(id=>!keep.includes(id)).forEach(id=>{
+    const i=order.indexOf(id);let best=0,d=1e9;
+    kept.forEach((k,j)=>{const dd=Math.abs(order.indexOf(k)-i);if(dd<d){d=dd;best=j;}});
+    slots[best].views.push(...by[id]);
+  });
+  return slots;
+}
+/* PURE. Every icon a tab can wear: the section icons, the group icons, and the line-icon set. */
+function hub43IconKeys(sections,lines){
+  return Object.keys(sections||{}).filter(k=>!/^ui:(x|chev|more|side|cmd|sun|moon)$/.test(k)).concat(Object.keys(lines||{}).map(k=>'l:'+k));
+}
+function hub43IconName(k){
+  if(/^l:/.test(k))return k.slice(2).replace(/-/g,' ');
+  if(/^g:/.test(k)){const g=(typeof TAB_GROUPS!=='undefined'?TAB_GROUPS:[]).find(x=>x.id===k.slice(2));return (g?g.label:k.slice(2))+' (group)';}
+  if(/^ui:/.test(k))return k.slice(3);
+  const t=REGISTRY.tabs.find(x=>x.id===k);return t?t.text:k;
+}
+
+/* ── drag to reorder (pointer events: mouse, pen and touch alike) ───────── */
+function sortable43(list,itemSel,handleSel,onDrop){
+  list.addEventListener('pointerdown',e=>{const h=e.target.closest(handleSel);if(h&&list.contains(h))drag43(e,h,list,itemSel,onDrop);});
+}
+/* One drag: the item follows the finger, the others make room, and onDrop(from,to) runs once on release. */
+function drag43(e,h,list,itemSel,onDrop){
+  const item=h.closest(itemSel);if(!item||item.parentElement!==list)return;
+  e.preventDefault();
+  /* positions are kept in the scroller's content coordinates, so the scroller can move under the finger */
+  let sc=list.parentElement;while(sc&&sc!==document.body){const o=getComputedStyle(sc).overflowY;if(/(auto|scroll)/.test(o)&&sc.scrollHeight>sc.clientHeight)break;sc=sc.parentElement;}
+  if(!sc||sc===document.body)sc=document.scrollingElement;
+  const st=()=>sc.scrollTop;
+  const items=[...list.children].filter(x=>x.matches(itemSel)),from=items.indexOf(item);
+  const rects=items.map(x=>{const r=x.getBoundingClientRect();return{top:r.top+st(),height:r.height};});
+  const y0=e.clientY+st(),gap=rects.length>1?Math.max(0,rects[1].top-(rects[0].top+rects[0].height)):0,step=rects[from].height+gap;
+  let to=from,lastY=e.clientY,raf=0,live=true;
+  item.classList.add('drag43');try{h.setPointerCapture(e.pointerId);}catch(_){}
+  const place=()=>{
+    /* the drop follows the finger, not the card's middle: you hold a card by its grip, near its top */
+    const dy=lastY+st()-y0,mid=lastY+st();
+    item.style.transform='translateY('+dy+'px)';
+    to=rects.reduce((n,r,i)=>i!==from&&r.top+r.height/2<mid?n+1:n,0);
+    items.forEach((x,i)=>{if(x===item)return;const s2=from<to&&i>from&&i<=to?-step:from>to&&i>=to&&i<from?step:0;x.style.transform=s2?'translateY('+s2+'px)':'';});
+  };
+  /* near the top or bottom edge, the list scrolls by itself — a tab can be dragged from the bottom of a long list to the top */
+  const edge=()=>{if(!live)return;const b=sc===document.scrollingElement?{top:0,bottom:innerHeight}:sc.getBoundingClientRect(),z=64;
+    const v=lastY<b.top+z?-Math.ceil((b.top+z-lastY)/4):lastY>b.bottom-z?Math.ceil((lastY-(b.bottom-z))/4):0;
+    if(v){const was=sc.scrollTop;sc.scrollTop=was+v;if(sc.scrollTop!==was)place();}
+    raf=requestAnimationFrame(edge);};
+  const move=ev=>{lastY=ev.clientY;place();};
+  const up=()=>{live=false;cancelAnimationFrame(raf);h.removeEventListener('pointermove',move);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
+    items.forEach(x=>{x.style.transform='';});item.classList.remove('drag43');if(to!==from)onDrop(from,to);};
+  h.addEventListener('pointermove',move);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);
+  raf=requestAnimationFrame(edge);
+}
+
+/* ── the editor ───────────────────────────────────────────────────────── */
+const HUB43_UI={icon:-1,q:'',open:new Set()};
+const IC43={grip:'<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
+  up:'<path d="m18 15-6-6-6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',left:'<path d="m15 18-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>',
+  trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',more:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'};
+const ic43=k=>`<svg class="ic36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC43[k]||''}</svg>`;
+function hub43Name(id){const t=REGISTRY.tabs.find(x=>x.id===id);return (UI.tabLabels&&UI.tabLabels[id])||(t&&t.text)||id;}
+function hub43Preview(slots){
+  const lab=HUB39.labels||'all';
+  return `<div class="hub43-preview" data-labels="${esc(lab)}" aria-hidden="true">${slots.map((s,i)=>`<span class="hub43-pb${i===0?' on':''}">${hub39Ic(s.icon)}<b>${esc(s.label)}</b></span>`).join('')}<span class="hub43-pb">${ic36('ui:grid')}<b>All</b></span></div>`;
+}
+function hub43Draw(box){
+  const slots=hub39Slots(),r=home39Report(),all=slots.flatMap(s=>s.views),q=HUB43_UI.q.toLowerCase().trim();
+  const seg=(name,cur,opts,label)=>`<div class="seg39" role="radiogroup" aria-label="${esc(label)}">${opts.map(([v,l])=>`<button type="button" role="radio" data-${name}="${v}" aria-checked="${cur===v}"${cur===v?' class="on"':''}>${l}</button>`).join('')}</div>`;
+  const picker=i=>{const keys=hub43IconKeys(ICONS36,IC40).filter(k=>!q||hub43IconName(k).toLowerCase().includes(q)||k.toLowerCase().includes(q));
+    return `<div class="hub43-pick"><input type="search" class="hub43-q" data-iconq="${i}" value="${esc(HUB43_UI.q)}" placeholder="Search ${hub43IconKeys(ICONS36,IC40).length} icons" aria-label="Search icons">
+      <div class="hub43-grid">${keys.map(k=>`<button type="button" data-seticon="${i}|${esc(k)}" title="${esc(hub43IconName(k))}" aria-label="${esc(hub43IconName(k))}"${k===slots[i].icon?' class="on"':''}>${hub39Ic(k)}</button>`).join('')||'<span class="help">No icon matches.</span>'}</div></div>`;};
+  const card=(s,i)=>`<div class="hub43-card" data-hub="${i}">
+      <div class="hub43-top">
+        <button type="button" class="hub43-grip" data-drag-hub aria-label="Drag to move ${esc(s.label)}">${ic43('grip')}</button>
+        <button type="button" class="hub43-ic" data-iconfor="${i}" aria-expanded="${HUB43_UI.icon===i}" aria-label="Icon for ${esc(s.label)}">${hub39Ic(s.icon)}</button>
+        <input class="hub43-name" data-name="${i}" value="${esc(s.label)}" maxlength="18" aria-label="Name of tab ${i+1}">
+        <button type="button" class="hub43-sq" data-hubmv="${i}|-1"${i===0?' disabled':''} aria-label="Move ${esc(s.label)} left">${ic43('left')}</button>
+        <button type="button" class="hub43-sq" data-hubmv="${i}|1"${i===slots.length-1?' disabled':''} aria-label="Move ${esc(s.label)} right">${ic43('right')}</button>
+        <button type="button" class="hub43-sq" data-hubdel="${i}"${slots.length<=HUB43_MIN?' disabled':''} aria-label="Remove the ${esc(s.label)} tab">${ic43('trash')}</button>
+      </div>
+      ${HUB43_UI.icon===i?picker(i):''}
+      <details class="hub43-sec" data-sec="${esc(s.id)}"${HUB43_UI.open.has(s.id)?' open':''}><summary>${ic43('right')}${s.views.length===1?'One page: <b>'+esc(hub43Name(s.views[0]))+'</b>':'<b>'+s.views.length+' pages</b> · opens with '+esc(hub43Name(s.views[0]))}</summary>
+      <div class="hub43-views" data-views="${i}">${s.views.map((v,j)=>`<div class="hub43-row" data-view="${esc(v)}">
+          <button type="button" class="hub43-grip" data-drag-view aria-label="Drag to move ${esc(hub43Name(v))}">${ic43('grip')}</button>
+          <span class="hub43-vn">${ic36(v)||''}<span>${esc(hub43Name(v))}</span>${j===0&&s.views.length>1?'<small>opens first</small>':''}</span>
+          <span class="hub43-act">${ic43('more')}<select data-vact="${i}|${j}" aria-label="Options for ${esc(hub43Name(v))}">
+            <option value="" selected disabled>${esc(hub43Name(v))}</option>
+            ${j>0?'<option value="up">Move up</option><option value="first">Open this first</option>':''}${j<s.views.length-1?'<option value="down">Move down</option>':''}
+            ${slots.length>1?'<optgroup label="Move to another tab">'+slots.map((o,k)=>k===i?'':`<option value="to:${k}">${esc(o.label)}</option>`).join('')+'</optgroup>':''}
+            ${slots.length<HUB43_MAX&&s.views.length>1?'<option value="own">Give it its own tab</option>':''}</select></span></div>`).join('')}</div>
+      <select class="hub43-addv" data-addto="${i}" aria-label="Add a section to ${esc(s.label)}"><option value="">＋ Add a section to ${esc(s.label)}…</option>${all.filter(v=>!s.views.includes(v)).map(v=>`<option value="${esc(v)}">${esc(hub43Name(v))}</option>`).join('')}</select>
+      </details>
+    </div>`;
+  const sc=box.closest('.modal'),top=sc?sc.scrollTop:0;
+  box.innerHTML=`<h3 style="margin-top:0">Tab bar</h3>
+    ${hub43Preview(slots)}
+    ${seg('hubmode',HUB39.mode==='classic'?'classic':'tabs',[['tabs','Tab bar'],['classic','Classic']],'Layout on a phone')}
+    <p class="help">${slots.length} tab${slots.length===1?'':'s'} and All. A tab holds one page or a group of pages — the first opens when you tap it. Drag ${ic43('grip')} to reorder. Every section that is on stays in one tab, so nothing gets lost.</p>
+    <div class="hub43-list">${slots.map(card).join('')}</div>
+    <div class="hub43-add">${slots.length<HUB43_MAX?`<select data-newtab aria-label="Give a page its own tab"><option value="">＋ Give a page its own tab…</option>${all.map(v=>`<option value="${esc(v)}">${esc(hub43Name(v))}</option>`).join('')}</select>`:`<p class="help">The bar is full: ${HUB43_MAX} tabs and All. Remove one to add another.</p>`}</div>
+    <div class="hub43-opts">
+      <div class="hub43-opt"><span>Labels</span>${seg('hublabels',HUB39.labels||'all',[['all','Always'],['active','Selected only'],['none','Off']],'Labels under the icons')}</div>
+      <div class="hub43-opt"><span>Tapping a tab opens</span>${seg('hubopen',HUB39.open||'last',[['last','Where I left off'],['first','Its first page']],'What a tab opens')}</div>
+      <div class="hub43-opt"><span>Start again from</span><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn ghost small" data-preset="setup">My setup answers</button><button type="button" class="btn ghost small" data-preset="groups">The section groups</button></div></div>
+    </div>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn ghost small" data-hubsections>Switch sections on or off</button></div>
+    <details class="hub39-diag"><summary>Home Screen app fit</summary>
+      <p class="help">On a phone app added to the Home Screen, some iOS versions leave a strip under the tab bar. This closes it by measuring the screen.</p>
+      <select id="hub39-gap" aria-label="Bottom gap correction">
+        <option value="auto"${HUB39.gap==='auto'?' selected':''}>Measure automatically</option><option value="off"${HUB39.gap==='off'?' selected':''}>Off</option>
+        ${[20,40,60,80,100].map(n=>`<option value="${n}"${String(HUB39.gap)===String(n)?' selected':''}>Lower by ${n}pt</option>`).join('')}</select>
+      <p class="mini muted">${r.standalone?'Home Screen app':'In the browser'} · screen ${r.screen}pt · app area ${r.inner}pt${r.visual!=null?' · visible '+r.visual+'pt':''} · safe area ${r.safeTop}/${r.safeBottom}pt · correction ${r.gap}pt</p>
+    </details>`;
+  if(sc)sc.scrollTop=top;
+  const qi=box.querySelector('.hub43-q');if(qi&&HUB43_UI.focusQ){qi.focus();try{qi.setSelectionRange(qi.value.length,qi.value.length);}catch(_){}HUB43_UI.focusQ=false;}
+}
+function hub43Commit(box,next,toast2){HUB39.auto=false;HUB39.slots=next;hub39Save();applyUI();hub43Draw(box);if(toast2)toast(toast2,2600);}
+function hub43Edit(){
+  HUB43_UI.icon=-1;HUB43_UI.q='';HUB43_UI.open=new Set();
+  openModal('<div class="hub43" id="hub43"></div>');
+  const box=document.getElementById('hub43');if(!box)return;
+  hub43Draw(box);
+  /* the dialog focuses its first control — which was Close, at the bottom — so start at the top */
+  {const m=box.closest('.modal'),f=box.querySelector('button,input,select');if(m)m.scrollTop=0;if(f)try{f.focus({preventScroll:true});}catch(_){}}
+  const cur=()=>hub43Clone(hub39Slots());
+  box.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;let n;
+    if(d.hubmode)return void(hub39SetMode(d.hubmode),hub43Draw(box));
+    if(d.hublabels){HUB39.labels=d.hublabels;hub39Save();applyUI();return hub43Draw(box);}
+    if(d.hubopen){HUB39.open=d.hubopen;hub39Save();return hub43Draw(box);}
+    if(d.iconfor!=null){HUB43_UI.icon=HUB43_UI.icon===+d.iconfor?-1:+d.iconfor;HUB43_UI.q='';return hub43Draw(box);}
+    if(d.seticon){const [i,k]=d.seticon.split('|');n=cur();n[+i].icon=k;HUB43_UI.icon=-1;return hub43Commit(box,n);}
+    if(d.hubmv){const [i,dir]=d.hubmv.split('|').map(Number);return hub43Commit(box,hub43Reorder(cur(),i,i+dir));}
+    if(d.hubdel!=null){const r=hub43Remove(cur(),+d.hubdel);if(r.error)return toast(r.error,2600);return hub43Commit(box,r.slots,'Tab removed — its sections moved next door');}
+    if(d.preset==='setup'){HUB39.auto=true;HUB39.slots=[];hub39Save();applyUI();return hub43Draw(box);}
+    if(d.preset==='groups'){const vis=hub39Visible();return hub43Commit(box,hub43FromGroups(vis,v=>(typeof tabGroupOf==='function'&&tabGroupOf(v))||'',typeof TAB_GROUPS!=='undefined'?TAB_GROUPS:[],4),'One tab per section group');}
+    if(d.hubsections!=null){closeModal();return openTabManager();}
+  };
+  box.onchange=e=>{const t=e.target,d=t.dataset;
+    if(d.name!=null){const n=cur();n[+d.name].label=t.value.trim().slice(0,18)||'Tab';return hub43Commit(box,n);}
+    if(d.vact){const [i,j]=d.vact.split('|').map(Number),a=t.value,n=cur(),v=n[i]&&n[i].views[j];t.value='';if(!v)return;
+      if(a==='up'||a==='down'||a==='first'){n[i].views=hub43Reorder(n[i].views,j,a==='first'?0:j+(a==='up'?-1:1));return hub43Commit(box,n);}
+      if(a==='own'){const r=hub43Add(n,v,hub43Name(v),ICONS36[v]?v:'l:pin');if(r.error)return toast(r.error,2600);return hub43Commit(box,r.slots,hub43Name(v)+' has its own tab');}
+      if(/^to:\d+$/.test(a))return hub43Commit(box,hub43MoveView(n,v,+a.slice(3)),hub43Name(v)+' moved');}
+    if(d.addto!=null&&t.value)return hub43Commit(box,hub43MoveView(cur(),t.value,+d.addto));
+    if(d.newtab!=null&&t.value){const v=t.value,r=hub43Add(cur(),v,hub43Name(v),ICONS36[v]?v:'l:pin');if(r.error)return toast(r.error,2600);return hub43Commit(box,r.slots,hub43Name(v)+' has its own tab');}
+    if(t.id==='hub39-gap'){HUB39.gap=t.value;hub39Save();home39Apply();return hub43Draw(box);}
+  };
+  /* which tabs are opened up survives every redraw */
+  box.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('.hub43-sec'))return;if(d.open)HUB43_UI.open.add(d.dataset.sec);else HUB43_UI.open.delete(d.dataset.sec);},true);
+  box.oninput=e=>{const t=e.target;if(t.dataset.iconq!=null){HUB43_UI.q=t.value;HUB43_UI.focusQ=true;hub43Draw(box);}};
+  /* the lists are redrawn after every change, so one listener on the box finds the list at press time */
+  box.addEventListener('pointerdown',e=>{
+    const h=e.target.closest('[data-drag-hub],[data-drag-view]');if(!h)return;
+    if(h.matches('[data-drag-hub]'))return drag43(e,h,box.querySelector('.hub43-list'),'.hub43-card',(f,t)=>hub43Commit(box,hub43Reorder(cur(),f,t)));
+    const list=h.closest('.hub43-views'),i=+list.dataset.views;
+    drag43(e,h,list,'.hub43-row',(f,t)=>{const n=cur();n[i].views=hub43Reorder(n[i].views,f,t);hub43Commit(box,n);});
+  });
 }
 
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
@@ -74581,7 +74906,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='fe2bf07e28d56ff9';
+const APP_BUILD='f6bb4dac67e16ed6';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -78225,7 +78550,7 @@ async function boot(){
   if(TABMODE!=='full'&&!store.get('tipFold',false)){
     setTimeout(()=>{
       if(TABMODE==='full')return;
-      toast(innerWidth<SHELL36_WIDE&&HUB39.mode!=='classic'?'Tip: All shows every section; Edit tab bar there changes the four hubs':'Tip: click a section name in the sidebar to fold it away',6000);
+      toast(innerWidth<SHELL36_WIDE&&HUB39.mode!=='classic'?'Tip: All shows every section; Edit tab bar there arranges the tabs':'Tip: click a section name in the sidebar to fold it away',6000);
       store.set('tipFold',true);
     },2500);
   }
@@ -78482,7 +78807,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,vgap39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,vgap39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,

@@ -1,4 +1,4 @@
-// One runner for the pass-42 gates. usage: node gates42.mjs <gate>   → prints "PASS …" or "FAIL …" (plus the deciding numbers)
+// One runner for the pass-42 and pass-43 gates. usage: node gates42.mjs <gate>  (expects the dev tree: pw/ holds the pass-42 and pass-43 scripts side by side; GB_URL, GB_REPO override)   → prints "PASS …" or "FAIL …" (plus the deciding numbers)
 import { execFileSync, execSync } from 'node:child_process'; import fs from 'node:fs'; import crypto from 'node:crypto'; import path from 'node:path'; import os from 'node:os';
 const W = path.join(os.homedir(), 'glassbox-work'), URL0 = process.env.GB_URL || 'http://127.0.0.1:8839/GlassBox.html', REPO = process.env.GB_REPO || path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/%20/g, ' ')), '../../..'), LIVE = 'https://glassbox-jet.vercel.app/';
 const gate = process.argv[2];
@@ -34,6 +34,9 @@ else if (gate === 'ui') { const l = last(run('ui42.mjs', [URL0]), /^(PASS|FAIL)/
 else if (gate === 'upgrade') { const l = both('up42.mjs'); say(l.every(x => /^PASS/.test(x)), 'Chromium and WebKit: ' + l[0].replace(/^(PASS|FAIL) /, '')); }
 else if (gate === 'core') { const l = both('core42.mjs'); say(l.every(x => /^PASS/.test(x)), 'Chromium and WebKit: ' + l[0].replace(/^(PASS|FAIL) /, '')); }
 else if (gate === 'terminal') { const l = last(run('term42.mjs', [URL0, path.join(REPO, 'cloud')]), /^(PASS|FAIL)/); say(/^PASS/.test(l), l.replace(/^(PASS|FAIL) /, '')); }
+else if (gate === 'iosbar') { const now = last(run('iosprobe.mjs', [URL0]), /^(PASS|FAIL)/), was = last(run('../../pass43/pw/iosprobe.mjs', [URL0.replace(/GlassBox\.html$/, 'base43.html')]), /^(PASS|FAIL)/);
+  say(/^PASS/.test(now) && /^FAIL/.test(was), 'new build: ' + now + ' | pass-42 build: ' + was); }
+else if (gate === 'tabbar') { const l = ['webkit', 'chromium'].map(e => last(run('bar43.mjs', [URL0, e]), /^(PASS|FAIL)/)); say(l.every(x => /^PASS/.test(x)), l.map(x => x.slice(0, 60)).join(' | ') + ' — ' + l[0].replace(/^(PASS|FAIL) bar \(\w+\): /, '')); }
 else if (gate === 'trustboot') { const l = last(run('trustboot42.mjs', [URL0]), /^(PASS|FAIL)/); say(/^PASS/.test(l), l.replace(/^(PASS|FAIL) /, '')); }
 else if (gate === 'live') { const sha = b => crypto.createHash('sha256').update(b).digest('hex');
   const local = fs.readFileSync(path.join(REPO, 'GlassBox.html')), build = (String(local).match(/const APP_BUILD='([0-9a-f]+)'/) || [])[1];
