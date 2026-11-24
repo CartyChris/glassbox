@@ -1,0 +1,52 @@
+
+/* ── Pass 44: nothing on a phone moves unless the person moved it ─────── */
+/* Home Screen app. iOS gives a page that is shorter than the screen a viewport short by the top safe area (68pt on iPhone
+   Air), and the full screen to a page that is as tall as the screen (WebKit 301108). Pass 39 measured that shortfall with
+   innerHeight and made the page taller by it — which made iOS grow the viewport, which made the measured shortfall 0, which
+   made the page short again: 28 full relayouts a second, for as long as the app was open. The height below is the same
+   number in both states, so there is nothing to react to and nothing for a script to measure:
+     short viewport  min(100lvh, 844+68) = 912     full viewport  min(100lvh, 912+68) = 912
+   An opaque status bar (top inset 0) or a window that is not the whole screen gets 100%, as before. */
+:root[data-standalone="1"]{height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
+:root[data-standalone="1"][data-gap39="off"]{height:100%}
+:root[data-standalone="1"][data-gap39="man"]{height:calc(100% + var(--vgap39))}
+:root[data-standalone="1"] body{height:100%;position:relative}
+/* an iOS build that never gives a Home Screen app the full screen: the visible height, decided once (vpSettle44) */
+:root[data-standalone="1"][data-short44="1"]:not([data-gap39="man"]){height:100%}
+/* the bar stepping aside for the keyboard must not make the document taller (iOS then scrolls the title bar away) */
+:root[data-standalone="1"] #app{position:relative;overflow:hidden;overflow:clip}
+/* anchored to the page (which never scrolls), not to the viewport iOS may shorten */
+:root[data-standalone="1"][data-shell="dock"] #dock36{position:absolute;bottom:max(6px,calc(env(safe-area-inset-bottom) - 16px))}
+:root[data-standalone="1"][data-shell="dock"][data-navsheet="1"] nav.tabs{position:absolute}
+
+/* A page switch on a phone is a cut, as in a native tab bar: sliding a whole page of cards under two blurred bars is the
+   most expensive frame the app can ask for, and it reads as a flash. */
+:root[data-shell="dock"] .view.active{animation:none}
+/* An empty toast costs nothing (it is a blurred layer over the bar) */
+#toast{visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+#toast.show{visibility:visible;transition:opacity .25s}
+
+/* The activity bar never pushes the page. A suggestion gets its own line (`slot`, decided when a page opens and kept
+   while it is open); activity alone floats over the top of the page. */
+.agentbar.slot{display:flex;min-height:34px}
+.agentbar.on:not(.slot){height:0;min-height:0;padding-top:0!important;padding-bottom:0!important;border:0;overflow:visible;position:relative;z-index:60;pointer-events:none;background:none}
+.agentbar.on:not(.slot)>:not(.ab-state.busy):not(.ab-off){display:none}
+.agentbar.on:not(.slot)>.ab-off{position:absolute;top:4px;right:14px;pointer-events:auto;min-width:34px;min-height:34px;border-radius:999px;background:var(--panel2);box-shadow:var(--shadow-pop)}
+.agentbar.on:not(.slot)>.ab-state.busy{position:absolute;top:8px;left:50%;transform:translateX(-50%);padding:6px 13px;border-radius:999px;max-width:calc(100% - 32px);
+  background:var(--panel2);color:var(--ink);box-shadow:var(--shadow-pop);white-space:nowrap;overflow:hidden}
+
+/* iOS zooms the page into any field whose text is under 16px, and a Home Screen app never zooms back out: everything on
+   screen grows when a field is tapped. 86 fields were under it. */
+@media (pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=button]):not([type=submit]),textarea{font-size:max(16px,1em)!important;max-width:100%}
+}
+
+/* Start: nothing is drawn until the screen is the one the person will use (see the early script) */
+:root[data-boot44="1"] #app{visibility:hidden}
+/* On a phone nothing scrolls under the title bar or the section row, so their blur only blurs a still gradient (largest
+   difference measured: 3/255). Two fewer live blur layers. With the section sheet open it does scroll under, so it stays. */
+:root[data-shell="dock"]:not([data-navsheet="1"]) :is(header.top,#subnav39){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* "Update ready" sat behind the tab bar: it could not be tapped and showed through the glass */
+:root[data-shell="dock"] #pwa-update{z-index:86;bottom:calc(var(--dock-h) + 22px + env(safe-area-inset-bottom))}
+/* the moving background repaints the whole screen 60 times a second under the blur: still on a phone */
+@media (pointer:coarse){:root[data-fx="aurora"] body{animation:none}}

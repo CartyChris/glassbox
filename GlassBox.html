@@ -31,6 +31,16 @@
 <meta name="theme-color" content="#0e0f13" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
 <title>Glassbox Jet — Reasoning &amp; Creation Studio</title>
+<script id="early44">/* before the first paint: is this the Home Screen app, and which fit did the person choose (pass 44) */
+(function(d){try{
+var u=JSON.parse(localStorage.getItem('gb.ui')||'{}')||{},bg=(u.tokens||{})['--bg'];
+d.style.backgroundColor=bg||(u.theme==='light'?'#f2f2f7':'#000');d.setAttribute('data-theme',u.theme==='light'?'light':'dark');
+d.setAttribute('data-boot44','1');setTimeout(function(){d.removeAttribute('data-boot44');d.style.backgroundColor='';},6000);}catch(e){}
+try{
+d.setAttribute('data-standalone',navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches?'1':'0');
+var g=(JSON.parse(localStorage.getItem('gb.hub39')||'{}')||{}).gap;
+if(g==='off')d.setAttribute('data-gap39','off');else if(g&&g!=='auto'&&isFinite(+g)){d.setAttribute('data-gap39','man');d.style.setProperty('--vgap39',Math.max(0,Math.min(160,Math.round(+g)))+'px');}
+}catch(e){}})(document.documentElement)</script>
 <style>
 :root{
   --bg:#0b0d12; --bg2:#11141c; --panel:#151925; --panel2:#1b2130; --edge:#26304a;
@@ -2847,13 +2857,10 @@ label:has(>input[type=number]),label:has(>select):not(.chk){display:inline-flex;
 :root[data-shell="dock"] #view-assistant{padding-bottom:calc(var(--dock-h) + 18px + env(safe-area-inset-bottom))}
 
 /* ── Home Screen app ──────────────────────────────────────────────────── */
-:root[data-standalone="1"][data-shell="dock"] #dock36{bottom:calc(max(6px,env(safe-area-inset-bottom) - 16px) - var(--vgap39))}
-/* the page is made as tall as the screen (body only — #app is 100% of it), so content padding needs no correction */
+/* the shell's height and the bar's anchor: ds44 */
 :root[data-standalone="1"][data-shell="dock"] .view{padding-bottom:calc(var(--dock-h) + 22px + max(6px,env(safe-area-inset-bottom) - 16px))}
 :root[data-standalone="1"][data-shell="dock"] #view-assistant{padding-bottom:calc(var(--dock-h) + 12px + max(6px,env(safe-area-inset-bottom) - 16px))}
-:root[data-standalone="1"] body{height:calc(100% + var(--vgap39))}
-:root[data-standalone="1"][data-shell="dock"] #toast{bottom:calc(var(--dock-h) + 18px + max(6px,env(safe-area-inset-bottom) - 16px) - var(--vgap39))}
-:root[data-standalone="1"][data-shell="dock"][data-navsheet="1"] nav.tabs{bottom:calc(0px - var(--vgap39))}
+:root[data-standalone="1"][data-shell="dock"] #toast{bottom:calc(var(--dock-h) + 18px + max(6px,env(safe-area-inset-bottom) - 16px))}
 
 /* ── All sheet: the two switches at its top ───────────────────────────── */
 #sheet39{display:none}
@@ -3339,7 +3346,7 @@ html,body{overscroll-behavior:none}
 :root[data-shell="dock"] #dock36{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;
   transition:transform .3s var(--ease),opacity .2s var(--ease),visibility 0s}
 /* typing: the bar steps aside like a native tab bar (iOS would otherwise leave it floating over the keyboard) */
-:root[data-shell="dock"][data-kb="1"] #dock36{-webkit-transform:translate3d(0,calc(100% + 48px),0);transform:translate3d(0,calc(100% + 48px),0);
+:root[data-shell="dock"] #dock36[data-kb="1"]{-webkit-transform:translate3d(0,calc(100% + 48px),0);transform:translate3d(0,calc(100% + 48px),0);
   opacity:0;visibility:hidden;pointer-events:none;transition:transform .22s var(--ease),opacity .15s var(--ease),visibility 0s .22s}
 :root[data-motion="off"] #dock36{transition:none!important}
 #dock36 button:active{transition-duration:.05s}
@@ -3402,6 +3409,60 @@ html,body{overscroll-behavior:none}
 :root[data-shell="dock"] .view{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
 :root[data-shell="dock"] header.top{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
 :root[data-shell="dock"] #subnav39{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+</style>
+<style id="ds44">
+
+/* ── Pass 44: nothing on a phone moves unless the person moved it ─────── */
+/* Home Screen app. iOS gives a page that is shorter than the screen a viewport short by the top safe area (68pt on iPhone
+   Air), and the full screen to a page that is as tall as the screen (WebKit 301108). Pass 39 measured that shortfall with
+   innerHeight and made the page taller by it — which made iOS grow the viewport, which made the measured shortfall 0, which
+   made the page short again: 28 full relayouts a second, for as long as the app was open. The height below is the same
+   number in both states, so there is nothing to react to and nothing for a script to measure:
+     short viewport  min(100lvh, 844+68) = 912     full viewport  min(100lvh, 912+68) = 912
+   An opaque status bar (top inset 0) or a window that is not the whole screen gets 100%, as before. */
+:root[data-standalone="1"]{height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
+:root[data-standalone="1"][data-gap39="off"]{height:100%}
+:root[data-standalone="1"][data-gap39="man"]{height:calc(100% + var(--vgap39))}
+:root[data-standalone="1"] body{height:100%;position:relative}
+/* an iOS build that never gives a Home Screen app the full screen: the visible height, decided once (vpSettle44) */
+:root[data-standalone="1"][data-short44="1"]:not([data-gap39="man"]){height:100%}
+/* the bar stepping aside for the keyboard must not make the document taller (iOS then scrolls the title bar away) */
+:root[data-standalone="1"] #app{position:relative;overflow:hidden;overflow:clip}
+/* anchored to the page (which never scrolls), not to the viewport iOS may shorten */
+:root[data-standalone="1"][data-shell="dock"] #dock36{position:absolute;bottom:max(6px,calc(env(safe-area-inset-bottom) - 16px))}
+:root[data-standalone="1"][data-shell="dock"][data-navsheet="1"] nav.tabs{position:absolute}
+
+/* A page switch on a phone is a cut, as in a native tab bar: sliding a whole page of cards under two blurred bars is the
+   most expensive frame the app can ask for, and it reads as a flash. */
+:root[data-shell="dock"] .view.active{animation:none}
+/* An empty toast costs nothing (it is a blurred layer over the bar) */
+#toast{visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+#toast.show{visibility:visible;transition:opacity .25s}
+
+/* The activity bar never pushes the page. A suggestion gets its own line (`slot`, decided when a page opens and kept
+   while it is open); activity alone floats over the top of the page. */
+.agentbar.slot{display:flex;min-height:34px}
+.agentbar.on:not(.slot){height:0;min-height:0;padding-top:0!important;padding-bottom:0!important;border:0;overflow:visible;position:relative;z-index:60;pointer-events:none;background:none}
+.agentbar.on:not(.slot)>:not(.ab-state.busy):not(.ab-off){display:none}
+.agentbar.on:not(.slot)>.ab-off{position:absolute;top:4px;right:14px;pointer-events:auto;min-width:34px;min-height:34px;border-radius:999px;background:var(--panel2);box-shadow:var(--shadow-pop)}
+.agentbar.on:not(.slot)>.ab-state.busy{position:absolute;top:8px;left:50%;transform:translateX(-50%);padding:6px 13px;border-radius:999px;max-width:calc(100% - 32px);
+  background:var(--panel2);color:var(--ink);box-shadow:var(--shadow-pop);white-space:nowrap;overflow:hidden}
+
+/* iOS zooms the page into any field whose text is under 16px, and a Home Screen app never zooms back out: everything on
+   screen grows when a field is tapped. 86 fields were under it. */
+@media (pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=button]):not([type=submit]),textarea{font-size:max(16px,1em)!important;max-width:100%}
+}
+
+/* Start: nothing is drawn until the screen is the one the person will use (see the early script) */
+:root[data-boot44="1"] #app{visibility:hidden}
+/* On a phone nothing scrolls under the title bar or the section row, so their blur only blurs a still gradient (largest
+   difference measured: 3/255). Two fewer live blur layers. With the section sheet open it does scroll under, so it stays. */
+:root[data-shell="dock"]:not([data-navsheet="1"]) :is(header.top,#subnav39){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* "Update ready" sat behind the tab bar: it could not be tapped and showed through the glass */
+:root[data-shell="dock"] #pwa-update{z-index:86;bottom:calc(var(--dock-h) + 22px + env(safe-area-inset-bottom))}
+/* the moving background repaints the whole screen 60 times a second under the blur: still on a phone */
+@media (pointer:coarse){:root[data-fx="aurora"] body{animation:none}}
 </style>
 </head>
 <body>
@@ -7729,6 +7790,7 @@ function ollamaAutoWatch(){
   const until=Date.now()+180000;
   OLLAMA_WATCH=setInterval(async()=>{
     if(Date.now()>until){clearInterval(OLLAMA_WATCH);OLLAMA_WATCH=null;return;}
+    if(!watchNow44(coarse43(),document.hidden,$('#ollama-status')))return;
     const rs=await Promise.all(ollamaCandidates().map(c=>probeOllama(c,1500)));
     if(rs.some(r=>r.ok)){clearInterval(OLLAMA_WATCH);OLLAMA_WATCH=null;const n=await syncOllama(true);
       toast(n?'✅ Ollama connected — '+n+' local model(s), free to run':'✅ Ollama answers — pull a model to use it',5000);}
@@ -12244,6 +12306,7 @@ function countObjects(){let n=0;scene.traverse(o=>{if(!isSystem(o)&&o!==scene)n+
 function countTris(){let n=0;scene.traverse(o=>{if(o.isMesh&&o.geometry&&!isSystem(o)){
   const g=o.geometry;n+=g.index?g.index.count/3:(g.attributes.position?g.attributes.position.count/3:0);}});return Math.round(n);}
 const post=(k,v)=>parent.postMessage({__ed3:1,k,v},'*');
+let RUN44=true;   /* drawing at all — the app turns it off while this frame is off screen */
 
 /* ── host commands ─────────────────────────────────────────────────────── */
 addEventListener('message',ev=>{
@@ -12254,7 +12317,8 @@ addEventListener('message',ev=>{
   const d=ev.data;if(!d||!d.__ed3cmd)return;
   const {cmd,a}=d;
   try{
-    if(cmd==='add')add(a.kind,a.sub);
+    if(cmd==='run'){RUN44=!!a.on;if(RUN44&&!looping)loop();}
+    else if(cmd==='add')add(a.kind,a.sub);
     else if(cmd==='select')select(a.uuid?findByUuid(a.uuid):null);
     else if(cmd==='mode'){tc.setMode(a.mode);}
     else if(cmd==='snap'){tc.setTranslationSnap(a.on?0.5:null);
@@ -12578,12 +12642,15 @@ addEventListener('resize',resize);
    with no visible area. That is a deadlock: the render loop is the thing that would fix the
    size, and it cannot run until the size is fixed. The check has to happen outside rAF.
    The guard above makes this a no-op whenever nothing has changed. */
-setInterval(resize,400);
+setInterval(()=>{if(RUN44)resize();},400);
 resize();
-let t0=performance.now(),frames=0,fps=0;
-(function loop(){
-  requestAnimationFrame(loop);
-  if(innerWidth<2||innerHeight<2||document.hidden)return;   /* pass 42: a hidden editor has nothing to draw */
+let t0=performance.now(),frames=0,fps=0,looping=false;
+function loop(){
+  /* pass 44: the app says when the editor can be seen. A frame that was shown once keeps its last innerWidth after it is
+     hidden (both engines), so measuring itself could never tell it to stop. */
+  if(!RUN44){looping=false;return;}
+  looping=true;requestAnimationFrame(loop);
+  if(innerWidth<2||innerHeight<2||document.hidden)return;
   /* Checked every frame rather than only on a resize event. The editor lives in a sub-tab that
      starts hidden, so the first sizing happened with no layout and produced a 1x1 canvas, and
      no window resize event ever follows — from the browser's point of view nothing about the
@@ -12596,7 +12663,8 @@ let t0=performance.now(),frames=0,fps=0;
   renderer.render(scene,camera);
   frames++;const now=performance.now();
   if(now-t0>1000){fps=frames;frames=0;t0=now;post('fps',fps);}
-})();
+}
+loop();
 post('ready',1);sync();
 `;
   return '<!doctype html><html><head><meta charset="utf-8">'+
@@ -12615,7 +12683,16 @@ function ed3Nudge(){
 }
 function ed3Send(cmd,a){
   if(!ED3_FRAME||!ED3_FRAME.contentWindow)return;
+  if(!ED3.ready){ed3Ensure();if(ED3Q44.length<400)ED3Q44.push([cmd,a]);return;}   // not loaded yet: kept in order, sent when it answers
   ED3_FRAME.contentWindow.postMessage({__ed3cmd:1,cmd,a:a||{}},'*');
+}
+/* The editor (three.js, a WebGL context) loads the first time it is seen or used, not on every start of the app. */
+const ED3Q44=[];
+function ed3Ensure(){if(ED3_FRAME&&!ED3_FRAME.srcdoc)ED3_FRAME.srcdoc=ed3Doc();}
+function ed3Ready44(){
+  ED3.ready=true;
+  const q=ED3Q44.splice(0);q.forEach(([c,a])=>ed3Send(c,a));
+  ed3Send('run',{on:ED3.seen!==false});
 }
 
 const ED3_MENUS=[
@@ -12769,7 +12846,11 @@ function ed3OpenJson(){
 function initEd3(){
   ED3_FRAME=$('#ed3-frame');if(!ED3_FRAME)return;
   ed3Menubar();
-  ED3_FRAME.srcdoc=ed3Doc();
+  if(coarse43()){const sf=$('#st-frame');let vis=false,late=0;const tell=on=>{if(sf.contentWindow)sf.contentWindow.postMessage({__gbRun:on},'*');};
+    frameVisible44(sf,on=>{vis=on;clearTimeout(late);tell(on);});
+    /* a preview started while it is off screen (an agent checking its work) runs for a while first */
+    if(sf)sf.addEventListener('load',()=>{clearTimeout(late);if(!vis)late=setTimeout(()=>{if(!vis)tell(false);},20000);});}
+  frameVisible44(ED3_FRAME,on=>{ED3.seen=on;if(on)ed3Ensure();if(ED3.ready)ed3Send('run',{on});});
   addEventListener('message',ev=>{
     const d=ev.data;if(!d||!d.__ed3)return;
     /* Only the editor frame may drive editor state. Without this any window that can reach
@@ -12777,6 +12858,7 @@ function initEd3(){
        sink is textContent), but a lie about what is in the scene. */
     const _f=$('#ed3-frame');
     if(_f&&ev.source&&ev.source!==_f.contentWindow)return;
+    if(d.k==='ready')return ed3Ready44();
     if(d.k==='err'&&typeof ed3Log==='function')ed3Log('err',d.v);
     if(d.k==='dump'&&ED3_DUMP_CB){const cb=ED3_DUMP_CB;ED3_DUMP_CB=null;cb(d.v);}
     if(d.k==='tree'){ED3.tree=d.v.tree;ED3.undo=d.v.undo;ED3.redo=d.v.redo;ED3.stats=d.v.stats;
@@ -25197,6 +25279,12 @@ function composePreview(withShim=true){
         if(/webgl|experimental-webgl/i.test(t)){a=a||{};a.preserveDrawingBuffer=true;}
         return _gc.call(this,t,a);};
     }catch(e){}
+    /* ---- off screen on a phone: no frames are handed out until it can be seen again ---- */
+    var _rq=[],_rp=false,_raf=window.requestAnimationFrame.bind(window),_caf=window.cancelAnimationFrame.bind(window);
+    window.requestAnimationFrame=function(cb){if(!_rp)return _raf(cb);_rq.push(cb);return -_rq.length;};
+    window.cancelAnimationFrame=function(id){if(id<0)_rq[-id-1]=null;else _caf(id);};
+    window.addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.__gbRun==null)return;
+      _rp=!e.data.__gbRun;if(!_rp){var q=_rq;_rq=[];q.forEach(function(f){if(f)_raf(f);});}});
     /* ---- perf telemetry: sample continuously, cheap, report on demand ---- */
     var _f=0,_dt=[],_last=performance.now(),_long=0,_lastLongMs=0;
     (function loop(t){_f++;var d=t-_last;_last=t;if(d>0&&d<2000)_dt.push(d);
@@ -28726,6 +28814,8 @@ function activeList(){
 function renderActiveBar(){
   const el=$('#activebar');if(!el)return;
   const list=activeList();
+  const k44=JSON.stringify(list.slice(0,6).map(a=>[a.kind,a.label,a.count]));
+  if(el._k44===k44&&el._wired)return;el._k44=k44;
   el.innerHTML=list.length?list.slice(0,6).map(a=>
     `<span class="act-pill" title="${esc(a.kind)}"><i class="act-dot"></i>${esc(a.label)}${
       a.count>1?` <b>×${a.count}</b>`:''}</span>`).join(''):'';
@@ -29561,7 +29651,7 @@ function agentSuggestions(){
      install already holds 16 seeded keys, so a key threshold nagged everyone on first launch. */
   try{
     const sh=stateHealth();
-    const work=store.get('runs',[]).length+store.get('creations',[]).length+store.get('assistantchats',[]).length+
+    const work=storeLen44('runs')+storeLen44('creations')+storeLen44('assistantchats')+
       ((typeof BRAIN!=='undefined'&&BRAIN.docs)||[]).length;
     if(sh.level==='warn'&&work>=3)
       push('health','info',sh.msg,'Export now',()=>stateExportFile().then(r=>toast(r&&r.ok?'Saved '+r.name:'Export failed',4200)));
@@ -34199,12 +34289,6 @@ function gauntletCases(g){
     expect:v=>v==='top,auto,auto,right',
     antiWhat:'and the boundary is the sidebar width, not one pixel off',
     anti:()=>g.navTabPos39(899,'classic','left')+','+g.navTabPos39(900,'classic','left'),antiExpect:v=>v==='top,left'});
-  add({id:'home-screen-gap-measured',sub:'ui',uses:['vgap39'],
-    what:'in a Home Screen app the bottom gap is measured from the screen and closed; a manual value and Off are honoured',
-    run:()=>[g.vgap39(956,882,true,'auto'),g.vgap39(956,956,true,'auto'),g.vgap39(956,882,true,'40'),g.vgap39(956,882,true,'off')].join(','),
-    expect:v=>v==='74,0,40,0',
-    antiWhat:'and nothing is corrected in the browser, nor for a keyboard-sized shrink',
-    anti:()=>g.vgap39(956,882,false,'auto')+','+g.vgap39(956,520,true,'auto'),antiExpect:v=>v==='0,0'});
   add({id:'emoji-become-line-icons',sub:'ui',uses:['emo39Scan','emo39Strip','emo39Split'],
     what:'emoji in the interface become line icons (an icon-only button keeps a name), attributes lose them, arrows stay as text',
     run:()=>{const box=document.createElement('div');box.style.cssText='position:fixed;left:-4000px;top:0';
@@ -34624,14 +34708,116 @@ function gauntletCases(g){
     antiWhat:'and no close or chevron glyph is offered as a tab icon',
     anti:()=>g.hub43IconKeys({'ui:x':1,'ui:chev':1,'ui:more':1},{}).length,antiExpect:v=>v===0});
   add({id:'tabbar-hides-for-typing',sub:'ui',uses:['editable43'],
-    what:'the bar steps aside for anything that brings up the keyboard: text fields, text areas, pickers and editable text',
+    what:'the bar steps aside for anything that brings up the keyboard: text fields, text areas and editable text',
     run:()=>{const mk=(t,ty)=>{const e=document.createElement(t);if(ty)e.type=ty;return e;},ce=document.createElement('div');ce.contentEditable='true';document.body.appendChild(ce);
-      const r=[g.editable43(mk('input')),g.editable43(mk('input','search')),g.editable43(mk('textarea')),g.editable43(mk('select')),g.editable43(ce)].join();ce.remove();return r;},
-    expect:v=>v==='true,true,true,true,true',
-    antiWhat:'and never for buttons, checkboxes, sliders or a read-only field',
+      const r=[g.editable43(mk('input')),g.editable43(mk('input','search')),g.editable43(mk('textarea')),g.editable43(ce)].join();ce.remove();return r;},
+    expect:v=>v==='true,true,true,true',
+    antiWhat:'and never for buttons, menus, checkboxes, sliders or a read-only field',
     anti:()=>{const mk=(t,ty)=>{const e=document.createElement(t);if(ty)e.type=ty;return e;},ro=mk('input');ro.readOnly=true;
-      return [g.editable43(mk('button')),g.editable43(mk('input','checkbox')),g.editable43(mk('input','range')),g.editable43(mk('input','submit')),g.editable43(ro),g.editable43(null)].join();},
-    antiExpect:v=>v==='false,false,false,false,false,false'});
+      return [g.editable43(mk('button')),g.editable43(mk('select')),g.editable43(mk('input','checkbox')),g.editable43(mk('input','range')),g.editable43(mk('input','submit')),g.editable43(ro),g.editable43(null)].join();},
+    antiExpect:v=>v==='false,false,false,false,false,false,false'});
+
+  add({id:'home-screen-fit-never-measured',sub:'ui',uses:['fit44','home39Apply'],
+    what:'the Home Screen fit is a setting, not a measurement: auto and off are CSS, a number is a bounded manual value',
+    run:()=>['auto','off','40','999','x','',null,0].map(v=>g.fit44(v)).join(','),
+    expect:v=>v==='auto,off,40,160,auto,auto,auto,0',
+    antiWhat:'and nothing that sizes the page reads the size of the page (that loop relaid the app out 28 times a second)',
+    anti:()=>/innerHeight|visualViewport|screen\s*\.|screenH39|clientHeight/.test(String(g.home39Apply)),antiExpect:v=>v===false});
+  add({id:'long-prose-folds-before-paint',sub:'ui',uses:['foldGuess44','scanRoots44','clamp36'],
+    what:'a long description is folded without waiting or measuring on a phone; on a wide screen a visible one is measured and a hidden one is guessed',
+    run:()=>[g.foldGuess44(300,393,true),g.foldGuess44(300,393,false),g.foldGuess44(300,1400,true),g.foldGuess44(300,1400,false),g.foldGuess44(600,1400,false)].join(','),
+    expect:v=>v==='true,true,,false,true',
+    antiWhat:'only the containers that changed are scanned (once each), and a flood falls back to the page',
+    anti:()=>{const a=document.createElement('div'),b=document.createElement('div'),c=document.createElement('div');a.appendChild(b);document.body.append(a,c);
+      try{const r=g.scanRoots44([b,a,c,b]);const many=g.scanRoots44(Array.from({length:40},()=>document.createElement('i')).map(x=>(c.appendChild(x),x)));
+        return (r.length===2&&r.includes(a)&&r.includes(c))+','+(many===null);}finally{a.remove();c.remove();}},antiExpect:v=>v==='true,true'});
+  add({id:'long-prose-stays-open',sub:'ui',uses:['clamp36','clampKey44','CLAMP44'],
+    what:'a description the person opened stays open when its panel is drawn again',
+    run:()=>{const long='Opened once and it stays open however often the panel is drawn, '.repeat(6);
+      const draw=t=>{const box=document.createElement('div');box.style.cssText='position:fixed;left:-2000px;top:0;width:300px';
+        box.innerHTML='<div class="card"><p>'+t+'</p></div>';document.body.appendChild(box);g.clamp36(box);return box;};
+      const one=draw(long);one.querySelector('.more36').click();const a=one.querySelector('p').classList.contains('open');one.remove();
+      const two=draw(long),b=two.querySelector('p').classList.contains('open'),l=two.querySelector('.more36').textContent;
+      two.querySelector('.more36').click();two.remove();
+      const three=draw(long),c=three.querySelector('p').classList.contains('open');three.remove();
+      return [a,b,l,c].join(',');},
+    expect:v=>v==='true,true,Less,false',
+    antiWhat:'and another description is not opened by it, while the same one with a new count is',
+    anti:()=>{const mk=t=>{const el=document.createElement('p');el.textContent=t;return g.clampKey44(el);};
+      return [mk('one description')===mk('another description'),mk('seen 3 times')===mk('seen 14 times')].join(',');},antiExpect:v=>v==='false,true'});
+  add({id:'look-applied-twice-writes-nothing',sub:'rendering',uses:['css44','cssDel44','text44','applyUI'],
+    what:'applying the look again when nothing changed writes nothing to the page root',
+    run:()=>{const de=document.documentElement;g.applyUI();
+      const mo=new MutationObserver(()=>{});mo.observe(de,{attributes:true});mo.observe(document.body,{attributes:true});const uc=document.getElementById('user-css');if(uc)mo.observe(uc,{childList:true,characterData:true,subtree:true});
+      g.applyUI();g.applyUI();const n=mo.takeRecords().length;mo.disconnect();return n;},
+    expect:v=>v===0,
+    antiWhat:'and a real change is still written, once',
+    anti:()=>{const el=document.createElement('div');document.body.appendChild(el);const mo=new MutationObserver(()=>{});mo.observe(el,{attributes:true,childList:true});
+      try{g.css44(el,'--x44','1px');g.css44(el,'--x44','1px');g.css44(el,'--x44','2px');g.cssDel44(el,'--x44');g.cssDel44(el,'--x44');g.text44(el,'a');g.text44(el,'a');return mo.takeRecords().length;}finally{mo.disconnect();el.remove();}},antiExpect:v=>v===4});
+  add({id:'activity-line-never-moves-the-page',sub:'ui',uses:['agentSlot44'],
+    what:'activity that starts and stops floats over the page: the line takes no height unless the page opened with it',
+    run:()=>{const el=document.createElement('div');el.className='agentbar on';el.innerHTML='<div class="ab-state busy"><span class="ab-dot"></span><span class="ab-label">Working</span></div>';
+      document.body.appendChild(el);try{const r=el.getBoundingClientRect().height,s=el.firstChild.getBoundingClientRect().height;return r+','+(s>18);}finally{el.remove();}},
+    expect:v=>v==='0,true',
+    antiWhat:'and a suggestion line is a real line with a height that does not depend on what it says',
+    anti:()=>{const h=t=>{const el=document.createElement('div');el.className='agentbar slot';el.innerHTML=t;document.body.appendChild(el);const r=el.getBoundingClientRect().height;el.remove();return r;};
+      const a=h(''),b=h('<div class="ab-state busy"><span class="ab-dot"></span><span class="ab-label">Working</span></div>');return (a>=34)+','+(Math.abs(a-b)<1);},antiExpect:v=>v==='true,true'});
+  add({id:'two-windows-do-not-answer-each-other',sub:'storage',uses:['storageMatters44'],
+    what:'a write from another window redraws this one only when it is ours and changed',
+    run:()=>[g.storageMatters44({key:'gb.projects',oldValue:'1',newValue:'2'}),g.storageMatters44({key:'gb.recent42',oldValue:'1',newValue:'2'}),
+      g.storageMatters44({key:'gb.hub39',oldValue:'1',newValue:'2'})||g.storageMatters44({key:'gb.webos',oldValue:'1',newValue:'2'}),g.storageMatters44({key:'gb.projects',oldValue:'1',newValue:'1'}),
+      g.storageMatters44({key:'someoneelse',oldValue:'1',newValue:'2'}),g.storageMatters44({key:null})].join(','),
+    expect:v=>v==='true,false,false,false,false,false',
+    antiWhat:'a key that merely starts like a bookkeeping key still counts',
+    anti:()=>g.storageMatters44({key:'gb.recent42x',oldValue:'1',newValue:'2'}),antiExpect:v=>v===true});
+  add({id:'hidden-editor-draws-nothing',sub:'rendering',uses:['ed3Doc','frameVisible44'],
+    what:'the 3D editor can be told it is off screen, and then it neither draws nor asks for the next frame',
+    run:()=>{const d=g.ed3Doc();const l=d.slice(d.indexOf('function loop(){'),d.indexOf('post(\'ready\',1)'));
+      return [/if\(!RUN44\)\{looping=false;return;\}/.test(l),l.indexOf('RUN44')<l.indexOf('requestAnimationFrame'),/cmd==='run'/.test(d),/setInterval\(\(\)=>\{if\(RUN44\)resize\(\);\},400\)/.test(d)].join(',');},
+    expect:v=>v==='true,true,true,true',
+    antiWhat:'and being visible is reported once per frame element, not once per page visit',
+    anti:()=>{const f=document.createElement('div');let n=0;g.frameVisible44(f,()=>n++);const first=f._vis44;g.frameVisible44(f,()=>n++);return first===1&&n<=1;},antiExpect:v=>v===true});
+  add({id:'phone-does-not-poll-itself',sub:'rendering',uses:['watchNow44'],
+    what:'a phone looks for a local model server only while its help is on screen; a computer keeps looking; neither does in the background',
+    run:()=>{const seen={getClientRects:()=>[1]},off={getClientRects:()=>[]};
+      return [g.watchNow44(true,false,seen),g.watchNow44(true,false,off),g.watchNow44(true,false,null),g.watchNow44(false,false,off),g.watchNow44(false,true,seen)].join(',');},
+    expect:v=>v==='true,false,false,true,false',
+    antiWhat:'and a background phone never polls',
+    anti:()=>g.watchNow44(true,true,{getClientRects:()=>[1]}),antiExpect:v=>v===false});
+  add({id:'bar-never-off-screen',sub:'ui',uses:['fitVerdict44'],
+    what:'when iOS gives the app the whole screen it is used; a build that never does falls back, after waiting, to what is visible',
+    run:()=>[g.fitVerdict44(912,912,1),g.fitVerdict44(844,912,1),g.fitVerdict44(844,912,2),g.fitVerdict44(844,912,3),g.fitVerdict44(911,912,1)].join(','),
+    expect:v=>v==='full,wait,wait,short,full',
+    antiWhat:'and a viewport that arrives late, on the last look, still counts as full',
+    anti:()=>g.fitVerdict44(912,912,3),antiExpect:v=>v==='full'});
+  add({id:'keyboard-or-not',sub:'ui',uses:['kbTakes44','editable43'],
+    what:'a keyboard is a big bite out of the tallest area seen; a toolbar, a short viewport or a pinch is not',
+    run:()=>[g.kbTakes44(912,508,1),g.kbTakes44(912,844,1),g.kbTakes44(912,400,1.6),g.kbTakes44(912,912,1)].join(','),
+    expect:v=>v==='true,false,false,false',
+    antiWhat:'and a menu or a date picker is not typing: the bar stays',
+    anti:()=>{const mk=(h)=>{const d=document.createElement('div');d.innerHTML=h;return d.firstChild;};
+      return [g.editable43(mk('<select></select>')),g.editable43(mk('<input type="date">')),g.editable43(mk('<input type="search">')),g.editable43(mk('<textarea></textarea>'))].join(',');},antiExpect:v=>v==='false,false,true,true'});
+  add({id:'section-stays-open',sub:'ui',uses:['detRestore44','detKey44','DET44'],
+    what:'a section the person opened is open again when its panel is drawn again, even if a count in its title changed',
+    run:()=>{const mk=n=>{const b=document.createElement('div');b.className='view';b.id='view-p44';b.innerHTML='<details><summary>Probe list ('+n+')</summary>x</details>';document.body.appendChild(b);return b;};
+      const a=mk(3);g.DET44.set(g.detKey44(a.firstChild),true);a.remove();
+      const b=mk(7);const was=b.firstChild.open;g.detRestore44(b);const now=b.firstChild.open;g.DET44.delete(g.detKey44(b.firstChild));b.remove();return was+','+now;},
+    expect:v=>v==='false,true',
+    antiWhat:'and a title used more than once on a page opens nothing: it does not say which one',
+    anti:()=>{const b=document.createElement('div');b.className='view';b.id='view-p44';b.innerHTML='<details><summary>Same</summary>x</details><details><summary>Same</summary>y</details>';document.body.appendChild(b);
+      g.DET44.set(g.detKey44(b.firstChild),true);g.detRestore44(b);const n=b.querySelectorAll('details[open]').length;g.DET44.delete(g.detKey44(b.firstChild));b.remove();return n;},antiExpect:v=>v===0});
+  add({id:'stored-length-without-parsing',sub:'rendering',uses:['storeLen44'],
+    what:'the number of stored entries is right, and right again after the list changes',
+    run:()=>{const k='gb.probe44';try{localStorage.setItem(k,'[1,2,3]');const a=g.storeLen44('probe44');localStorage.setItem(k,'[1,2,3,4]');const b=g.storeLen44('probe44');localStorage.setItem(k,'[9,9,9,9]');return a+','+b+','+g.storeLen44('probe44');}finally{localStorage.removeItem(k);}},
+    expect:v=>v==='3,4,4',
+    antiWhat:'and something that is not a list, or not there, counts as nothing',
+    anti:()=>{const k='gb.probe44';try{localStorage.setItem(k,'{"a":1}');const a=g.storeLen44('probe44');localStorage.removeItem(k);return a+','+g.storeLen44('probe44');}finally{localStorage.removeItem(k);}},antiExpect:v=>v==='0,0'});
+  add({id:'desktop-windows-leave-with-the-desktop',sub:'rendering',uses:['wosPark44'],
+    what:'leaving the web desktop takes its window pages out of the document',
+    run:()=>{const r=document.getElementById('wos-root');if(!r)return 'no desktop';const f=document.createElement('iframe');f.srcdoc='x';r.appendChild(f);g.wosPark44();const gone=!f.isConnected;if(!gone)f.remove();return gone;},
+    expect:v=>v===true,
+    antiWhat:'and nothing else in the app loses its frames',
+    anti:()=>{const n=document.querySelectorAll('#st-frame,#ed3-frame').length;g.wosPark44();return n>0&&document.querySelectorAll('#st-frame,#ed3-frame').length===n;},antiExpect:v=>v===true});
 
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
@@ -41062,7 +41248,6 @@ const GAUNTLET_SABOTAGE=[
   {id:'hubs-drop-sections',export:'hub39Auto',why:'sections outside the three chosen hubs vanish from the phone tab bar',broken:()=>(vis,want,gof)=>[{id:'chat',label:'Chat',icon:'assistant',views:(vis||[]).filter(v=>gof(v)==='talk')}]},
   {id:'hub-custom-strands-new',export:'hub39Complete',why:'a section switched on after customising the tab bar is in no hub',broken:()=>(saved)=>(saved||[]).map(s=>({...s,views:(s.views||[]).slice()}))},
   {id:'phone-follows-desktop',export:'navTabPos39',why:'choosing Classic on a phone also moves the desktop layout',broken:()=>(w,mode,pos)=>mode==='classic'?'top':(pos||'auto')},
-  {id:'home-gap-in-browser',export:'vgap39',why:'the bottom correction fires in the browser too and lifts the tab bar off the toolbar',broken:()=>(s,i)=>Math.max(0,Math.round(s-i))},
   {id:'emoji-left-alone',export:'emo39Scan',why:'emoji in buttons and headings are drawn as colour emoji',broken:()=>()=>{}},
   {id:'layout-audit-blind',export:'layoutAudit39',why:'the layout check never reports an overlap',broken:()=>()=>[]},
 
@@ -41134,6 +41319,23 @@ const GAUNTLET_SABOTAGE=[
   {id:'tabbar-phantom-section',export:'hub39Visible',why:'the "＋" button rides along in the tab bar as a nameless section',broken:()=>()=>[null].concat(REGISTRY.tabs.map(t=>t.id).filter(Boolean))},
   {id:'tabbar-icons-incomplete',export:'hub43IconKeys',why:'the line icons are not offered, and close/chevron glyphs are',broken:()=>s=>Object.keys(s||{})},
   {id:'tabbar-keyboard-blind',export:'editable43',why:'the bar stays up over the keyboard (or hides for every button)',broken:()=>el=>!!el&&el.tagName==='INPUT'},
+
+  {id:'fit-measured-again',export:'home39Apply',why:'the Home Screen correction measures the viewport it changes, and the bar flashes without end',broken:()=>function(){return screen.height-innerHeight;}},
+  {id:'fit-unbounded',export:'fit44',why:'a manual fit of any size pushes the bar off the screen',broken:()=>v=>v==='off'?'off':Number.isFinite(+v)&&v!==''?+v:'auto'},
+  {id:'fold-always-measures',export:'foldGuess44',why:'every description on a phone is measured, which forces a layout per redraw',broken:()=>()=>null},
+  {id:'fold-scans-everything',export:'scanRoots44',why:'nested containers are scanned again and again',broken:()=>t=>[...new Set(t)]},
+  {id:'fold-forgets-open',export:'clampKey44',why:'an opened description folds itself when its panel is drawn again',broken:()=>()=>'x'},
+  {id:'css-always-written',export:'css44',why:'every style is rewritten with the value it has, restyling the whole page',broken:()=>(el,k,v)=>{el.style.removeProperty(k);el.style.setProperty(k,v);}},
+  {id:'storage-answers-everything',export:'storageMatters44',why:'two windows redraw each other without end',broken:()=>e=>!!(e&&e.key)},
+  {id:'storage-never-answers',export:'storageMatters44',why:'a pop-out window stops following the app',broken:()=>()=>false},
+  {id:'phone-polls-itself',export:'watchNow44',why:'a phone keeps probing dead local addresses for three minutes',broken:()=>()=>true},
+  {id:'fit-trusts-at-once',export:'fitVerdict44',why:'the page falls back to a short viewport before iOS had a chance to give it the full one',broken:()=>(i,s)=>i>=s-2?'full':'short'},
+  {id:'fit-waits-for-ever',export:'fitVerdict44',why:'on a build that never gives the full screen the bar stays cut off',broken:()=>(i,s)=>i>=s-2?'full':'wait'},
+  {id:'keyboard-by-any-shrink',export:'kbTakes44',why:'a toolbar or a short viewport hides the bar as if someone were typing',broken:()=>(f,v)=>f-v>20},
+  {id:'sections-close-themselves',export:'detRestore44',why:'an opened section closes by itself whenever its panel is drawn again',broken:()=>()=>{}},
+  {id:'sections-open-strangers',export:'detRestore44',why:'opening one row opens every row with the same title',broken:()=>root=>root.querySelectorAll('details').forEach(d=>{d.open=true;})},
+  {id:'stored-length-stale',export:'storeLen44',why:'the suggestion line counts what was stored an hour ago',broken:()=>{const c={};return k=>c[k]!=null?c[k]:(c[k]=JSON.parse(localStorage.getItem('gb.'+k)||'[]').length);}},
+  {id:'desktop-windows-stay',export:'wosPark44',why:'copies of the app keep running behind every page after the web desktop was open',broken:()=>()=>{}},
 
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
@@ -43475,6 +43677,12 @@ function renderLocal(){
 }
 /* ═══════════════════ AGENT BAR + SUGGESTIONS ═══════════════════ */
 let AGENTBAR_LAST='',AGENTBAR_ALL=false;
+/* the line under the title bar exists or not for the whole visit of a page; `want` is what the next page gets */
+const AGENTBAR44={slot:null,want:false};
+function agentSlot44(){
+  AGENTBAR44.slot=AGENTBAR44.want;
+  const bar=$('#agentbar');if(bar&&bar.classList.contains('slot')!==AGENTBAR44.slot)bar.classList.toggle('slot',AGENTBAR44.slot);
+}
 function renderAgentBar(){
   const bar=$('#agentbar');if(!bar)return;
   const st=agentState();
@@ -43486,6 +43694,9 @@ function renderAgentBar(){
   /* Measured: this rewrote innerHTML every 4s forever, mutating the DOM twice per 9 idle
      seconds for no visible change — ~15 pointless layout passes a minute for the lifetime of
      the tab. The state is cheap to fingerprint and the write is not, so compare first. */
+  /* quiet while running hides the text, not the line it was on */
+  AGENTBAR44.want=!!(showSug||(SUGGEST.on&&st.busy&&SUGGEST.quietWhileRunning&&AGENTBAR44.slot));
+  if(AGENTBAR44.slot===null)agentSlot44();
   const fingerprint=JSON.stringify([st.busy,st.label,SUGGEST.on,AGENTBAR_ALL,
     sug.map(x=>x.surface+'|'+x.sev+'|'+x.text)]);
   if(fingerprint===AGENTBAR_LAST&&bar.childElementCount)return;
@@ -43503,7 +43714,7 @@ function renderAgentBar(){
     const s=sug[+b.dataset.sug];if(s&&s.run)s.run();});
   const more=$('#ab-more');if(more)more.onclick=()=>{AGENTBAR_ALL=!AGENTBAR_ALL;renderAgentBar();};
   const t=$('#ab-toggle');
-  if(t)t.onclick=()=>{SUGGEST.on=!SUGGEST.on;saveSuggest();renderAgentBar();
+  if(t)t.onclick=()=>{SUGGEST.on=!SUGGEST.on;saveSuggest();renderAgentBar();agentSlot44();   /* the person asked: now */
     toast(SUGGEST.on?'Suggestions on':'Suggestions off — nothing will be computed or shown');};
 }
 function initLocal(){
@@ -55048,20 +55259,22 @@ function shellBuild36(){
   try{nav39Boot();}catch(e){console.warn('nav39',e);}
   try{emo39Start();}catch(e){console.warn('emo39',e);}
   try{home42Boot();orFinish42();}catch(e){console.warn('p42',e);}
+  setTimeout(()=>{try{renderPersist();recallRender38();}catch(_){}},2200);
+  setTimeout(()=>{try{applyUI();}catch(_){}boot44Done();},0);   // after Home has been opened: the first thing seen is the finished screen
   try{(window.requestIdleCallback||setTimeout)(()=>{nat42Init();},{timeout:3000});}catch(_){}
 }
 /* Called at the end of applyUI — which go(), resize and every setting change already run. */
 function shellApply36(){
   const de=document.documentElement;
   const mode=shellMode36(innerWidth,navPos39());
-  de.setAttribute('data-shell',mode);
-  de.setAttribute('data-phone39',innerWidth<SHELL36_WIDE?'1':'0');
-  de.setAttribute('data-icons','line');
+  attr43(de,'data-shell',mode);
+  attr43(de,'data-phone39',innerWidth<SHELL36_WIDE?'1':'0');
+  attr43(de,'data-icons','line');
   if(mode!=='dock'&&de.getAttribute('data-navsheet')==='1')de.setAttribute('data-navsheet','0');
   const v=shellCurrent36();
   const t=(REGISTRY.tabs||[]).find(x=>x.id===v);
   const title=document.querySelector('header.top .s36-title');
-  if(title)title.textContent=t?((UI.tabLabels&&UI.tabLabels[v])||t.text):'';
+  text44(title,t?((UI.tabLabels&&UI.tabLabels[v])||t.text):'');
   shellDock36();
   clamp36();
   if(typeof living36Sync==='function')living36Sync();
@@ -55094,31 +55307,51 @@ function emoji36(r){
 function clamp36(root){
   const r=root||document.querySelector('.view.active');if(!r)return;
   emoji36(r);
-  const todo42=[];
-  r.querySelectorAll(CLAMP36_SEL).forEach(el=>{
+  const todo42=[],inMain=!!(r.closest&&r.closest('#main'));
+  const cand=[...r.querySelectorAll(CLAMP36_SEL)];
+  if(r.matches&&r.matches(CLAMP36_SEL))cand.push(r);
+  cand.forEach(el=>{
     if(el.dataset.c36)return;
+    const n=(el.textContent||'').trim().length;
+    if(n<260)return;                          // left unmarked: a short placeholder may be replaced by the real text
+    if(el.closest(CLAMP36_SKIP)||el.querySelector('input,select,textarea,button,canvas,svg:not(.ic39),img,table')){el.dataset.c36='1';return;}
     el.dataset.c36='1';
-    if(el.closest(CLAMP36_SKIP)||el.querySelector('input,select,textarea,button,canvas,svg,img,table'))return;
-    if((el.textContent||'').trim().length<260)return;
-    el.classList.add('clamp36');todo42.push(el);
+    const g=foldGuess44(n,inMain?innerWidth:1e4,el.clientHeight>0||!inMain);
+    if(g===false)return;
+    el.classList.add('clamp36');todo42.push([el,g]);
   });
   /* Only keep the clamp if it actually hides something at this width. */
-  const fits42=todo42.map(el=>el.scrollHeight<=el.clientHeight+2);
-  todo42.forEach((el,i42)=>{
+  const fits42=todo42.map(([el,g])=>g===null&&el.scrollHeight<=el.clientHeight+2);
+  todo42.forEach(([el],i42)=>{
     if(fits42[i42]){el.classList.remove('clamp36');return;}
-    const b=document.createElement('button');b.type='button';b.className='more36';b.textContent='More';
-    b.setAttribute('aria-expanded','false');
-    b.onclick=()=>{const open=!el.classList.contains('open');el.classList.toggle('open',open);
-      b.textContent=open?'Less':'More';b.setAttribute('aria-expanded',open?'true':'false');};
+    const key=clampKey44(el);
+    const b=document.createElement('button');b.type='button';b.className='more36';
+    const set=open=>{el.classList.toggle('open',open);b.textContent=open?'Less':'More';b.setAttribute('aria-expanded',open?'true':'false');};
+    set(CLAMP44.open.has(key));               // a description the person opened stays open when its panel is drawn again
+    b.onclick=()=>{const open=!el.classList.contains('open');set(open);CLAMP44.open[open?'add':'delete'](key);};
     el.onclick=e=>{if(!el.classList.contains('open')&&!e.target.closest('a'))b.click();};
     el.after(b);
   });
 }
-let CLAMP36_T=0;
+/* In the observer itself, not on a timer: it runs before the browser paints what was just drawn, so text is never seen at
+   one height and then another. Only the containers that changed are looked at. */
 function clampObserve36(){
   const main=document.getElementById('main');if(!main||main._c36)return;main._c36=1;
-  new MutationObserver(()=>{clearTimeout(CLAMP36_T);CLAMP36_T=setTimeout(()=>clamp36(),350);})
-    .observe(main,{childList:true,subtree:true});
+  document.addEventListener('click',detRemember44);
+  new MutationObserver(recs=>{
+    const v=document.querySelector('.view.active');if(!v)return;
+    const t=[];
+    for(const m of recs){
+      if(!m.addedNodes.length||!v.contains(m.target)||m.target.closest(CLAMP36_SKIP))continue;
+      const p=/^P$/.test(m.target.tagName)||m.target.classList.contains('help');
+      if(![...m.addedNodes].some(n=>n.nodeType===1?!n.classList.contains('more36'):p&&n.nodeType===3))continue;
+      t.push(m.target);
+    }
+    if(!t.length)return;
+    const roots=scanRoots44(t);
+    if(!roots){clamp36(v);detRestore44(v);return;}
+    roots.forEach(x=>{clamp36(x);detRestore44(x);});
+  }).observe(main,{childList:true,subtree:true});
 }
 
 /* ── Contrast check (WCAG 2.x relative luminance), used by the gauntlet ── */
@@ -55150,7 +55383,7 @@ const bridgeUp36=()=>(typeof BRIDGE_INFO!=='undefined'&&!!BRIDGE_INFO)||(typeof 
      · drawn at a quarter of the screen's pixels and stretched (it is all soft gradients anyway)
      · 20 frames a second, and none at all while the page is hidden or a 3D tab owns the GPU
      · reduced motion → one still frame; no WebGL → the CSS gradient that is already there */
-const LIVING36={on:false,cv:null,gl:null,raf:0,last:0,t0:0,prog:null,uRes:null,uT:null,uA:null,uB:null};
+const LIVING36={on:false,cv:null,gl:null,raf:0,last:0,t0:0,prog:null,uRes:null,uT:null,uA:null,uB:null,failed:false};
 const LIVING36_FS=`precision mediump float;uniform vec2 r;uniform float t;uniform vec3 a;uniform vec3 b;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -55208,7 +55441,7 @@ function living36Frame(){
 }
 /* Called from shellApply36: follows the Effects setting. */
 function living36Sync(){
-  if(UI.fx==='living'){if(!living36Start())document.documentElement.setAttribute('data-fx','aurora');}
+  if(UI.fx==='living'){if(!LIVING36.failed&&!living36Start()){LIVING36.failed=true;attr43(document.documentElement,'data-fx','aurora');}}
   else living36Stop();
 }
 
@@ -56664,7 +56897,7 @@ const HUB39_NEAR={make:['build','know','agents'],build:['make','agents','know'],
 const HUB39_DEFAULT=['make','agents','know'];
 const HUB39_SLOTS=4;
 const HUB43_MAX=5,HUB43_MIN=2;
-const NAV43={touch:false,kb:false,kbT:0};
+const NAV43={touch:false,kb:false,kbT:0,w:0,full:0,poll:0};
 let HUB39=Object.assign({mode:'',auto:true,slots:[],last:{},gap:'auto',labels:'all',open:'last'},store.get('hub39',{}));
 const hub39Save=()=>store.set('hub39',HUB39);
 /* PURE. Hubs from what is switched on (in the person's order) and what their setup answers asked for.
@@ -56752,8 +56985,8 @@ function dock39Sync(){
   d.querySelectorAll('button').forEach(b=>{
     const on=b.dataset.d36==='__all'?(sheet||!hub):(!sheet&&!!hub&&b.dataset.hub39===hub.id);
     b.classList.toggle('on',on);
-    if(b.dataset.hub39)b.setAttribute('aria-current',on?'page':'false');
-    if(b.dataset.d36==='__all')b.setAttribute('aria-expanded',sheet?'true':'false');
+    if(b.dataset.hub39)attr43(b,'aria-current',on?'page':'false');
+    if(b.dataset.d36==='__all')attr43(b,'aria-expanded',sheet?'true':'false');
   });
   attr43(document.documentElement,'data-hublabels',HUB39.labels||'all');
   subnav39(hub,v);
@@ -56776,7 +57009,7 @@ function subnav39(hub,v){
   let el=document.getElementById('subnav39');
   const head=document.querySelector('header.top');if(!head)return;
   const show=document.documentElement.getAttribute('data-shell')==='dock'&&hub&&hub.views.length>1;
-  document.documentElement.setAttribute('data-sub39',show?'1':'0');
+  attr43(document.documentElement,'data-sub39',show?'1':'0');
   if(!show){if(el)el.hidden=true;return;}
   if(!el){
     /* a bar of its own under the title bar: the phone title bar is one row by design (onerow) */
@@ -56798,7 +57031,7 @@ function subnav39(hub,v){
       if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
     const a=el.querySelector('.on');
     if(a){const l=a.offsetLeft,w=a.offsetWidth,W=el.clientWidth;
-      if(l<el.scrollLeft+8||l+w>el.scrollLeft+W-8)el.scrollTo({left:Math.max(0,l-(W-w)/2),behavior:'smooth'});}
+      if(l<el.scrollLeft+8||l+w>el.scrollLeft+W-8)el.scrollLeft=Math.max(0,l-(W-w)/2);}
   }
 }
 
@@ -56806,14 +57039,6 @@ function subnav39(hub,v){
 function standalone39(){
   try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;}
   catch(_){return false;}
-}
-/* PURE. The bottom gap to close: how far the app's area falls short of the screen, only in a Home Screen app,
-   only in a believable range (a keyboard or a split view is not a gap). */
-function vgap39(screenH,innerH,isStandalone,setting){
-  if(!isStandalone||setting==='off')return 0;
-  if(Number.isFinite(+setting)&&setting!==''&&setting!=='auto')return Math.max(0,Math.min(160,Math.round(+setting)));
-  const g=Math.round((+screenH||0)-(+innerH||0));
-  return g>2&&g<=160?g:0;
 }
 function screenH39(){
   const a=screen.width||0,b=screen.height||0,land=innerWidth>innerHeight;
@@ -56825,19 +57050,18 @@ function safeArea39(){
   document.body.appendChild(p);const s=getComputedStyle(p);const r={top:parseFloat(s.paddingTop)||0,bottom:parseFloat(s.paddingBottom)||0};p.remove();
   return r;
 }
+/* Nothing is measured here (pass 44): the height is CSS, and this only says which rule applies. */
 function home39Apply(){
-  const de=document.documentElement,sa=standalone39();
-  attr43(de,'data-standalone',sa?'1':'0');
-  /* A keyboard on screen shrinks the viewport too; never "correct" for it — keep what was measured before it came up. */
-  const kb=NAV43.kb||(window.visualViewport&&visualViewport.height<innerHeight-80);
-  const was=de.style.getPropertyValue('--vgap39'),g=kb&&was?parseFloat(was)||0:vgap39(screenH39(),innerHeight,sa,HUB39.gap);
-  if(was!==g+'px')de.style.setProperty('--vgap39',g+'px');
-  return g;
+  const de=document.documentElement,f=fit44(HUB39.gap),man=typeof f==='number';
+  attr43(de,'data-standalone',standalone39()?'1':'0');
+  attr43(de,'data-gap39',man?'man':f);
+  css44(de,'--vgap39',(man?f:0)+'px');
+  return f;
 }
 function home39Report(){
   const sa=safeArea39();
   return {standalone:standalone39(),screen:screenH39(),inner:innerHeight,visual:window.visualViewport?Math.round(visualViewport.height):null,
-    safeTop:sa.top,safeBottom:sa.bottom,gap:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vgap39'))||0};
+    safeTop:sa.top,safeBottom:sa.bottom,shell:document.documentElement.offsetHeight};
 }
 
 /* ── Customise the tab bar ─────────────────────────────────────────────── */
@@ -56880,12 +57104,12 @@ function nav39Boot(){
   if(d)d.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.d36==='__all')return shellNavSheet36();
     if(b.dataset.hub39)dock39Tap(b.dataset.hub39);};
-  home39Apply();
-  addEventListener('resize',()=>{home39Apply();});
-  if(window.visualViewport)visualViewport.addEventListener('resize',()=>home39Apply());
+  home39Apply();kbUp44();vpSettle44();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)vpSettle44();});
+  addEventListener('resize',()=>{if(VP44.ori!==(innerWidth>innerHeight?'l':'p'))vpSettle44();});
   try{matchMedia('(display-mode: standalone)').addEventListener('change',()=>home39Apply());}catch(_){}
-  /* iOS leaves a Home Screen app's viewport short after the keyboard closes; re-seat and re-measure */
-  if(standalone39())document.addEventListener('focusout',()=>setTimeout(()=>{try{scrollTo(0,0);}catch(_){}home39Apply();},300));
+  /* iOS scrolls the page to show the field; put it back once the keyboard has gone */
+  if(standalone39())document.addEventListener('focusout',()=>setTimeout(()=>{if(!NAV43.kb&&(scrollY||scrollX))try{scrollTo(0,0);}catch(_){}},420));
 }
 
 /* ── Layout check: controls that sit on top of each other, or whose text spills out ──
@@ -58898,7 +59122,8 @@ function side42Sync(){
     pins.map(id=>chip(id,'pin')).join('')+rec.map(id=>chip(id,'rec')).join('');
 }
 function home42Visit(view){
-  HOME42.recent=recent42(HOME42.recent,view);store.set('recent42',HOME42.recent);
+  const was=JSON.stringify(HOME42.recent);
+  HOME42.recent=recent42(HOME42.recent,view);if(JSON.stringify(HOME42.recent)!==was)store.set('recent42',HOME42.recent);
   try{side42Sync();}catch(_){}
 }
 function home42Boot(){
@@ -59470,23 +59695,30 @@ function mdTail42(box,nb,c){
 function editable43(el){
   if(!el||el.disabled||el.readOnly)return false;
   if(el.isContentEditable)return true;
-  const t=el.tagName;if(t==='TEXTAREA'||t==='SELECT')return true;
-  return t==='INPUT'&&!/^(button|submit|reset|checkbox|radio|range|color|file|image|hidden)$/i.test(el.type||'text');
+  const t=el.tagName;if(t==='TEXTAREA')return true;
+  return t==='INPUT'&&!/^(button|submit|reset|checkbox|radio|range|color|file|image|hidden|date|time|month|week|datetime-local)$/i.test(el.type||'text');
 }
 const coarse43=()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(_){return false;}};
 function kb43Set(on){
   if(NAV43.kb===on)return;NAV43.kb=on;
-  document.documentElement.setAttribute('data-kb',on?'1':'0');
+  /* a field removed while it had the focus sends no focusout: the bar would stay away for good */
+  clearInterval(NAV43.poll);if(on)NAV43.poll=setInterval(()=>{if(!editable43(document.activeElement)&&!kbUp44())kb43Set(false);},800);
+  else try{vpSettle44();}catch(_){}
+  {const d44=document.getElementById('dock36');if(d44)attr43(d44,'data-kb',on?'1':'0');}
 }
 function nav43Boot(){
   /* iOS shows :active (the press state) only on pages that listen for touchstart */
   document.addEventListener('touchstart',()=>{},{passive:true});NAV43.touch=true;
   document.addEventListener('focusin',e=>{if(coarse43()&&editable43(e.target)){clearTimeout(NAV43.kbT);kb43Set(true);}});
   document.addEventListener('focusout',()=>{clearTimeout(NAV43.kbT);
-    NAV43.kbT=setTimeout(()=>{if(!editable43(document.activeElement))kb43Set(false);},180);});
+    /* iOS blurs the field before the keyboard has left; a bar shown then floats in the middle of the screen */
+    const till=Date.now()+1400,back=()=>{if(editable43(document.activeElement))return;
+      if(kbUp44()&&Date.now()<till){NAV43.kbT=setTimeout(back,90);return;}
+      kb43Set(false);};
+    NAV43.kbT=setTimeout(back,180);});
   if(window.visualViewport)visualViewport.addEventListener('resize',()=>{
-    const small=visualViewport.height<innerHeight*0.72;
-    if(small&&coarse43())kb43Set(true);else if(!small&&!editable43(document.activeElement))kb43Set(false);},{passive:true});
+    const small=kbUp44(),typing=editable43(document.activeElement);
+    if(small&&typing&&coarse43())kb43Set(true);else if(!small&&!typing)kb43Set(false);},{passive:true});
 }
 /* Write only what changed: a resize storm must not restyle the app. */
 function attr43(el,k,v){if(el.getAttribute(k)!==v)el.setAttribute(k,v);}
@@ -59639,11 +59871,11 @@ function hub43Draw(box){
     </div>
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn ghost small" data-hubsections>Switch sections on or off</button></div>
     <details class="hub39-diag"><summary>Home Screen app fit</summary>
-      <p class="help">On a phone app added to the Home Screen, some iOS versions leave a strip under the tab bar. This closes it by measuring the screen.</p>
+      <p class="help">The app fills the whole screen when it is opened from the Home Screen. Only change this if you see a strip under the tab bar, or the bar is cut off.</p>
       <select id="hub39-gap" aria-label="Bottom gap correction">
-        <option value="auto"${HUB39.gap==='auto'?' selected':''}>Measure automatically</option><option value="off"${HUB39.gap==='off'?' selected':''}>Off</option>
+        <option value="auto"${HUB39.gap==='auto'?' selected':''}>Fill the screen (recommended)</option><option value="off"${HUB39.gap==='off'?' selected':''}>Off</option>
         ${[20,40,60,80,100].map(n=>`<option value="${n}"${String(HUB39.gap)===String(n)?' selected':''}>Lower by ${n}pt</option>`).join('')}</select>
-      <p class="mini muted">${r.standalone?'Home Screen app':'In the browser'} · screen ${r.screen}pt · app area ${r.inner}pt${r.visual!=null?' · visible '+r.visual+'pt':''} · safe area ${r.safeTop}/${r.safeBottom}pt · correction ${r.gap}pt</p>
+      <p class="mini muted">${r.standalone?'Home Screen app':'In the browser'} · screen ${r.screen}pt · app area ${r.inner}pt${r.visual!=null?' · visible '+r.visual+'pt':''} · safe area ${r.safeTop}/${r.safeBottom}pt · page ${r.shell}pt</p>
     </details>`;
   if(sc)sc.scrollTop=top;
   const qi=box.querySelector('.hub43-q');if(qi&&HUB43_UI.focusQ){qi.focus();try{qi.setSelectionRange(qi.value.length,qi.value.length);}catch(_){}HUB43_UI.focusQ=false;}
@@ -59689,6 +59921,111 @@ function hub43Edit(){
     const list=h.closest('.hub43-views'),i=+list.dataset.views;
     drag43(e,h,list,'.hub43-row',(f,t)=>{const n=cur();n[i].views=hub43Reorder(n[i].views,f,t);hub43Commit(box,n);});
   });
+}
+
+/* ═══════════════════ PASS 44 — STEADY ═══════════════════
+   A phone reported flashing, descriptions that expand and contract, and heavy lag, in the Home Screen app. Reproduced on an
+   iPhone Air simulator (iOS 27) with the app installed; the causes, each measured:
+     · the bottom-gap correction and iOS's own viewport answered each other 28 times a second (see ds44)
+     · long descriptions were painted in full and folded 350 ms later, on every page and every re-render (44 of 128 panels)
+     · every page switch rewrote ~250 attributes and ~20 custom properties with the values they already had
+     · the 3D editor drew at 60 frames a second from boot (and kept rendering after it was left)
+     · an activity line appeared and disappeared above the page, moving all of it
+   Rules that came out of it: never size the page from a number the size itself changes; decide how text looks before it is
+   painted; write only what changed. */
+/* Write only what changed (the same rule as attr43, for styles and text). */
+function css44(el,k,v){if(el.style.getPropertyValue(k)!==v)el.style.setProperty(k,v);}
+function cssDel44(el,k){if(el.style.getPropertyValue(k)!=='')el.style.removeProperty(k);}
+function text44(el,v){if(el&&el.textContent!==v)el.textContent=v;}
+/* PURE. The Home Screen fit setting: 'auto' and 'off' are CSS only; a number is a manual lowering in points. */
+function fit44(setting){
+  if(setting==='off')return 'off';
+  if(setting===''||setting==null||setting==='auto'||!Number.isFinite(+setting))return 'auto';
+  return Math.max(0,Math.min(160,Math.round(+setting)));
+}
+/* PURE. How a long description is folded without looking at the screen: on a phone-width column anything the rule selects
+   (260+ characters) is over two lines; a hidden one on a wide screen is folded only when it must be. null = measure it. */
+function foldGuess44(chars,width,visible){
+  if(width<700)return true;
+  if(!visible)return chars>=480;
+  return null;
+}
+const CLAMP44={open:new Set()};
+/* The start screen is ready: show it (the early script in <head> hid it; its own six-second limit shows it if boot fails). */
+function boot44Done(){const d=document.documentElement;if(d.hasAttribute('data-boot44'))d.removeAttribute('data-boot44');if(d.style.backgroundColor)d.style.backgroundColor='';}
+/* PURE-ish. How many entries a stored list has, parsed only when it changed: the suggestion line asked every four seconds
+   and parsed 1.6 MB for three numbers. */
+const LEN44={};
+function storeLen44(k){
+  const raw=localStorage.getItem('gb.'+k)||'';const sig=raw.length+'|'+raw.slice(0,64)+'|'+raw.slice(-64);
+  if(LEN44[k]&&LEN44[k].sig===sig)return LEN44[k].n;
+  let n=0;try{const j=JSON.parse(raw||'[]');n=Array.isArray(j)?j.length:0;}catch(_){}
+  LEN44[k]={sig,n};return n;
+}
+/* Windows of the web desktop are whole pages (a section window is this app again). They are rebuilt on every return, so
+   leaving takes them out: three copies of the app stayed alive behind every other page. */
+function wosPark44(){const r=document.getElementById('wos-root');if(r)r.querySelectorAll('iframe').forEach(f=>f.remove());}
+const DET44=new Map();
+const detKey44=d=>{const s=d.querySelector(':scope>summary');return ((d.closest('.view')||{}).id||'')+'|'+((s&&s.textContent)||'').replace(/[\d\s]+/g,' ').trim().slice(0,80);};
+function detRemember44(e){
+  const s=e.target&&e.target.closest&&e.target.closest('#main summary'),d=s&&s.parentElement;
+  if(!d||d.tagName!=='DETAILS'||e.defaultPrevented)return;
+  DET44.set(detKey44(d),!d.open);             // the click is about to flip it
+  if(DET44.size>400)DET44.delete(DET44.keys().next().value);
+}
+/* Only where the title is the only one of its kind on the page: "Details" on every row says nothing about which row. */
+function detRestore44(root){
+  if(!DET44.size)return;
+  const list=root.matches&&root.matches('details')?[root,...root.querySelectorAll('details')]:[...root.querySelectorAll('details')];
+  list.forEach(d=>{const k=detKey44(d);if(!DET44.has(k)||d.open===DET44.get(k))return;
+    const v=d.closest('.view');if(v&&[...v.querySelectorAll('details')].filter(x=>detKey44(x)===k).length===1)d.open=DET44.get(k);});
+}
+/* Keep probing for a local server? Never in the background; on a touch device only while its help is being read. */
+function watchNow44(coarse,hidden,el){return !hidden&&(!coarse||!!(el&&el.getClientRects().length));}
+/* PURE. Which writes from another window of this app are worth redrawing for: ours, changed, and not bookkeeping that a
+   redraw itself writes (two windows would answer each other without end — 457 redraws in 15 s before this). */
+const STORE44_OWN=/^gb\.(recent42|hub39|webos|ui|tipFold|catalogMeta|actlog)$/;
+function storageMatters44(e){return !!(e&&e.key&&/^gb\./.test(e.key)&&!STORE44_OWN.test(e.key)&&e.oldValue!==e.newValue);}
+const clampKey44=el=>((el.closest('.view')||{}).id||'')+'|'+(el.textContent||'').replace(/[\d\s]+/g,' ').trim().slice(0,120);
+/* PURE. The roots a batch of mutations needs scanned: the changed containers, without ones inside another. */
+function scanRoots44(targets){
+  const a=[...new Set(targets)].filter(t=>t&&t.nodeType===1&&t.isConnected!==false);
+  return a.length>24?null:a.filter(t=>!a.some(o=>o!==t&&o.contains(t)));
+}
+/* A frame that is off screen draws nothing: the app tells it when it can be seen. */
+function frameVisible44(frame,fn){
+  if(!frame||frame._vis44)return;frame._vis44=1;
+  if(typeof IntersectionObserver!=='function'){fn(true);return;}
+  new IntersectionObserver(es=>{fn(es[es.length-1].isIntersecting);}).observe(frame);
+}
+
+/* ── Home Screen app: is the full screen really ours? ──
+   PURE. Once the page is as tall as the screen iOS hands over the full viewport (within a few frames). A build that never
+   does would cut the bar off, so after three looks the page falls back to what is visible — once per orientation, and
+   nothing it measures can change because of the answer (the answer is final). */
+function fitVerdict44(inner,shell,tries){return inner>=shell-2?'full':tries>=3?'short':'wait';}
+const VP44={ori:'',tries:0,t:0,done:false};
+function vpSettle44(){
+  const de=document.documentElement,o=innerWidth>innerHeight?'l':'p';
+  if(VP44.ori!==o){VP44.ori=o;VP44.tries=0;VP44.done=false;attr43(de,'data-short44','0');}
+  clearTimeout(VP44.t);
+  if(VP44.done||!standalone39()||fit44(HUB39.gap)!=='auto')return;
+  VP44.t=setTimeout(()=>{
+    if(document.hidden||NAV43.kb||kbUp44())return;          // looked at again when it is visible or the keyboard has gone
+    const v=fitVerdict44(Math.max(innerHeight,window.visualViewport?visualViewport.height:0),de.offsetHeight,++VP44.tries);
+    if(v==='wait')return vpSettle44();
+    VP44.done=true;if(v==='short')attr43(de,'data-short44','1');
+  },700);
+}
+/* ── The keyboard ──
+   PURE. Is something taking a keyboard's worth of room? Compared with the tallest area seen at this width, because some iOS
+   versions shrink the whole viewport for it and some only the visible part. A pinch-zoomed page is not a keyboard. */
+function kbTakes44(full,visible,scale){return !(scale>1.05)&&full-visible>150;}
+function kbUp44(){
+  const v=window.visualViewport;if(!v)return false;
+  if(NAV43.w!==innerWidth){NAV43.w=innerWidth;NAV43.full=0;}
+  NAV43.full=Math.max(NAV43.full,innerHeight,v.height);
+  return kbTakes44(NAV43.full,v.height,v.scale);
 }
 
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
@@ -60372,16 +60709,17 @@ function renderPaneChips(){
    that a blank row must never be mistaken for a quiet machine. */
 async function renderPaneLive(){
   const el=$('#pane-live');if(!el)return;
-  el.innerHTML='<p class="help">Checking…</p>';
+  if(!el.firstChild)el.innerHTML='<p class="help">Checking…</p>';
   const L=await paneLive();
   const rows=[];
   L.terminals.forEach(t=>rows.push(['⌨','Terminal',`${esc(t.cmd)}`,`pid ${t.pid} · ${(t.ms/1000).toFixed(0)}s · ${fmt(t.bytes)}B`]));
   L.ollama.forEach(m=>rows.push(['🖥','Ollama',esc(m.name),m.size?(m.size/1e9).toFixed(1)+'GB resident':'loaded']));
   L.openhands.forEach(s=>rows.push(['✧','OpenHands',esc(s.name),esc(s.state)]));
-  el.innerHTML=(rows.length
+  const h44=(rows.length
       ? `<table class="tbl"><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td class="cell-sm">${r[1]}</td><td>${r[2]}</td><td class="cell-sm">${r[3]}</td></tr>`).join('')}</tbody></table>`
       : '<p class="help">Nothing is running right now.</p>')
     +(L.unreachable.length?`<p class="help">Could not reach: <b>${L.unreachable.map(esc).join(', ')}</b> — so this list cannot speak for ${L.unreachable.length>1?'those':'that'}. Not the same as "nothing is running".</p>`:'');
+  if(el._h44!==h44||!el.firstChild){el._h44=h44;el.innerHTML=h44;}
 }
 function initPane(){
   renderPaneChips();renderPane();
@@ -64366,8 +64704,8 @@ function initForge(){
   });
   /* Rotating a phone changes which layout applies, and the auto-compact decision is made
      from a media query — so it has to be re-made, not computed once at boot. */
-  let _reflow;
-  addEventListener('resize',()=>{clearTimeout(_reflow);_reflow=setTimeout(()=>{tbRestore();applyUI();},180);});
+  let _reflow,_w44=innerWidth;
+  addEventListener('resize',()=>{if(innerWidth===_w44)return;_w44=innerWidth;clearTimeout(_reflow);_reflow=setTimeout(()=>{tbRestore();applyUI();},180);});
 
   /* ── Search / spend / prompt inspector ─────────────────────────────────
      All guarded with if(el): a user can switch the Metrics tab off in Customise, and an
@@ -64494,9 +64832,9 @@ function initForge(){
     const stat=()=>{
       const el=$('#bviz-stat');if(!el)return;
       const hot=bvizHot(),act=Math.round(bvizActivity()*100);
-      el.textContent=`${brainLive().length} notes · ${hot.size} firing now · ${act}% activity (last 5 min)`;
+      text44(el,`${brainLive().length} notes · ${hot.size} firing now · ${act}% activity (last 5 min)`);
     };
-    stat();setInterval(stat,3000);
+    stat();setInterval(()=>{if(currentView()==='forge'||(bvz.offsetParent&&!document.hidden))stat();},3000);
     const wk=$('#bviz-weak');
     if(wk)wk.onclick=()=>{
       const spots=bvizWeakSpots(),out=$('#bviz-focus');if(!out)return;
@@ -65643,14 +65981,14 @@ function firstVisibleTab(){
 /* One function applies the entire look. Called on boot and after any change. */
 function applyUI(){
   const de=document.documentElement;
-  de.setAttribute('data-theme',UI.theme==='light'?'light':'dark');
+  attr43(de,'data-theme',UI.theme==='light'?'light':'dark');
   settings.theme=UI.theme;
   // colour tokens
-  Object.entries(UI.tokens).forEach(([k,v])=>{if(v)de.style.setProperty(k,v);});
-  Object.keys(UI_TOKEN_LIST).forEach(k=>{if(!UI.tokens[k])de.style.removeProperty(k);});
+  Object.entries(UI.tokens).forEach(([k,v])=>{if(v)css44(de,k,v);});
+  Object.keys(UI_TOKEN_LIST).forEach(k=>{if(!UI.tokens[k])cssDel44(de,k);});
   // Number.isFinite, not truthiness: radius 0 is a legitimate setting and `0||14` ate it,
   // so the one square-corner value on a 0–26 slider silently rendered rounded.
-  de.style.setProperty('--radius',(Number.isFinite(+UI.radius)?+UI.radius:14)+'px');
+  css44(de,'--radius',(Number.isFinite(+UI.radius)?+UI.radius:14)+'px');
   /* Chrome sizing. An explicit value wins; otherwise the property is REMOVED so the
      stylesheet default applies — writing the default back would silently freeze the app
      against today's stylesheet and make a future CSS change invisible. */
@@ -65667,31 +66005,31 @@ function applyUI(){
        or dragging one on a preset-ed tab would appear to do nothing. */
     const explicit=UI.chrome[v.k];
     if(Number.isFinite(+explicit)&&explicit!==null&&explicit!==''){
-      de.style.setProperty(v.css,(+explicit)+v.unit);return;
+      css44(de,v.css,(+explicit)+v.unit);return;
     }
     if(Number.isFinite(+_presetVals[v.k])){
-      de.style.setProperty(v.css,(+_presetVals[v.k])+v.unit);return;
+      css44(de,v.css,(+_presetVals[v.k])+v.unit);return;
     }
     /* Auto only tightens the things that cost vertical space on a phone. It does not touch
        the icon buttons, which are already at the 44pt touch floor. */
     if(phoneAuto&&['pad','tabsPad','tabPadY','tabFont'].includes(v.k)){
       const tight={pad:5,tabsPad:3,tabPadY:5,tabFont:12}[v.k];
-      de.style.setProperty(v.css,tight+v.unit);return;
+      css44(de,v.css,tight+v.unit);return;
     }
-    de.style.removeProperty(v.css);
+    cssDel44(de,v.css);
   });
   /* Immersive is either global or asked for by this tab's preset. Kept as an OR so leaving a
      tab whose preset is immersive restores the bars, without clearing a global choice. */
-  de.setAttribute('data-immersive',(UI.immersive||(_preset&&_preset.immersive))?'1':'0');
-  de.setAttribute('data-stickysub',UI.stickySubnav===false?'0':'1');
-  de.setAttribute('data-onerow',phoneAuto?'1':'0');
-  de.setAttribute('data-touchfloor',UI.touchFloor===false?'0':'1');
-  de.style.setProperty('--sans',UI_FONTS[UI.font]||UI_FONTS.system);
-  de.style.setProperty('--mono',UI_MONOS[UI.mono]||UI_MONOS.system);
-  de.setAttribute('data-density',UI.density||'comfortable');
-  de.setAttribute('data-motion',UI.motion===false?'off':'on');
-  de.setAttribute('data-fx',UI.fx||'none');
-  de.setAttribute('data-fxreduce',UI.fxReduce===false?'off':'on');
+  attr43(de,'data-immersive',(UI.immersive||(_preset&&_preset.immersive))?'1':'0');
+  attr43(de,'data-stickysub',UI.stickySubnav===false?'0':'1');
+  attr43(de,'data-onerow',phoneAuto?'1':'0');
+  attr43(de,'data-touchfloor',UI.touchFloor===false?'0':'1');
+  css44(de,'--sans',UI_FONTS[UI.font]||UI_FONTS.system);
+  css44(de,'--mono',UI_MONOS[UI.mono]||UI_MONOS.system);
+  attr43(de,'data-density',UI.density||'comfortable');
+  attr43(de,'data-motion',UI.motion===false?'off':'on');
+  attr43(de,'data-fx',UI.fx==='living'&&LIVING36.failed?'aurora':UI.fx||'none');
+  attr43(de,'data-fxreduce',UI.fxReduce===false?'off':'on');
   /* Tab renames and icons. Applied HERE rather than at tab-build time because the nav is
      rebuilt by several unrelated paths (plugRegister, group folding, order changes) and a
      label written once at construction is lost the next time any of them runs. applyUI is
@@ -65709,9 +66047,9 @@ function applyUI(){
   // User CSS goes last in the document so it wins the cascade without needing !important.
   let uc=document.getElementById('user-css');
   if(!uc){uc=document.createElement('style');uc.id='user-css';document.head.appendChild(uc);}
-  uc.textContent=UI.userCss||'';
+  text44(uc,UI.userCss||'');
   const app=$('#app');
-  if(app)app.style.zoom=(+UI.scale||1)===1?'':(+UI.scale||1);
+  {const z=(+UI.scale||1)===1?'':String(+UI.scale||1);if(app&&app.style.zoom!==z)app.style.zoom=z;}
   // tab visibility, order and labelling
   const nav=$('#tabs');
   if(nav){
@@ -65720,7 +66058,7 @@ function applyUI(){
     if(typeof applyTabMode==='function')applyTabMode();
     REGISTRY.tabs.forEach(t=>{
       if(!t.el)return;
-      t.el.style.display=tabHidden(t.id)?'none':'';
+      {const d44=tabHidden(t.id)?'none':'';if(t.el.style.display!==d44)t.el.style.display=d44;}
       // Two non-breaking spaces: a plain space visually vanishes against an emoji's advance
       // width, which rendered every tab as "🎛Ops".
       tabFace36(t);
@@ -65728,7 +66066,7 @@ function applyUI(){
     });
   }
   // card visibility
-  REGISTRY.cards.forEach(c=>{if(c.el)c.el.style.display=cardHidden(c.id)?'none':'';});
+  REGISTRY.cards.forEach(c=>{if(!c.el)return;const d44=cardHidden(c.id)?'none':'';if(c.el.style.display!==d44)c.el.style.display=d44;});
   // if the active tab just vanished, move somewhere real
   const active=$('.view.active');
   if(active){const id=active.id.replace(/^view-/,'');if(tabHidden(id))go(firstVisibleTab());}
@@ -68422,9 +68760,9 @@ function onbMaybe(){
 const TABPOS=['auto','top','left','right','bottom'];
 function applyTabPos(){
   const p=tabPosFor36(innerWidth,navPos39());
-  document.body.setAttribute('data-tabpos',p);
+  attr43(document.body,'data-tabpos',p);
   const n=$('#tabs');
-  if(n)n.setAttribute('aria-orientation',(p==='left'||p==='right')?'vertical':'horizontal');
+  if(n)attr43(n,'aria-orientation',(p==='left'||p==='right')?'vertical':'horizontal');
 }
 function setTabPos(p){
   UI.tabPos=TABPOS.includes(p)?p:'auto';saveUI();applyTabPos();applyUI();
@@ -74550,6 +74888,13 @@ const ACTOR_KINDS={
 const ACT_CAP=400;
 let ACT=store.get('actlog',[]);
 const saveAct=()=>store.set('actlog',ACT.slice(0,ACT_CAP));
+/* Saved and drawn once for a burst of events (and drawn only where it can be seen); saved at once when the app is left. */
+let ACT44_T=0;
+function actFlush44(){clearTimeout(ACT44_T);ACT44_T=0;saveAct();
+  if(typeof renderActLedger==='function'&&$('#act-ledger')&&currentView()==='settings')renderActLedger();}
+function actSoon44(){if(!ACT44_T)ACT44_T=setTimeout(actFlush44,900);}
+addEventListener('pagehide',()=>{if(ACT44_T)actFlush44();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ACT44_T)actFlush44();});
 /* Deliberately small per row. A ledger that stores every full response becomes the biggest
    thing in localStorage within a day and then starts failing writes — the row keeps a size and
    a short excerpt, and points at the log entry that holds the rest. */
@@ -74570,8 +74915,7 @@ function actLog(actor,action,detail){
     action:String(action||'').slice(0,60),
     detail:actDetail(detail)};
   ACT=[row].concat(ACT).slice(0,ACT_CAP);
-  saveAct();
-  if(typeof renderActLedger==='function'&&$('#act-ledger'))renderActLedger();
+  actSoon44();
   return row;
 }
 /* One subscription, so nothing that touches a model can avoid being recorded. */
@@ -74906,7 +75250,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='f6bb4dac67e16ed6';
+const APP_BUILD='163cde3110228f61';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -78398,13 +78742,13 @@ function go(view){
     t.classList.toggle('active',on);
     /* A screen reader gets "selected" from aria-selected, not from a CSS class. The section
        manager button lives in this bar too but is a button, not a tab, so it is left alone. */
-    if(t.dataset.view){t.setAttribute('role','tab');t.setAttribute('aria-selected',on?'true':'false');
-      t.setAttribute('aria-controls','view-'+t.dataset.view);t.tabIndex=on?0:-1;}
+    if(t.dataset.view){attr43(t,'role','tab');attr43(t,'aria-selected',on?'true':'false');
+      attr43(t,'aria-controls','view-'+t.dataset.view);if(t.tabIndex!==(on?0:-1))t.tabIndex=on?0:-1;}
   });
   /* With this many tabs the active one is frequently scrolled out of sight, which makes the
      app feel like it did not respond to the click. */
   const _at=$$('.tab').find(t=>t.dataset.view===view);
-  if(_at&&_at.scrollIntoView)_at.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(_at&&_at.scrollIntoView&&document.documentElement.getAttribute('data-shell')!=='dock')_at.scrollIntoView({block:'nearest',inline:'nearest'});
   tabEdges();
   /* Arriving at a tab whose group is folded — from the palette, a hand-off, or a suggestion —
      used to leave the active tab hidden behind a closed chip. Opening the group is the only
@@ -78422,6 +78766,7 @@ function go(view){
   });
   P42.view=view;
   try{emo42Visit(view);home42Visit(view);}catch(_){}
+  try{clamp36();agentSlot44();}catch(_){}
   const _av=document.getElementById('view-'+view);
   if(_av&&!_av.getAttribute('aria-label')){
     const _t=$$('.tab').find(t=>t.dataset.view===view);
@@ -78497,6 +78842,7 @@ function go(view){
   if(view==='hsq')panelGuard(view,()=>h2Render());
   if(view==='rea')panelGuard(view,()=>reaRender());
   if(view==='webos')panelGuard(view,()=>{wosInit();wosRender();wosFillFolders();wosClockTick();});
+  else wosPark44();
 }
 /* ═══ BOOT ISOLATION ═══
    boot() wires ~150 features in sequence and publishes window.__gb at the very end. One init that
@@ -78563,9 +78909,13 @@ async function boot(){
     $('#fsBtn').textContent=on?'⛝':'⛶';
     $('#fsBtn').title=on?'Exit fullscreen (Esc)':'Fullscreen this tab';
   });
+  let _st44=0,_stAt44=0;
   window.addEventListener('storage',e=>{
-    if(!e.key)return;                        // storage.clear() — nothing specific to react to
-    go(currentView()||'lab');                 // cheap: render functions already read from `store`
+    if(!storageMatters44(e)||currentView()==='webos')return;   // the web desktop follows its own key, and its windows are copies of this app
+    if(_st44)return;                          // at most one redraw every 1.5 s, however many writes arrive
+    _st44=setTimeout(()=>{_st44=0;_stAt44=Date.now();
+      if(editable43(document.activeElement))return;   // never redraw a page under someone typing in it
+      go(currentView()||'lab');},Math.max(300,1500-(Date.now()-_stAt44)));
   });
   bootSafe(mergeCatalog);
   buildRegistry();applyUI();     // must run after the views exist, before the Customise lists render
@@ -78807,7 +79157,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,vgap39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,

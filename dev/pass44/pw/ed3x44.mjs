@@ -1,0 +1,21 @@
+// the 3D editor: not loaded at start, loads when used, keeps commands sent before it is ready, stops drawing off screen, resumes
+import { chromium, webkit } from 'playwright';
+const [url, eng = 'chromium'] = process.argv.slice(2);
+const b = await (eng === 'webkit' ? webkit : chromium).launch(); const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); const errs = [];
+p.on('pageerror', e => { if (!/access control|Load failed/.test(e.message)) errs.push(e.message.slice(0, 140)); });
+await p.addInitScript(() => { try { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); } catch (_) {} const R = window.requestAnimationFrame.bind(window); window.__raf = 0; window.requestAnimationFrame = cb => { window.__raf++; return R(cb); }; });
+await p.goto(url); await p.waitForFunction(() => window.__gb && document.querySelector('.view.active')); await p.waitForTimeout(1200);
+const o = {}; o.loadedAtStart = await p.evaluate(() => !!document.getElementById('ed3-frame').srcdoc);
+const ed = () => p.frames().find(f => f !== p.mainFrame() && f.name() === '' && f.url().startsWith('about:srcdoc') && f.__ed) || null;
+await p.evaluate(() => { ed3Send('add', { kind: 'mesh', sub: 'box' }); go('three'); const t = [...document.querySelectorAll('#view-three .subtab')].find(x => /editor/i.test(x.textContent)); if (t) t.click(); });
+await p.waitForFunction(() => ED3.ready === true, null, { timeout: 45000 }).catch(() => {}); await p.waitForTimeout(2500);
+o.ready = await p.evaluate(() => ED3.ready === true); o.tree = await p.evaluate(() => (ED3.tree || []).length); o.objects = await p.evaluate(() => ED3.stats && ED3.stats.objects);
+const frame = async () => { for (const f of p.frames()) { try { const el = f === p.mainFrame() ? null : await f.frameElement(); if (el && await el.evaluate(e => e.id === 'ed3-frame')) return f; } catch (_) {} } };
+const f = await frame(); const rate = async () => { await f.evaluate(() => { window.__raf = 0; }); await p.waitForTimeout(1500); return Math.round(await f.evaluate(() => window.__raf) / 1.5); };
+o.drawing = await rate();
+await p.evaluate(() => go('settings')); await p.waitForTimeout(500); o.away = await rate();
+await p.evaluate(() => { ed3Send('add', { kind: 'mesh', sub: 'sphere' }); }); await p.waitForTimeout(600); o.objectsWhileAway = await p.evaluate(() => ED3.stats && ED3.stats.objects);
+await p.evaluate(() => { go('three'); }); await p.waitForTimeout(700); o.back = await rate();
+const shot = await p.evaluate(() => ed3Shot()); o.shot = shot.length;
+o.errs = errs; const ok = !o.loadedAtStart && o.ready && o.objects >= 1 && o.drawing > 5 && o.away === 0 && o.objectsWhileAway > o.objects && o.back > 5 && o.shot > 2000 && !errs.length;
+console.log(JSON.stringify(o)); console.log((ok ? 'PASS' : 'FAIL') + ' editor on demand (' + eng + ')'); await b.close();

@@ -76,5 +76,13 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
     (`node dev/pass39/pw/overlap39.mjs <url> 440` and `ENG=chromium … 375`, both TOTAL 0). Pass 42 shipped 20 failures this way.
   - No `content-visibility:auto` on phone pages: its stand-in heights make the page jump while scrolling.
 
+- Pass 44 (dev/pass44): a steady phone app.
+  - Never size the page from `innerHeight`/`visualViewport`: iOS chooses those from the page's height. Home Screen fit is CSS (`ds44`).
+  - Text is folded in the observer microtask, before paint, never on a timer. Opened descriptions/sections survive a redraw.
+  - Write only what changed (`attr43`, `css44`, `text44`). Nothing above `#main` may change height while a page is open (`agentSlot44`).
+  - Off-screen frames stop (`frameVisible44`); a `storage` listener never calls `go()` unfiltered (`storageMatters44`).
+  - Check: `node dev/pass44/pw/steady44.mjs <url>` must PASS. Headless WebKit does not have iOS's viewport rule; the script emulates it,
+    and the installed app on an iPhone simulator is the real check (`dev/pass44/p44/simsrv.mjs`).
+
 ## Deploy
 `vercel --prod --yes --scope cloud-ops-game-time` from this folder, then confirm the live `GlassBox.html` hash equals the local one.
