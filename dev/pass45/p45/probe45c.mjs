@@ -1,0 +1,6 @@
+const O = 'https://glassbox-jet.vercel.app';
+const go = async (name, url, body, h = {}) => { const t = Date.now(); let pre = '-'; try { const p = await fetch(url, { method: 'OPTIONS', headers: { Origin: O, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' }, signal: AbortSignal.timeout(10000) }); pre = p.status + ' ' + (p.headers.get('access-control-allow-origin') || '-'); } catch (_) {}
+  try { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: O, ...h }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) }); console.log(name, r.status, Date.now() - t + 'ms', 'pre', pre, 'acao', r.headers.get('access-control-allow-origin') || '-', (await r.text()).replace(/\s+/g, ' ').slice(0, 200)); } catch (e) { console.log(name, 'ERR', e.message); } };
+await go('deepinfra-anon', 'https://api.deepinfra.com/v1/openai/chat/completions', { model: 'meta-llama/Llama-3.3-70B-Instruct', messages: [{ role: 'user', content: 'Reply OK' }], max_tokens: 10 });
+await go('mlvoca', 'https://mlvoca.com/api/generate', { model: 'tinyllama', prompt: 'Reply OK', stream: false });
+const m = await fetch('https://text.pollinations.ai/models').then(r => r.json()); console.log('pollinations legacy models', JSON.stringify(m).slice(0, 400));

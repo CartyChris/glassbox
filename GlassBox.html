@@ -6868,9 +6868,10 @@ html,body{overscroll-behavior:none}
       </div>
       <div class="card">
         <h3>🆓 Free models — every tab works without a key</h3>
-        <p class="help">When a feature asks for a model that cannot run (an OpenRouter model with no key, a provider that is off),
-          the call goes to a free model that can: the one you pick here, else a model on this machine, else the no-key provider.
-          A model that <i>can</i> run is never switched. Free tiers are slow and rate-limited — calls are paced to the limit.</p>
+        <p class="help">With no key, and for any model that cannot run, <b>Auto · free</b> answers: it picks the best free model for the
+          kind of task (code, reasoning, a quick question, a long document) from lists each provider publishes, read live. If that model
+          is removed, busy, rate-limited, silent or stops half-way, the work passes to the next one and the text so far is continued.
+          A model that <i>can</i> run is never switched. Pick a model below to pin one instead.</p>
         <div class="row" style="margin-top:8px;align-items:center;gap:10px;flex-wrap:wrap">
           <label class="chip"><input type="checkbox" id="free-on" style="margin:0"> use a free model when the chosen one can't run</label>
           <div style="flex:1;min-width:230px"><div class="mp" id="free-model"></div></div>
@@ -6878,6 +6879,7 @@ html,body{overscroll-behavior:none}
             <input type="number" id="free-maxb" min="0" max="200" step="1" style="width:80px"></label>
         </div>
         <div id="free-status" class="help" style="margin-top:8px"></div>
+        <div id="free45" style="margin-top:8px"></div>
         <p class="help" style="margin-top:6px">Free with a free sign-up key — paste it under <b>Providers</b> below and switch it on:
           Groq, Cerebras, Mistral, Google AI Studio. Free models on OpenRouter (ids ending <span class="mono">:free</span>) need an
           OpenRouter key but no credit, at about 20 requests a minute.</p>
@@ -7073,7 +7075,7 @@ let OLLAMA_MODELS=[],BRIDGE_MODELS=[];
 let CATALOG=[],CATMAP=new Map();
 let opsReady=false;
 function mergeCatalog(){
-  CATALOG=BRIDGE_MODELS.concat(PROVIDER_MODELS,OLLAMA_MODELS,
+  CATALOG=[KL45_ROW].concat(BRIDGE_MODELS,PROVIDER_MODELS,OLLAMA_MODELS,
     (typeof LOCAL_EXTRA_MODELS!=='undefined'?LOCAL_EXTRA_MODELS:[]),REMOTE);
   CATMAP=new Map(CATALOG.map(m=>[m.id,m]));
   buildProviderFilter();renderModels();modelListsRepaint();
@@ -7307,6 +7309,7 @@ const PLAT42=[
   {id:'perplexity',label:'Perplexity — Sonar (answers with sources)',base:'https://api.perplexity.ai',key:'',on:false,viaBridge:false,models:['sonar','sonar-pro'],
    hint:'Search-grounded answers. Key at perplexity.ai/settings/api.',keyUrl:'https://www.perplexity.ai/settings/api'},
 ];
+const KL45_MANAGED=['ovh','llm7','kilo','pollinations','pollen','vexa','horde'];
 const DEFAULT_PROVIDERS=[
   /* Coding-plan keys ONLY work on the coding endpoint. Pointed at the general endpoint
      (/api/paas/v4) Z.ai answers HTTP 429 "Insufficient balance or no resource package",
@@ -7350,10 +7353,14 @@ const DEFAULT_PROVIDERS=[
   {id:'gemini',label:'Google AI Studio — free key',base:'https://generativelanguage.googleapis.com/v1beta/openai',key:'',on:false,viaBridge:false,freeTier:true,rpm:10,
    models:['gemini-flash-latest','gemini-flash-lite-latest'],
    hint:'Free key at aistudio.google.com — Flash and Flash-Lite only on the free tier; limits are per project and shown in AI Studio.'},
-  {id:'ovh',label:'OVHcloud — free, no key (2 req/min)',
+  /* Pass 45: every free list below is a starting point only — the app reads each provider's own /models at start and
+     every six hours (kl45Sync), and a model that answers "does not exist" is dropped at once. These were each called on
+     28 Nov 2026 and answered; Mistral-Nemo-Instruct-2407 (in this list until then) had been removed by OVH. */
+  {id:'ovh',label:'OVHcloud — free, no key (2 req/min per model)',
    base:'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1',
-   key:'',on:true,viaBridge:false,anonymous:true,rpm:2,
-   models:['Mistral-7B-Instruct-v0.3','gpt-oss-20b','Qwen3.6-27B','Mistral-Nemo-Instruct-2407'],
+   key:'',on:true,viaBridge:false,anonymous:true,rpm:2,rpmPer:'model',
+   models:['gpt-oss-120b','DeepSeek-V4.1-Flash-1017','Qwen3.5-397B-A17B','Qwen3.8-27B','Qwen3.6-27B','qwen3.6-35b-a3b','Meta-Llama-3_3-70B-Instruct',
+     'Mistral-Small-3.2-24B-Instruct-2506','gemma-4-26b-a4b','nemotron3-nano-30b','gpt-oss-20b','Qwen3.5-9B','laguna-xs-2.1'],
    hint:'Works with no account at all — the anonymous tier is rate limited to about 2 requests '+
      'per minute per IP, so it is good for a single question and will not sustain a group chat '+
      'or a stream. Add a key from any provider above for real throughput.'},
@@ -7364,24 +7371,36 @@ const DEFAULT_PROVIDERS=[
      it sits BEHIND OVH in the free order, and the free route falls through to the next candidate when it
      refuses. Two details that cost an hour to find: the request must not carry a `stream` field at all,
      and a 401 here means "allowance spent", not "bad key". */
-  {id:'pollinations',label:'Pollinations — free, no key (a few requests an hour)',
-   base:'https://gen.pollinations.ai/v1',key:'',on:true,viaBridge:false,anonymous:true,noStream:true,rpm:6,
+  /* 28 Nov 2026: the gen.pollinations.ai gateway now answers 401 "a valid API key is required" to every anonymous
+     request, so it is a key provider; the anonymous endpoint that still answers is text.pollinations.ai (below). */
+  {id:'pollinations',label:'Pollinations — key (Pollen)',
+   base:'https://gen.pollinations.ai/v1',key:'',on:false,viaBridge:false,freeTier:true,rpm:20,
    models:['openai','openai-fast','openai/gpt-oss-20b'],
-   hint:'No key needed for these three models (answers arrive whole, not streamed). A free key from '+
-        'enter.pollinations.ai unlocks streaming and the rest of their catalogue.'},
+   hint:'A key from enter.pollinations.ai with Pollen unlocks their whole catalogue. Without one, use Pollinations (no key) below.'},
+  {id:'pollen',label:'Pollinations — free, no key (GPT-6 Luna)',base:'https://text.pollinations.ai',chatPath:'/openai',
+   listUrl:'https://text.pollinations.ai/models',key:'',on:true,viaBridge:false,anonymous:true,rpm:3,models:['openai-fast'],
+   hint:'Pollinations\' anonymous endpoint: one model, streamed, CORS open, a few requests a minute per network.'},
+  {id:'vexa',label:'Vexa — community gateway, no key',base:'https://vexa-ai.pages.dev',chatPath:'/chat',plain:true,
+   listUrl:'https://vexa-ai.pages.dev/models?type=text&details=true',key:'',on:true,viaBridge:false,anonymous:true,rpm:10,models:['DeepAI'],
+   hint:'A community gateway (github.com/vexa-intelligence/ai) that forwards to other public services. Off unless switched on in Free models: your text passes through it and the site it forwards to.'},
+  {id:'horde',label:'AI Horde — volunteers, no key',base:'https://aihorde.net/api/v2',horde:true,
+   listUrl:'https://aihorde.net/api/v2/status/models?type=text',key:'',on:true,viaBridge:false,anonymous:true,rpm:10,
+   models:['koboldcpp/Llama-3.2-3B-Instruct'],
+   hint:'Crowdsourced: volunteers run the models on their own machines (they can see the text). Slow and small; off unless switched on in Free models.'},
   /* LLM7 — measured 27 Oct 2026: answers WITHOUT a key for its "turbo" tier (the rows whose
      usage_based_only is false), sends Access-Control-Allow-Origin:* and streams. Its anonymous rate limit
      is per second, not per hour ("retry after 1 s"), so it suits single questions and short chats.
      A free token from token.llm7.io raises the limits; paste it as the key. */
   {id:'llm7',label:'LLM7 — free, no key',base:'https://api.llm7.io/v1',key:'',on:true,viaBridge:false,anonymous:true,rpm:20,
-   models:['gpt-oss:20b','mistral-Nemo-Instruct-2407','codestral-latest','minimax-m2.7','nemotron-3-nano:30b'],
+   models:['codestral-latest','gpt-oss:20b','mistral-Nemo-Instruct-2407'],
    hint:'No account needed, with a per-second rate limit and a daily token quota per network. A free token from token.llm7.io raises both — paste it as the key.'},
   /* Kilo's OpenRouter-compatible gateway serves its ":free" routes with no key at all (measured: 200 with
      an answer, streaming). It sends NO Access-Control-Allow-Origin, so a browser cannot call it directly —
      it goes through the bridge, and it only counts as available while the bridge is connected. */
   {id:'kilo',label:'Kilo Gateway — free models, no key (needs the bridge)',base:'https://api.kilo.ai/api/openrouter',key:'',on:true,
    viaBridge:true,anonymous:true,rpm:20,syncFilter:'(:free$|^kilo-auto/free$)',
-   models:['kilo-auto/free','nvidia/nemotron-3.5-super-vl:free','poolside/laguna-s-2.1:free','nvidia/nemotron-3-ultra-550b-a55b:free','cohere/north-mini-code:free'],
+   models:['nvidia/nemotron-3-ultra-550b-a55b:free','kilo-auto/free','nvidia/nemotron-3.5-super-vl:free','baidu/ernie-5.5-flash-preview:free','nvidia/nemotron-3.5-lightning:free',
+     'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free','particle-ai/particle-1:free','recursive/flint-v1.0:free','liquid/lfm-3-1.7b:free'],
    hint:'Free models through Kilo with no account. The gateway blocks browsers, so this runs through the local or cloud bridge.'},
   /* Free WITH a free key. CORS checked 27 Oct 2026 with a preflight from the app's origin: Hugging Face and
      Z.ai answer browsers; NVIDIA and SambaNova do not, so they go through the bridge. */
@@ -7389,10 +7408,10 @@ const DEFAULT_PROVIDERS=[
    models:['openai/gpt-oss-120b','deepseek-ai/DeepSeek-V4.1-Flash','Qwen/Qwen3.8-27B','zai-org/GLM-5.3-Flash','moonshotai/Kimi-K3'],
    hint:'A free read token from huggingface.co/settings/tokens. Every account gets a small monthly credit across the inference providers.'},
   {id:'nvidia',label:'NVIDIA NIM — free developer key (≈40 req/min)',base:'https://integrate.api.nvidia.com/v1',key:'',on:false,viaBridge:true,freeTier:true,rpm:40,
-   models:['deepseek-ai/deepseek-v4.1-flash','moonshotai/kimi-k2.6','nvidia/nemotron-3-ultra-550b-a55b','z-ai/glm-5.3','openai/gpt-oss-20b'],
+   models:['nvidia/nemotron-3-ultra-550b-a55b','moonshotai/kimi-k3.1-pro','mistralai/mistral-large-4-1t-a52b','minimaxai/minimax-m3.1-flash','z-ai/glm-5.3-flash','nvidia/nemotron-3.5-super-vl-120b-a12b','stepfun-ai/step-5-preview'],
    hint:'Free key at build.nvidia.com — for evaluation, about 40 requests a minute. Runs through the bridge (NVIDIA does not answer browsers).'},
   {id:'sambanova',label:'SambaNova Cloud — free key',base:'https://api.sambanova.ai/v1',key:'',on:false,viaBridge:true,freeTier:true,rpm:20,
-   models:['gpt-oss-120b','DeepSeek-V3.2','Meta-Llama-3.3-70B-Instruct','MiniMax-M3.1-Flash','gemma-4-31B-it'],
+   models:['GLM-5.3','gpt-oss-120b','MiniMax-M3.1-Flash','gemma-4-31B-it'],
    hint:'Free key at cloud.sambanova.ai. Very fast. Runs through the bridge.'},
   {id:'zaifree',label:'Z.ai — GLM Flash, free key',base:ZAI_GENERAL_BASE,key:'',on:false,viaBridge:false,freeTier:true,rpm:20,
    models:['glm-4.7-flash','glm-4.5-flash'],
@@ -7457,6 +7476,11 @@ let PROVIDERS=(()=>{
   const z=byId.get('zai');
   if(z&&z.base===ZAI_GENERAL_BASE)z.base=ZAI_CODING_BASE;
   const merged=DEFAULT_PROVIDERS.map(d=>Object.assign({},d,byId.get(d.id)||{}));
+  /* pass 45: for the managed no-key tiers, everything but the person's own key and switch comes from the app */
+  merged.forEach(m=>{if(!KL45_MANAGED.includes(m.id))return;const d=DEFAULT_PROVIDERS.find(x=>x.id===m.id);
+    ['label','base','chatPath','listUrl','anonymous','freeTier','noStream','plain','horde','rpm','rpmPer','viaBridge','hint','syncFilter'].forEach(k=>{if(k in d)m[k]=d[k];else delete m[k];});
+    if(!m.key){m.models=d.models.slice();m.synced=[];}});
+  merged.forEach(m=>{const d=DEFAULT_PROVIDERS.find(x=>x.id===m.id);if(d&&d.freeTier&&!m.key&&Array.isArray(d.models))m.models=d.models.slice();});
   saved.forEach(s=>{if(!merged.some(m=>m.id===s.id))merged.push(s);});
   return merged;
 })();
@@ -7546,6 +7570,11 @@ async function syncProviderModels(p,{quiet}={}){
     return{ok:false,why:p.syncError};
   }
   // Accept both {data:[...]} (OpenAI shape) and a bare array
+  if(data&&!Array.isArray(data)&&!data.data&&!data.models){
+    p.syncError=String((data.error&&(data.error.message||data.error))||data.message||'the provider sent no model list').slice(0,200);p.syncedAt=null;saveProviders();
+    if(!quiet)toast(`${p.label}: could not list models (${p.syncError}).`,6000);
+    return{ok:false,why:p.syncError};
+  }
   const rows=Array.isArray(data)?data:(data.data||data.models||[]);
   const ids=rows.map(m=>typeof m==='string'?m:(m.id||m.name||m.model)).filter(Boolean)
     .map(String).map(s=>s.replace(/^models\//,''));
@@ -7595,7 +7624,7 @@ function routeFor(model){
   if(isBridge(model))return{url:bridgeBase()+'/v1/chat/completions',
     model,headers:{'Content-Type':'application/json','X-GlassBox-Token':BRIDGE_TOKEN},local:true,bridge:true};
   const prov=providerFor(model);
-  if(prov)return{url:prov.base.replace(/\/$/,'')+'/chat/completions',
+  if(prov)return{url:prov.base.replace(/\/$/,'')+(prov.chatPath||'/chat/completions'),
     model:model.slice(prov.id.length+1),
     headers:Object.assign({'Content-Type':'application/json'},prov.key?{'Authorization':'Bearer '+prov.key}:{}),
     local:false,viaBridge:!!prov.viaBridge,provider:prov.id};
@@ -7719,7 +7748,8 @@ function renderPrimaryPill(){
   const t=$('#primarytext'),pill=$('#primarypill');if(!t||!pill)return;
   const id=primaryModel();
   const b=id&&typeof modelBadge==='function'?modelBadge(id):null;
-  t.textContent=id?id.split('/').pop():'choose model';
+  const auto=id===KL45_ID||(id&&!modelRunnable(id)&&FREE.on!==false&&kl45Has());
+  t.textContent=auto?'Auto · free':id?id.split('/').pop():'choose model';
   pill.title='Primary model — used by every feature that needs just one model: '+(id||'none')+
     (b&&b.runnable===false?' (cannot run without a key — the free route answers for it)':'')+(b&&b.free?' · free':'');
   pill.style.borderColor=b&&b.runnable===false?'var(--warn,#d4a72c)':'';
@@ -24352,7 +24382,13 @@ function chatWithSystem(messages,system){
   if(!system||m.some(x=>x&&x.role==='system'&&x.content===system))return m;
   return [{role:'system',content:String(system)}].concat(m);
 }
-async function streamChat({model,messages,system,stop,reasoning,maxTokens,temperature,top_p,response_format,extra,web,noCache},onUpdate,signal,label){
+/* Pass 45: "Auto · free", and any model that cannot run, are answered by the keyless router; everything else goes straight on. */
+async function streamChat(a,onUpdate,signal,label){
+  const m=a&&a.model;
+  if(m===KL45_ID||(m&&FREE.on!==false&&!modelRunnable(m)&&kl45Has()))return kl45Run(a,onUpdate,signal,label);
+  return streamChat45(a,onUpdate,signal,label);
+}
+async function streamChat45({model,messages,system,stop,reasoning,maxTokens,temperature,top_p,response_format,extra,web,noCache,_hold},onUpdate,signal,label){
   const opts_noCache=noCache;
   /* `system` and `stop` were accepted by callers and dropped here — the destructure never named
      them. ReAct passed its whole protocol (tool list, reply shape) as `system` and its load-bearing
@@ -24373,6 +24409,7 @@ async function streamChat({model,messages,system,stop,reasoning,maxTokens,temper
   /* Omitted, not false: measured, Pollinations refuses an anonymous request that carries a `stream`
      field AT ALL — "stream":false gets the same 401 as "stream":true. */
   if(noStream)delete body.stream;
+  if(_prov&&_prov.plain){delete body.stream;}
   if(stop&&(Array.isArray(stop)?stop.length:true))body.stop=(Array.isArray(stop)?stop:[stop]).map(String).slice(0,4);
   /* Three request shapes, not two. `usage.include`, the unified `reasoning` object and the web
      `plugins` are OpenRouter's extensions — a direct provider speaking plain OpenAI-compatible
@@ -24388,8 +24425,8 @@ async function streamChat({model,messages,system,stop,reasoning,maxTokens,temper
     body.usage={include:true};
     if(reasoning)body.reasoning=reasoning;
   }
-  if(maxTokens!=null)body.max_tokens=maxTokens;
-  if(temperature!=null&&supports(model,'temperature'))body.temperature=temperature;
+  if(maxTokens!=null&&!(_prov&&_prov.plain))body.max_tokens=maxTokens;
+  if(temperature!=null&&supports(model,'temperature')&&!(_prov&&_prov.plain))body.temperature=temperature;
   if(top_p!=null&&top_p<1&&supports(model,'top_p'))body.top_p=top_p;
   if(response_format&&supports(model,'response_format'))body.response_format=response_format;
   if(extra)Object.assign(body,extra);
@@ -24397,6 +24434,7 @@ async function streamChat({model,messages,system,stop,reasoning,maxTokens,temper
      deliberate temperature:0 for JSON extraction would be a bug wearing a feature's clothes. */
   if(route.runtime)localTune(route.runtime,body,{temperature,top_p,max_tokens:maxTokens,response_format});
   const acc=accInit();acc.local=route.local;let firstAt=0;const startAt=performance.now();
+  if(_hold)_hold.acc=acc;   // the router reads what was written even when the stream breaks
   acc.runtime=route.runtime||null;
   acc.ctxChars=noteContext(label||model,messages,model);
   /* An identical request we have already answered costs nothing and takes no time. Skipped
@@ -24623,12 +24661,13 @@ function modelParamsB(name,reported){
 let FREE=Object.assign({},FREE_DEFAULTS,store.get('freeroute',{}));
 const saveFree=()=>store.set('freeroute',FREE);
 let FREE_LOG=[];
-const FREE_PREFER=['openai','gpt-oss-20b','gpt-oss:20b','kilo-auto/free','openai/gpt-oss-20b','Qwen3.6-27B','openai-fast','Mistral-Nemo-Instruct-2407','Mistral-7B-Instruct-v0.3'];
+const FREE_PREFER=['nvidia/nemotron-3-ultra-550b-a55b:free','kilo-auto/free','gpt-oss-120b','DeepSeek-V4.1-Flash-1017','openai-fast','Qwen3.8-27B','gpt-oss-20b','gpt-oss:20b','codestral-latest'];
 const FREE_NOT_CHAT=/embed|embedding|nomic|bge-|minilm|rerank|whisper|tts|clip/i;
 /* PURE given `st` ({apiKey, providers}). Could a call to this model be answered right now? */
 function modelRunnable(model,st){
   const S=st||{apiKey:API_KEY,providers:PROVIDERS};
   if(!model)return false;
+  if(model===KL45_ID)return kl45Avail(S.providers,S.bridge!=null?S.bridge:bridgeUp36(),(S.catalog||[]).filter(m=>m&&m._local).length);
   const head=String(model).split('/')[0];
   const p=(S.providers||[]).find(x=>x&&x.id===head);
   if(p)return !!(p.on&&(p.key||(p.anonymous&&!(p.viaBridge&&!(S.bridge!=null?S.bridge:bridgeUp36())))));
@@ -24659,6 +24698,8 @@ const FREE_COOL={};
 const FREE_STICKY={};
 const freeCooling=m=>{const id=String(m||''),h=id.split('/')[0],now=Date.now();return (FREE_COOL[h]>now)||(FREE_COOL[id]>now);};
 function freeModelFor(model,st){
+  /* pass 45: the auto-router, unless the person pinned a free model that can run */
+  if(!st&&!(FREE.model&&modelRunnable(FREE.model))&&kl45Has())return KL45_ID;
   const c=freeCandidates(st),k=FREE_STICKY[String(model||'')];
   /* freellmapi's sticky session: a free model that answered stays the answer for 30 minutes. */
   if(k&&k.until>Date.now()&&c.includes(k.model)&&!freeCooling(k.model))return k.model;
@@ -24687,7 +24728,8 @@ const FREE_CALLS={};
 async function freeSlot(model,signal){
   const p=providerFor(model);
   if(!p||!p.rpm||!((p.anonymous&&!p.key)||p.freeTier))return 0;
-  const ts=FREE_CALLS[p.id]=FREE_CALLS[p.id]||[];
+  const fk=p.rpmPer==='model'?String(model):p.id;
+  const ts=FREE_CALLS[fk]=FREE_CALLS[fk]||[];
   const wait=freeSlotWait(ts,p.rpm,Date.now());
   if(wait>0){
     toast('Free tier ('+p.label.split(' — ')[0]+'): waiting '+Math.ceil(wait/1000)+' s for a slot — '+p.rpm+' requests a minute',Math.min(wait,8000));
@@ -24698,8 +24740,10 @@ async function freeSlot(model,signal){
   return wait;
 }
 function renderFree(){
+  try{renderFree45();}catch(_){}
   const st=$('#free-status');if(!st)return;
   const c=freeCandidates();
+  if(!(FREE.model&&modelRunnable(FREE.model))&&kl45Has()){st.innerHTML='Answering now: <b>Auto · free</b>'+(KL45_LOG.length?' · last answer from <span class="mono">'+esc(KL45_LOG[0].model)+'</span>'+(KL45_LOG[0].hops?' after '+KL45_LOG[0].hops+' hand-off(s)':''):'');return;}
   st.innerHTML=(c.length?'Free models that can run right now: '+c.slice(0,6).map(m=>'<span class="mono">'+esc(m)+'</span>').join(', ')+(c.length>6?' …':'')
     :'<b>No free model can run</b> — switch on OVHcloud or LLM7 (no key) below, or connect Ollama.')+
     (FREE_LOG.length?'<br>Switched this session: '+FREE_LOG.length+' call(s), last '+esc(FREE_LOG[0].from)+' → '+esc(FREE_LOG[0].to):'');
@@ -24737,7 +24781,7 @@ async function streamComplete(opts,onUpdate,signal,label){
       o=Object.assign({},o,{model:next});tries++;
     }
   }
-  if(fr&&acc){acc.freeFrom=fr._freeFrom;acc.freeModel=o.model;FREE_STICKY[fr._freeFrom]={model:o.model,until:Date.now()+30*60*1000};}
+  if(fr&&acc){acc.freeFrom=fr._freeFrom;if(!acc.freeModel)acc.freeModel=o.model;FREE_STICKY[fr._freeFrom]={model:o.model,until:Date.now()+30*60*1000};}
   return acc;
 }
 async function streamCompleteOnce(opts,onUpdate,signal,label){
@@ -24809,6 +24853,7 @@ function estThinkTok(acc){const rt=reasoningTokens(acc);if(rt!=null)return rt;co
 function modelBadge(m){
   const id=String(m&&m.id||m||'');
   const row=typeof m==='object'&&m?m:((typeof CATMAP!=='undefined'&&CATMAP.get(id))||{id});
+  if(id===KL45_ID)return{kind:'free',label:'FREE · AUTO',free:true,runnable:true};
   if(row._local)return{kind:'local',label:'LOCAL · free',free:true,runnable:true};
   if(row._provider){
     const pv=(typeof PROVIDERS!=='undefined'?PROVIDERS:[]).find(p=>p.id===row._provider)||{};
@@ -34819,6 +34864,62 @@ function gauntletCases(g){
     antiWhat:'and nothing else in the app loses its frames',
     anti:()=>{const n=document.querySelectorAll('#st-frame,#ed3-frame').length;g.wosPark44();return n>0&&document.querySelectorAll('#st-frame,#ed3-frame').length===n;},antiExpect:v=>v===true});
 
+  add({id:'keyless-ranks-by-task',sub:'free route',uses:['kl45Order','kl45Score'],
+    what:'Auto · free puts the coding model first for code and the general one first for chat, the strongest model first for both',
+    run:()=>{const c=['llm7/codestral-latest','ovh/gpt-oss-20b','kilo/nvidia/nemotron-3-ultra-550b-a55b:free','ovh/Qwen3.5-9B'];
+      const code=g.kl45Order({kind:'code'},c,{},1e12),chat=g.kl45Order({kind:'chat'},c,{},1e12);
+      return [code[0]===c[2],code.indexOf(c[0])<code.indexOf(c[1]),chat.indexOf(c[1])<chat.indexOf(c[0])].join(',');},
+    expect:v=>v==='true,true,true',
+    antiWhat:'and a resting or removed model is not offered, nor a model without vision for a picture',
+    anti:()=>{const now=1e12,H={'a/x':{cool:now+5e3},'a/y':{dead:now+5e3}};
+      return [g.kl45Score('a/x',{kind:'chat'},H['a/x'],now),g.kl45Score('a/y',{kind:'chat'},H['a/y'],now),g.kl45Score('ovh/gpt-oss-20b',{kind:'vision',vision:true},{},now),
+        g.kl45Order({kind:'chat'},['a/x','a/y','b/z'],H,now).join()].join('|');},antiExpect:v=>v==='-1|-1|-1|b/z'});
+  add({id:'keyless-reads-refusals',sub:'free route',uses:['kl45Verdict'],
+    what:'a refusal is read for what it means: removed, paid only, wants a key, rate limited (for as long as asked), stalled, empty',
+    run:()=>{const v=m=>{const r=g.kl45Verdict(m,0);return r.why+':'+r.scope;};
+      return [v('HTTP 404: The model `Mistral-Nemo-Instruct-2407` does not exist.'),v('HTTP 402: This model requires a funded account'),v('HTTP 401: A valid API key is required.'),
+        v('no first word in 25 s'),v('empty answer'),v('HTTP 503: upstream overloaded'),v('data: No provider available for model: x')].join(',');},
+    expect:v=>v==='removed:model,paid only:model,wants a key:provider,stalled:model,empty:model,unavailable:model,removed:model',
+    antiWhat:'and a 429 that mentions an API key is still a rate limit, kept for the 16 s it asked for',
+    anti:()=>{const r=g.kl45Verdict('HTTP 429: Your free token allowance has been reached. Please retry in 16 seconds. To continue, add funds and use your API key',0);return r.why+':'+r.until;},
+    antiExpect:v=>v==='rate limited:16000'});
+  add({id:'keyless-lists-are-the-providers-own',sub:'free route',uses:['kl45Rows'],
+    what:'each free list is what the provider says it serves without a key: chat models only, its free tier only',
+    run:()=>[g.kl45Rows('llm7',{data:[{id:'a',model_type:'chat',usage_based_only:false,tier:'turbo'},{id:'b',model_type:'chat',usage_based_only:false,tier:'pro'},{id:'c',model_type:'audio_to_text',usage_based_only:false,tier:'turbo'}]}).map(r=>r.id).join('+'),
+      g.kl45Rows('ovh',{data:[{id:'gpt-oss-120b',pricing:{completion:'0.0000005'}},{id:'whisper-large-v3'},{id:'bge-m3'},{id:'Qwen3Guard-Gen-8B'}]}).map(r=>r.id).join('+'),
+      g.kl45Rows('kilo',{data:[{id:'x/y:free'},{id:'x/y'},{id:'kilo-auto/free'},{id:'kilo-auto/frontier'}]}).map(r=>r.id).join('+'),
+      g.kl45Rows('vexa',{defaults:{text:'DeepAI'},text_models:{a:{},b:{}}}).map(r=>r.id).join('+'),
+      g.kl45Rows('pollen',[{name:'openai-fast',tier:'anonymous'},{name:'big',tier:'seed'}]).map(r=>r.id).join('+')].join('|'),
+    expect:v=>v==='a|gpt-oss-120b|x/y:free+kilo-auto/free|DeepAI|openai-fast',
+    antiWhat:'and an empty or unreadable reply lists nothing rather than throwing',
+    anti:()=>[g.kl45Rows('ovh',null).length,g.kl45Rows('ovh',{}).length,g.kl45Rows('vexa',{}).length].join(''),antiExpect:v=>v==='000'});
+  add({id:'keyless-continues-not-restarts',sub:'free route',uses:['kl45Join','kl45Continue'],
+    what:'text a model wrote before it stopped is continued by the next one: the restated words at the seam are merged, a word boundary keeps its space',
+    run:()=>JSON.stringify([g.kl45Join('1. Jupiter, a gas giant','a gas giant with a Great Red Spot'),g.kl45Join('a gas giant','with a red spot'),g.kl45Join('line one','\nline two'),g.kl45Join('x','')]),
+    expect:v=>v==='["1. Jupiter, a gas giant with a Great Red Spot","a gas giant with a red spot","line one\\nline two","x"]',
+    antiWhat:'and the hand-over prompt quotes the last words to restate, and the text so far',
+    anti:()=>{const p=g.kl45Continue('The three largest planets are: 1. Jupiter, a gas giant');return /"are: 1\. Jupiter, a gas giant"/.test(p)&&/do not start over/i.test(p);},antiExpect:v=>v===true});
+  add({id:'keyless-waits-for-the-first-free',sub:'free route',uses:['kl45Soonest','kl45Avail'],
+    what:'when every free model is resting, the router waits for the one that is free soonest — never for a removed one',
+    run:()=>{const now=1e12,H={'a/x':{cool:now+9e3},'a/y':{cool:now+3e3},'a/z':{dead:now+1}};const s=g.kl45Soonest(['a/x','a/y','a/z'],H,now);return s.id+':'+(s.at-now);},
+    expect:v=>v==='a/y:3000',
+    antiWhat:'and with nothing switched on (or only a bridge-only provider and no bridge) there is no free route at all',
+    anti:()=>[g.kl45Avail([{on:true,anonymous:true,key:'',models:['m'],viaBridge:true}],false,0),g.kl45Avail([{on:false,anonymous:true,key:'',models:['m']}],true,0),
+      g.kl45Avail([{on:true,anonymous:true,key:'',models:['m']}],false,0),g.kl45Avail([],false,1)].join(','),antiExpect:v=>v==='false,false,true,true'});
+  add({id:'keyless-is-in-every-list',sub:'free route',uses:['modelRunnable','KL45_ID'],
+    what:'Auto · free is the first entry of every model list and can run whenever any free provider can',
+    run:()=>[(g.CATALOG||[])[0]&&g.CATALOG[0].id===g.KL45_ID,g.modelRunnable(g.KL45_ID,{apiKey:'',providers:[{id:'ovh',on:true,anonymous:true,key:'',models:['m']}],bridge:false,catalog:[]})].join(','),
+    expect:v=>v==='true,true',
+    antiWhat:'and with no free provider switched on it says so instead of pretending',
+    anti:()=>g.modelRunnable(g.KL45_ID,{apiKey:'',providers:[{id:'ovh',on:false,anonymous:true,key:'',models:['m']}],bridge:false,catalog:[]}),antiExpect:v=>v===false});
+  add({id:'agent-diagram-is-not-code',sub:'agent',uses:['swe45IsCode','swe41Action'],
+    what:'in Agent mode an unlabelled fence holding a file tree or a diagram is not run as JavaScript; one holding code is',
+    run:()=>[g.swe45IsCode('','dist/\n└─ linux_clone.html      <-- open this'),g.swe45IsCode('','fs.write("a.txt","x");submit(1)'),g.swe45IsCode('js','anything at all'),g.swe45IsCode('','const x=1;print(x)'),
+      g.swe41Action('Layout:\n```\ndist/\n└─ app.html\n```\nFINAL: done',[]).kind].join(','),
+    expect:v=>v==='false,true,true,true,final',
+    antiWhat:'and a labelled block with a syntax error is still run, so the model sees its own error',
+    anti:()=>g.swe41Action('```js\nconst x=\n```',[]).kind,antiExpect:v=>v==='js'});
+
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -41336,6 +41437,16 @@ const GAUNTLET_SABOTAGE=[
   {id:'sections-open-strangers',export:'detRestore44',why:'opening one row opens every row with the same title',broken:()=>root=>root.querySelectorAll('details').forEach(d=>{d.open=true;})},
   {id:'stored-length-stale',export:'storeLen44',why:'the suggestion line counts what was stored an hour ago',broken:()=>{const c={};return k=>c[k]!=null?c[k]:(c[k]=JSON.parse(localStorage.getItem('gb.'+k)||'[]').length);}},
   {id:'desktop-windows-stay',export:'wosPark44',why:'copies of the app keep running behind every page after the web desktop was open',broken:()=>()=>{}},
+
+  {id:'keyless-unranked',export:'kl45Order',why:'Auto · free takes models in list order, not the best one for the task',broken:()=>(t,c)=>(c||[]).slice()},
+  {id:'keyless-ignores-health',export:'kl45Score',why:'a removed or resting model is tried again on every call',broken:()=>(id)=>kl45Profile(id).q},
+  {id:'keyless-misreads-refusals',export:'kl45Verdict',why:'a removed model is treated as a passing hiccup and retried forever',broken:()=>()=>({why:'unavailable',scope:'model',until:0})},
+  {id:'keyless-key-before-rate',export:'kl45Verdict',why:'a rate limit that mentions a key benches the whole provider for an hour',broken:()=>(m,n)=>/api key|401/i.test(m)?{why:'wants a key',scope:'provider',until:n+36e5}:/429/.test(m)?{why:'rate limited',scope:'model',until:n+9e4}:{why:'removed',scope:'model',until:n}},
+  {id:'keyless-lists-everything',export:'kl45Rows',why:'the free list offers paid, audio and embedding models that never answer',broken:()=>(p,d)=>((d&&d.data)||[]).map(m=>({id:m.id}))},
+  {id:'keyless-restarts',export:'kl45Join',why:'a hand-over glues words together or repeats what was already written',broken:()=>(a,b)=>String(a)+String(b)},
+  {id:'keyless-waits-for-removed',export:'kl45Soonest',why:'the router waits for a model that has been removed',broken:()=>(c)=>({id:c[c.length-1],at:0})},
+  {id:'keyless-always-available',export:'kl45Avail',why:'Auto · free claims it can run with every free provider switched off',broken:()=>()=>true},
+  {id:'agent-runs-diagrams',export:'swe45IsCode',why:'Agent mode runs a file tree as JavaScript and fails with "Invalid or unexpected token"',broken:()=>()=>true},
 
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
@@ -57453,7 +57564,7 @@ function status40HTML(){
   const u=contextUtilization(msgChars(hist)+sys,cfg.model),tt=chatTotals40(c);
   const pct=Math.min(100,Math.round(u.pct*100));
   const per=(ASST.perMode&&ASST.perMode[ASST.mode])||{};
-  return `<button type="button" class="t40-chip strong" data-t40s="model" title="Model for this mode — change it in settings">${ic40('cpu')}${esc(short40(cfg.model)||'model')}</button>
+  return `<button type="button" class="t40-chip strong" data-t40s="model" title="Model for this mode — change it in settings">${ic40('cpu')}${esc(cfg.model===KL45_ID||(cfg.model&&!modelRunnable(cfg.model)&&FREE.on!==false&&kl45Has())?'Auto · free':short40(cfg.model)||'model')}</button>
     <button type="button" class="t40-chip" data-t40s="mode" title="Mode">${ic40('layers')}${esc(md.label)}</button>
     <button type="button" class="t40-chip${trustMode42()==='auto'?' on':''}" data-t40s="tools" title="Tools: ${TRUST42_LABEL[trustMode42()]} — tap to change">${ic40('wrench')}Tools ${({ask:'ask',changes:'ask changes',auto:'auto'})[trustMode42()]}</button>
     <button type="button" class="t40-chip${APP42.mode==='off'?'':' on'}" data-t40s="app" aria-pressed="${APP42.mode==='off'?'false':'true'}" title="${APP42.mode==='off'?'Agents cannot operate this app’s sections':'Agents can open and operate this app’s sections'} — tap to change">${ic40('layers')}App ${APP42.mode==='off'?'off':'on'}</button>
@@ -58050,7 +58161,7 @@ async function orch41Delegate(args){
    of a text protocol it has to imitate — the more accurate path on every model trained for it. Everything else keeps
    the text protocol (now multi-format). If the provider refuses the tools field, the turn falls back to text. */
 function nt41Eligible(cfg){
-  return ASST.native!=='text'&&ASST.useTools!==false&&!cfg.web&&typeof ntCapable==='function'&&ntCapable(cfg.model)&&toolCatalog().length>0;
+  return ASST.native!=='text'&&ASST.useTools!==false&&!cfg.web&&cfg.model!==KL45_ID&&modelRunnable(cfg.model)&&typeof ntCapable==='function'&&ntCapable(cfg.model)&&toolCatalog().length>0;
 }
 async function nt41Turn(opts,cfg,slot,c){
   const cat=toolCatalog(),{list}=tc41Select(cat,TC41.lastQuery,24);
@@ -58126,7 +58237,7 @@ function swe41System(h,model,catalog,task,lessons){
 /* PURE. The action in a reply: {kind:'js'|'python'|'tools'|'final'|'none'|'many', ...} */
 function swe41Action(text,catalog){
   const s=String(text||'');
-  const code=[...s.matchAll(/```(js|javascript|python|py)?[ \t]*\n([\s\S]*?)```/gi)].filter(m=>!/^\s*\{\s*"(tool|name)"/.test(m[2]));
+  const code=[...s.matchAll(/```(js|javascript|python|py)?[ \t]*\n([\s\S]*?)```/gi)].filter(m=>!/^\s*\{\s*"(tool|name)"/.test(m[2])&&swe45IsCode(m[1],m[2]));
   const calls=tc41Parse(s.replace(/```(js|javascript|python|py)[ \t]*\n[\s\S]*?```/gi,''),catalog);
   if(code.length>1)return{kind:'many',n:code.length};
   if(code.length===1&&!calls.length)return{kind:/^py/i.test(code[0][1]||'')?'python':'js',code:code[0][2]};
@@ -58172,7 +58283,7 @@ function swe41Rules(h,when,text){
 }
 /* One agent run. `task` = {prompt, files, input, domain}; returns the trajectory and the submission. */
 async function swe41Run(task,o){
-  const opt=o||{},h=opt.harness||h41(),model=opt.model||asstCfg().model||settings.archModel;
+  const opt=o||{},h=opt.harness||h41(),model=opt.model||asstCfg().model||settings.archModel;let by45='';
   const cat=opt.tools===false?[]:toolCatalog(),lessons=opt.lessons!==undefined?opt.lessons:lib41Pick(LIB41,task.prompt,task.domain,4);
   const sys=swe41System(h,model,cat,task.prompt,lessons);
   let user='# Task\n'+task.prompt;
@@ -58188,7 +58299,7 @@ async function swe41Run(task,o){
     try{acc=await streamComplete({model,maxTokens:opt.maxTokens||2500,temperature:opt.temperature,messages:obsMask42(msgs,opt.keepObs!==undefined?opt.keepObs:(h.keepObs||4))},
       opt.onText?a=>opt.onText(String(a.content||''),step):null,opt.signal,'agent:step');}
     catch(e){status='error';trace.push({step,error:String(e.message||e)});break;}
-    calls++;cost+=acc.cost||0;if(opt.budget)opt.budget.spend(acc.cost||0);
+    calls++;cost+=acc.cost||0;if(opt.budget)opt.budget.spend(acc.cost||0);by45=acc.freeModel||by45;
     const text=String(acc.content||'');msgs.push({role:'assistant',content:text});
     const act=swe41Action(text,cat),rec={step,thought:swe41Thought(text).slice(0,1200),kind:act.kind,t0:Date.now()};
     if(repeat42(prevKey42,prevOk42,act)){repeats42++;rec.repeat=true;rec.ok=false;rec.code=act.code;rec.obs=REPEAT42_MSG;trace.push(rec);opt.onStep&&opt.onStep(rec);
@@ -58221,7 +58332,7 @@ async function swe41Run(task,o){
     if(status==='submitted')break;
     msgs.push({role:'user',content:(rec.kind==='tools'?'TOOL RESULTS\n\n':'<returncode>'+(rec.ok?0:1)+'</returncode>\n<output>\n')+obs+(rec.kind==='tools'?'\n\n'+TOOL_SPOTLIGHT_RULE:'\n</output>')});
   }
-  return{answer,status,trace,vfs,cost,calls,model,steps:trace.length,lessons:lessons.map(l=>l.id)};
+  return{answer,status,trace,vfs,cost,calls,model,answeredBy:by45,steps:trace.length,lessons:lessons.map(l=>l.id)};
 }
 const swe41AnswerText=a=>a===undefined?'':typeof a==='string'?a:'```json\n'+JSON.stringify(a,null,2)+'\n```';
 /* The Assistant's Agent mode: the chat's files persist on the chat, each step is a card. */
@@ -58236,10 +58347,10 @@ async function swe41Turn(text,c,slot,signal){
         slot.tools.push({name,status:rec.formatError?'err':rec.ok===false?'err':'ok',ms:rec.ms,note:rec.thought.slice(0,140)||(rec.submitted?'submitted':''),
           args:rec.code!=null?rec.code:rec.calls?rec.calls:undefined,result:rec.obs!=null?String(rec.obs).slice(0,4000):undefined});
         slot.reasoning=think.join('\n\n');renderAsstStream();}});
-    c.vfs41=r.vfs;if(r.status==='step_limit'||r.status==='stuck')c.carry42=carry42(r);slot.cost=r.cost;c.cost=(c.cost||0)+r.cost;slot.model=r.model;
+    c.vfs41=r.vfs;if(r.status==='step_limit'||r.status==='stuck')c.carry42=carry42(r);slot.cost=r.cost;c.cost=(c.cost||0)+r.cost;slot.model=r.answeredBy||r.model;
     slot.content=r.answer!==undefined?swe41AnswerText(r.answer):'';
     if(r.status!=='submitted'&&r.status!=='answered')slot.error=r.status==='step_limit'?'stopped at the step limit without submitting — ask it to continue, or raise the limit in Settings':r.status==='aborted'?'stopped':r.status==='stuck'?'stopped: it repeated the same action — press Continue for another go, or rephrase the task':((r.trace[r.trace.length-1]||{}).error||r.status);
-    slot.meta={model:r.model,requested:r.model,tin:0,tout:0,tthink:0,tcache:0,ttft:null,ms:Date.now()-(slot.t0||Date.now()),finish:r.status,cites:[],rounds:r.calls,cost:r.cost,est:false};
+    slot.meta={model:r.answeredBy||r.model,requested:r.model,freeFrom:r.answeredBy&&r.answeredBy!==r.model?r.model:'',tin:0,tout:0,tthink:0,tcache:0,ttft:null,ms:Date.now()-(slot.t0||Date.now()),finish:r.status,cites:[],rounds:r.calls,cost:r.cost,est:false};
     slot.agentTask={prompt:text,status:r.status,steps:r.steps};slot.meta.evidence=evidence42(r.trace).label;
   }catch(e){slot.error=e.message;}
 }
@@ -60026,6 +60137,352 @@ function kbUp44(){
   if(NAV43.w!==innerWidth){NAV43.w=innerWidth;NAV43.full=0;}
   NAV43.full=Math.max(NAV43.full,innerHeight,v.height);
   return kbTakes44(NAV43.full,v.height,v.scale);
+}
+
+/* ═══════════════════ PASS 45 — KEYLESS AUTO-ROUTER ("Auto · free") ═══════════════════
+   With no key, every call goes here, and so does any model that cannot run. It picks the best free model for the
+   kind of task, from lists read live from each free provider (never from a list typed months ago: on 28 Nov 2026
+   the shipped OVH list still named Mistral-Nemo-Instruct-2407, which OVH had removed, and a chat died on its 404).
+   When the model in use stops — a 404 or 402, a rate limit, an error, no first word, a stream that goes quiet, an
+   empty answer — the work passes to the next model, and text already written is continued, not restarted (the
+   Continue.dev pattern). Each refusal teaches the router: removed models are skipped for a day, rate-limited ones
+   for as long as the provider said, and every answer updates that model's record of success and speed.
+   Order of trust: Kilo's free routes (strongest, through the hosted gateway or the bridge), OVHcloud, LLM7,
+   Pollinations' anonymous endpoint, a small model on this machine; the community and volunteer gateways last and
+   only when switched on. */
+const KL45_ID='auto/free';
+const KL45_MAX_HOPS=8;
+/* how long a model may take to show a first sign of life, go quiet after it, or answer whole (no stream) */
+const KL45_WAIT={first:25e3,idle:30e3,whole:75e3,queue:45e3};
+let KL45=Object.assign({syncedAt:0,lists:{},on:{vexa:false,horde:false}},store.get('kl45',{}));
+KL45.on=Object.assign({vexa:false,horde:false},KL45.on||{});
+const saveKl45=()=>store.set('kl45',KL45);
+let KL45H=store.get('kl45h',{},'object');
+let KL45H_T=0;
+const saveKl45h=()=>{clearTimeout(KL45H_T);KL45H_T=setTimeout(()=>store.set('kl45h',KL45H),1500);};
+let KL45_LOG=[];
+/* What is known about a model family: overall quality, coding, reasoning, speed (0–10), vision, a context guess.
+   Measured answers move a model up or down from here (kl45Score). First match wins. */
+const KL45_FAMILIES=[
+  [/kilo-auto\/free/i,{q:8.6,code:8.5,reason:8.5,speed:7}],
+  [/nemotron-3-ultra|nemotron3-ultra/i,{q:9.3,code:9,reason:9.5,speed:7}],
+  [/qwen3\.5-397b/i,{q:9.1,code:8.9,reason:9.1,speed:6}],
+  [/deepseek-v4\.1|deepseek-v4/i,{q:9,code:9.1,reason:8.9,speed:7}],
+  [/gpt-6[-.]?luna|openai-fast/i,{q:8.4,code:8,reason:8,speed:8}],
+  [/nemotron-3\.5-super/i,{q:8.7,code:8.4,reason:8.7,speed:7,vision:true}],
+  [/gpt-oss-120b|gpt-oss:120b/i,{q:8.4,code:8.3,reason:8.7,speed:7}],
+  [/ernie-5\.5/i,{q:8.2,code:7.8,reason:8.2,speed:7}],
+  [/qwen3\.8-27b/i,{q:8.1,code:8.2,reason:8.1,speed:7}],
+  [/nemotron-3\.5-lightning/i,{q:7.8,code:7.5,reason:7.6,speed:9}],
+  [/qwen3\.6-27b/i,{q:7.8,code:8,reason:7.8,speed:7}],
+  [/qwen3\.6-35b-a3b/i,{q:7.5,code:7.6,reason:7.6,speed:8}],
+  [/gemma-4/i,{q:7.4,code:7,reason:7.2,speed:8,vision:true}],
+  [/llama-3[._]3-70b|Meta-Llama-3_3-70B/i,{q:7.2,code:7,reason:7,speed:8}],
+  [/mistral-small-3\.2/i,{q:7.1,code:7,reason:6.8,speed:8,vision:true}],
+  [/nemotron.*(nano|omni)|nemotron3-nano/i,{q:7,code:6.8,reason:7.2,speed:8}],
+  [/gpt-oss-20b|gpt-oss:20b|gpt-oss$/i,{q:7.1,code:7,reason:7.4,speed:8}],
+  [/codestral/i,{q:6.6,code:8,reason:6,speed:9}],
+  [/laguna/i,{q:6.8,code:7.6,reason:6.4,speed:3}],
+  [/qwen3?-?vl|qwen2\.5-vl/i,{q:7,code:6,reason:6.6,speed:6,vision:true}],
+  [/particle-1|flint/i,{q:6.5,code:6.2,reason:6.4,speed:7}],
+  [/qwen3\.5-9b/i,{q:6.4,code:6.4,reason:6.4,speed:8}],
+  [/mistral-nemo/i,{q:5.6,code:5.4,reason:5.2,speed:8}],
+  [/lfm-3-1\.7b|0\.[5-9]b|1\.7b/i,{q:4.2,code:3.8,reason:3.8,speed:9}],
+  [/^DeepAI$/i,{q:5,code:4.6,reason:4.6,speed:7}],
+];
+/* PURE. A model's profile from its id (and size in billions when the name says, for the unknown). */
+function kl45Profile(id){
+  const s=String(id||'');
+  for(const [re,p] of KL45_FAMILIES)if(re.test(s))return Object.assign({vision:false},p);
+  const b=modelParamsB(s.split('/').pop());
+  const q=b==null?6:Math.max(3.5,Math.min(8.5,3.2+Math.log2(Math.max(0.5,b))*1.05));
+  return{q,code:q-0.2,reason:q-0.2,speed:b!=null&&b>100?5:7,vision:/vl\b|vision|omni/i.test(s)};
+}
+/* PURE. What kind of work a request is, from its messages: code, reason, long, vision, quick or chat. */
+function kl45Task(messages,o){
+  const ms=Array.isArray(messages)?messages:[];
+  const text=ms.map(m=>typeof m.content==='string'?m.content:Array.isArray(m.content)?m.content.map(x=>x&&x.text||'').join(' '):'').join('\n');
+  const vision=ms.some(m=>Array.isArray(m.content)&&m.content.some(x=>x&&(x.type==='image_url'||x.type==='input_image')));
+  const last=[...ms].reverse().find(m=>m.role==='user');
+  const ask=last?(typeof last.content==='string'?last.content:''):text;
+  const chars=text.length,json=!!(o&&o.response_format),tools=!!(o&&o.extra&&o.extra.tools);
+  let kind='chat';
+  if(vision)kind='vision';
+  else if(chars>60000)kind='long';
+  else if(/```|\b(function|class|def |const |import |bug|stack ?trace|exception|regex|sql|html|css|javascript|typescript|python|rust|refactor|implement|compile|code|script|api|endpoint|component)\b/i.test(ask)||/(code|build|agent|swe|studio|relay|forge)/i.test(String(o&&o.label||'')))kind='code';
+  else if(/\b(prove|proof|why|reason|step[- ]by[- ]step|calculate|solve|math|logic|plan|analy[sz]e|compare|trade-?offs?|evaluate|design)\b/i.test(ask))kind='reason';
+  else if(ask.length<160&&ms.length<=3)kind='quick';
+  return{kind,chars,vision,json,tools};
+}
+/* PURE. How good a model is for this task right now. h = its record {n,ok,ms,cool,dead}; now = time. -1 = not now. */
+function kl45Score(id,task,h,now){
+  const r=h||{};
+  if((r.dead&&r.dead>now)||(r.cool&&r.cool>now))return -1;
+  const p=kl45Profile(id),t=task||{kind:'chat'};
+  if(t.vision&&!p.vision)return -1;
+  if(t.chars&&r.ctx&&t.chars/3.2>r.ctx*0.85)return -1;
+  let s=t.kind==='code'?p.code*0.75+p.q*0.25:t.kind==='reason'?p.reason*0.75+p.q*0.25:t.kind==='quick'?p.q*0.5+p.speed*0.5:p.q*0.8+p.speed*0.2;
+  /* the record: a model that has answered moves up, one that keeps failing moves down; slow ones lose a little */
+  if(r.n){const rate=(r.ok||0)/r.n;s+=(rate-0.75)*Math.min(4,Math.sqrt(r.n));}
+  if(r.ms){s-=Math.max(0,Math.min(1.5,(r.ms-8000)/20000));}
+  if(t.kind==='quick'&&r.ms)s-=Math.min(1,r.ms/30000);
+  return Math.round(s*100)/100;
+}
+/* PURE. The resting model (rate limit, silence — not a removed one) that will be free soonest. */
+function kl45Soonest(cands,health,now){
+  let best=null;(cands||[]).forEach(id=>{const r=(health||{})[id]||{};if(r.dead&&r.dead>now)return;const at=r.cool&&r.cool>now?r.cool:now;
+    if(!best||at<best.at)best={id,at};});
+  return best;
+}
+/* PURE. Candidates best first; a provider that just failed gives way so the next try is elsewhere. */
+function kl45Order(task,cands,health,now,avoid){
+  const H=health||{};
+  const scored=(cands||[]).map(id=>({id,s:kl45Score(id,task,H[id],now)})).filter(x=>x.s>=0).sort((a,b)=>b.s-a.s||a.id.localeCompare(b.id));
+  if(!avoid)return scored.map(x=>x.id);
+  const away=scored.filter(x=>x.id.split('/')[0]!==avoid),same=scored.filter(x=>x.id.split('/')[0]===avoid);
+  return away.concat(same).map(x=>x.id);
+}
+/* PURE. What a failure means for the router: which record to mark, until when, and whether it is the provider. */
+function kl45Verdict(msg,now){
+  const t=String(msg||''),T=now||0,code=+((t.match(/\bHTTP (\d{3})\b/)||[])[1]||0);
+  /* how long the provider asked for ("retry after 20", "retry in 16 seconds", "try again in 7.66s") */
+  const after=()=>{const m=t.match(/retry (?:in|after)\s*(\d+(?:\.\d+)?)\s*(ms|s|sec|seconds?|m|min|minutes?)?/i);
+    if(m){const n=+m[1],u=(m[2]||'s').toLowerCase();return Math.max(5e3,Math.min(30*60e3,u==='ms'?n:u.startsWith('m')?n*60e3:n*1e3));}
+    return (typeof freeCoolMs==='function'&&freeCoolMs(t))||90e3;};
+  const removed={why:'removed',scope:'model',until:T+24*3600e3},paid={why:'paid only',scope:'model',until:T+24*3600e3},
+    key={why:'wants a key',scope:'provider',until:T+60*60e3},rate={why:'rate limited',scope:'model',until:T+after()};
+  /* the status code first: a 429 that mentions an API key is still a rate limit */
+  if(code===429)return rate;
+  if(code===404||code===410)return removed;
+  if(code===402)return paid;
+  if(code===401||code===403)return key;
+  if(/does not exist|not found|no provider available|model_not_found|unknown model|invalid model|is not a valid model/i.test(t))return removed;
+  if(/funded account|subscription|payment required|insufficient (credit|balance|funds)|requires? (a )?paid/i.test(t))return paid;
+  if(/rate.?limit|too many|quota|allowance/i.test(t))return rate;
+  if(/no first word|went quiet|stalled/i.test(t))return{why:'stalled',scope:'model',until:T+180e3};
+  if(/empty answer|produced nothing/i.test(t))return{why:'empty',scope:'model',until:T+300e3};
+  if(code===400||/context|too long|maximum.*tokens|unsupported|invalid_request/i.test(t))return{why:'refused this request',scope:'model',until:T+600e3};
+  if(/api key|unauthori[sz]ed|forbidden|authentication/i.test(t))return key;
+  return{why:'unavailable',scope:'model',until:T+120e3};
+}
+/* PURE. Is any keyless route usable? (providers as stored; bridgeOk = bridge or hosted gateway reachable) */
+function kl45Avail(providers,bridgeOk,localCount){
+  return (localCount||0)>0||(providers||[]).some(p=>p&&p.on&&p.anonymous&&!p.key&&(p.models||[]).length&&!(p.viaBridge&&!bridgeOk));
+}
+function kl45Has(){return kl45Avail(PROVIDERS,bridgeUp36(),kl45Local().length);}
+function kl45Local(){
+  const maxB=FREE.localMaxB!=null?FREE.localMaxB:9;
+  return (typeof CATALOG!=='undefined'?CATALOG:[]).filter(m=>m&&m._local&&!FREE_NOT_CHAT.test(m.id)&&
+    (()=>{const b=m._paramsB!=null?m._paramsB:modelParamsB(m.id);return b!=null&&b<=maxB;})()).map(m=>m.id);
+}
+/* Every concrete free model that could answer now (switched on, reachable, not known to be gone). */
+function kl45Cands(){
+  const out=[];
+  PROVIDERS.forEach(p=>{if(!p||!p.on||!p.anonymous||p.key)return;if(p.viaBridge&&!bridgeUp36())return;
+    if((p.id==='vexa'&&!KL45.on.vexa)||(p.id==='horde'&&!KL45.on.horde))return;
+    (p.models||[]).forEach(m=>out.push(p.id+'/'+m));});
+  return out.concat(kl45Local());
+}
+function kl45Rec(id){return KL45H[id]||(KL45H[id]={n:0,ok:0,ms:0});}
+const KL45_RATE={};
+function kl45Mark(id,v){
+  if(v.why==='rate limited'){const pid=id.split('/')[0],now=Date.now(),r=KL45_RATE[pid]=(KL45_RATE[pid]||[]).filter(t=>now-t<20e3);r.push(now);
+    if(r.length>=2)v=Object.assign({},v,{scope:'provider',until:Math.max(v.until,now+60e3)});}
+  if(v.scope==='provider'){const pid=id.split('/')[0];kl45Cands().filter(x=>x.split('/')[0]===pid).forEach(x=>{const r=kl45Rec(x);r.cool=v.until;r.why=v.why;});}
+  else{const r=kl45Rec(id);if(v.why==='removed'||v.why==='paid only')r.dead=v.until;else r.cool=v.until;r.why=v.why;}
+  const r=kl45Rec(id);r.n++;saveKl45h();
+}
+function kl45Good(id,ms){const r=kl45Rec(id);r.n++;r.ok++;r.ms=r.ms?Math.round(r.ms*0.7+ms*0.3):Math.round(ms);delete r.cool;delete r.why;saveKl45h();}
+/* PURE. The prompt that hands written text to the next model. */
+function kl45Continue(partial){
+  const tail=String(partial||'').trim().split(/\s+/).slice(-6).join(' ');
+  return 'Your previous reply was cut off mid-way. Continue it from exactly the point where it stops, as if you had written it. '+
+    'Begin your reply with these last words of it, exactly as they are: "'+tail+'" — then carry straight on. '+
+    'Do not repeat anything before them, do not start over, do not mention the interruption.\n\n--- the reply so far ends with ---\n'+String(partial||'').slice(-1500);
+}
+/* PURE. Join a continuation to the text before it: the restated words at the seam are merged; when the model did not
+   restate them, a space goes between two words (a stream stops at a token, and tokens rarely split a word). */
+function kl45Join(a,b){
+  const A=String(a||''),B0=String(b||'');
+  const B=B0.replace(/^\s*["“]?/,'');
+  for(let k=Math.min(400,A.length,B.length);k>=8;k--){const seam=B.slice(0,k);if(A.endsWith(seam)||A.trimEnd().endsWith(seam.trimEnd()))return A.trimEnd().endsWith(seam.trimEnd())&&!A.endsWith(seam)?A.trimEnd()+B.slice(seam.trimEnd().length):A+B.slice(k);}
+  const lead=B0.match(/^\s*/)[0];
+  if(lead)return A+(/\s$/.test(A)?B0.slice(lead.length):(/\n/.test(lead)?'\n':' ')+B0.slice(lead.length));
+  return A+(/[\w,.;:!?)]$/.test(A)&&/^[\w(]/.test(B0)?' ':'')+B0;
+}
+/* Timing for one attempt: first sign of life (a word or a thought) and silence after it. */
+function kl45Watch(ctl,noStream){
+  const st={first:false,last:Date.now(),why:''};
+  const firstMs=noStream?KL45_WAIT.whole:KL45_WAIT.first,idleMs=noStream?KL45_WAIT.whole:KL45_WAIT.idle;
+  const t=setInterval(()=>{const q=Date.now()-st.last;
+    if(!st.first&&q>firstMs){st.why='no first word in '+Math.round(firstMs/1000)+' s';ctl.abort();}
+    else if(st.first&&q>idleMs){st.why='went quiet for '+Math.round(idleMs/1000)+' s';ctl.abort();}},1000);
+  return{tick(){st.first=true;st.last=Date.now();},stop(){clearInterval(t);},get why(){return st.why;}};
+}
+async function kl45Run(a,onUpdate,signal,label){
+  const task=kl45Task(a.messages,Object.assign({label},a));
+  const from=a.model&&a.model!==KL45_ID?a.model:'';
+  const tried=[],hops=[];let partial='',avoid='',lastErr=null,waited=0;
+  const canContinue=!task.json&&!task.tools;
+  for(let hop=0;hop<KL45_MAX_HOPS;hop++){
+    const now=Date.now();
+    const order=kl45Order(task,kl45Cands().filter(x=>!tried.includes(x)),KL45H,now,avoid);
+    /* skip a model whose provider has no free slot this minute, unless nothing else is left */
+    const slotOf=m=>{const p=providerFor(m);return p&&p.rpm?freeSlotWait(FREE_CALLS[p.rpmPer==='model'?m:p.id],p.rpm,now):0;};
+    let m=order.find(x=>slotOf(x)===0)||order[0];
+    if(!m){
+      const soon=kl45Soonest(kl45Cands().filter(x=>!tried.includes(x)||hops.some(h=>h.model===x&&/rate|stalled/.test(h.why))),KL45H,now);
+      if(soon&&soon.at-now<=KL45_WAIT.queue&&waited+(soon.at-now)<=KL45_WAIT.queue){
+        const ms=Math.max(500,soon.at-now);waited+=ms;
+        try{toast('Every free model is busy — waiting '+Math.ceil(ms/1000)+' s for '+soon.id.split('/').pop(),Math.min(ms,6000));}catch(_){}
+        await new Promise((res,rej)=>{const t=setTimeout(res,ms);if(signal)signal.addEventListener('abort',()=>{clearTimeout(t);rej(new DOMException('Aborted','AbortError'));},{once:true});});
+        const i=tried.indexOf(soon.id);if(i>=0)tried.splice(i,1);hop--;continue;
+      }
+      break;
+    }
+    tried.push(m);
+    const prov=providerFor(m);
+    const msgs=partial&&canContinue?(a.messages||[]).concat([{role:'assistant',content:partial},{role:'user',content:kl45Continue(partial)}]):a.messages;
+    const ctl=new AbortController();const stopOuter=()=>ctl.abort();
+    if(signal){if(signal.aborted)throw new DOMException('Aborted','AbortError');signal.addEventListener('abort',stopOuter,{once:true});}
+    const w=kl45Watch(ctl,!!(prov&&(prov.noStream||prov.horde)));
+    const t0=Date.now();let seen='';const hold={acc:null};
+    try{
+      await freeSlot(m,ctl.signal);
+      const call=/^horde\//.test(m)?hordeChat45:streamChat45;
+      const acc=await call(Object.assign({},a,{model:m,messages:msgs,_hold:hold}),(x,done)=>{
+        const c=String(x&&x.content||''),th=String(x&&(x.reasoningPlain||x.reasoning||'')||'');
+        if(c.length+th.length>0)w.tick();seen=c;
+        if(onUpdate)onUpdate(partial&&canContinue?Object.assign({},x,{content:kl45Join(partial,c)}):x,done);},ctl.signal,label);
+      w.stop();
+      const hasCalls=acc&&acc.toolCalls&&acc.toolCalls.some(Boolean);
+      if(!String(acc&&acc.content||'').trim()&&!hasCalls)throw new Error('empty answer');
+      kl45Good(m,Date.now()-t0);
+      if(partial&&canContinue)acc.content=kl45Join(partial,acc.content);
+      acc.freeModel=m;acc.freeFrom=from||KL45_ID;acc.handoffs=hops;
+      if(hops.length){acc.fellBackFrom=hops[0].model;}
+      KL45_LOG.unshift({ts:Date.now(),model:m,task:task.kind,hops:hops.length});if(KL45_LOG.length>40)KL45_LOG.length=40;
+      return acc;
+    }catch(e){
+      w.stop();
+      if(signal&&signal.aborted)throw e;
+      const why=w.why||String(e&&e.message||e);
+      const v=kl45Verdict(why,Date.now());kl45Mark(m,v);
+      hops.push({model:m,why:v.why,detail:why.slice(0,120)});lastErr=e;
+      avoid=v.scope==='provider'||v.why==='rate limited'?m.split('/')[0]:'';
+      const got=String(hold.acc&&hold.acc.content||seen||'');
+      if(canContinue&&got.trim().length>40)partial=partial?kl45Join(partial,got):got;
+      logEvent('free-route',{from:m,to:'next',why:v.why+': '+why.slice(0,80)});
+      try{comm(m,'auto/free','[handing off] '+v.why,'fallback');}catch(_){}
+    }finally{if(signal)signal.removeEventListener('abort',stopOuter);}
+  }
+  const list=hops.map(h=>h.model.split('/').pop()+' ('+h.why+')').join(', ');
+  throw new Error(hops.length?'Every free model was unavailable for this request: '+list+'. Try again in a minute, or add a key in Settings.'
+    :'No free model can run right now — switch on a free provider in Settings, or connect Ollama.'+(lastErr?' ('+String(lastErr.message||lastErr)+')':''));
+}
+/* ── Live lists. Each free provider says what it serves; that list, filtered to what answers without a key, IS the
+   menu. A model a provider drops disappears here the next time the list is read (and at once, when it 404s). ── */
+const KL45_SYNC_MS=6*3600e3;
+/* PURE. The free chat models in a provider's /models reply. */
+function kl45Rows(pid,data){
+  let rows=Array.isArray(data)?data:(data&&(data.data||data.models))||[];
+  /* Vexa lists 21 models but answered only its default on 28 Nov 2026 ("No provider available" for the rest) */
+  if(pid==='vexa'&&data&&!Array.isArray(data))rows=data.defaults&&data.defaults.text?[{id:String(data.defaults.text)}]:[];
+  const notChat=/whisper|tts|stable-diffusion|sdxl|solaria|guard|translate|summari[sz]e|bge-|embed|rerank|clip|image|vision-only/i;
+  const out=[];
+  rows.forEach(m=>{
+    if(!m)return;const id=String(typeof m==='string'?m:(m.id||m.name||'')).replace(/^models\//,'');if(!id||notChat.test(id))return;
+    if(pid==='llm7'&&(m.model_type&&m.model_type!=='chat'||m.usage_based_only===true||m.tier&&m.tier!=='turbo'))return;
+    if(pid==='kilo'&&!(/:free$/.test(id)||id==='kilo-auto/free'))return;
+    if(pid==='pollen'&&m.tier&&m.tier!=='anonymous')return;
+    /* OVH prices every model for keyed use and serves all of them on the anonymous tier, so price says nothing here */
+    out.push({id,ctx:m.context_length||m.context_window||(m.context_length===0?null:null)||null,vision:!!(m.architecture&&(m.architecture.input_modalities||[]).includes('image'))||m.vision===true});
+  });
+  return out;
+}
+async function kl45Get(url,viaBridge){
+  if(!viaBridge){const r=await fetch(url,{signal:deadline(DL_API)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+  if(typeof gatewayUp37==='function'&&gatewayUp37()&&gatewayAllows37(url)){
+    const r=await fetch(location.origin+'/api/proxy?url='+encodeURIComponent(url),{signal:deadline(DL_API)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+  if(typeof BRIDGE_INFO!=='undefined'&&BRIDGE_INFO){const r=await bridgePost('/proxy',{url,method:'GET',headers:{}});
+    if(typeof r!=='string')return r;const rep=repairJson(r);if(!rep.ok)throw new Error('not JSON');return rep.value;}
+  throw new Error('needs the bridge or the hosted gateway');
+}
+async function kl45Sync(force){
+  if(!force&&Date.now()-(KL45.syncedAt||0)<KL45_SYNC_MS){kl45Apply();return KL45.lists;}
+  const jobs=PROVIDERS.filter(p=>p&&p.anonymous&&!p.key&&p.listUrl!==false).map(async p=>{
+    const url=p.listUrl||(p.base.replace(/\/$/,'')+'/models');
+    try{const rows=kl45Rows(p.id,await kl45Get(url,!!p.viaBridge));if(rows.length)KL45.lists[p.id]={at:Date.now(),rows};}
+    catch(e){KL45.lists[p.id]=Object.assign({},KL45.lists[p.id]||{},{err:String(e&&e.message||e).slice(0,120),errAt:Date.now()});}
+  });
+  await Promise.all(jobs);KL45.syncedAt=Date.now();saveKl45();kl45Apply();
+  return KL45.lists;
+}
+/* The live list replaces the shipped one; models it has never heard of, or that answered "does not exist", go. */
+function kl45Apply(){
+  let changed=false;const now=Date.now();
+  PROVIDERS.forEach(p=>{
+    if(!p||!p.anonymous||p.key)return;
+    const L=KL45.lists[p.id];
+    const live=L&&L.rows&&L.rows.length&&now-L.at<7*24*3600e3?L.rows.map(r=>r.id):null;
+    let next=(live||p.models||[]).filter(m=>{const r=KL45H[p.id+'/'+m];return !(r&&r.dead&&r.dead>now);});
+    if(live&&L)L.rows.forEach(r=>{if(r.ctx){kl45Rec(p.id+'/'+r.id).ctx=r.ctx;}});
+    if(JSON.stringify(next)!==JSON.stringify(p.models||[])){p.models=next;p.synced=[];changed=true;}
+  });
+  if(changed){saveProviders();rebuildProviderModels();}
+}
+/* The router's own line in every model list. */
+const KL45_ROW={id:KL45_ID,name:'Auto · free — the best free model for each task, handed on when one is busy',_auto:true,
+  context_length:null,pricing:{prompt:'0',completion:'0'},top_provider:{max_completion_tokens:null},
+  supported_parameters:['temperature','top_p','max_tokens','stop','response_format']};
+/* A step marked as code only when it is code. An unlabelled fence (a file tree, a diagram, a sample) used to run as
+   JavaScript and fail with "Invalid or unexpected token". PURE. */
+function swe45IsCode(lang,body){
+  if(lang)return true;
+  const b=String(body||'');
+  if(/\b(submit|print)\s*\(|\bfs\.(read|write|ls|rm|exists)\s*\(|^\s*(const|let|var|await|for|if|function|return)\b/m.test(b))return true;
+  try{new (Object.getPrototypeOf(async function(){}).constructor)(b);return /[;(){}=]/.test(b);}catch(_){return false;}
+}
+function renderFree45(){
+  const el=$('#free45');if(!el)return;
+  const now=Date.now(),c=kl45Cands();
+  const groups={},ranked=kl45Order({kind:'chat'},c,{},now).concat(c.filter(x=>kl45Score(x,{kind:'chat'},{},now)<0));
+  ranked.forEach(id=>{const pid=id.split('/')[0];(groups[pid]=groups[pid]||[]).push(id);});   // best first in each provider
+  const state=id=>{const r=KL45H[id]||{};return r.dead>now?'<span class="pill bad">gone · '+esc(r.why||'')+'</span>':r.cool>now?'<span class="pill warn">resting '+Math.ceil((r.cool-now)/60000)+' min · '+esc(r.why||'')+'</span>':r.n?'<span class="pill good">'+(r.ok||0)+'/'+r.n+' answered'+(r.ms?' · '+(r.ms/1000).toFixed(1)+' s':'')+'</span>':'';};
+  const t=kl45Task([{role:'user',content:'hello'}]);
+  const best=kl45Order(Object.assign(t,{kind:'chat'}),c,KL45H,now).slice(0,3);
+  el.innerHTML=`<p class="help">Lists read live from each provider ${KL45.syncedAt?Math.round((now-KL45.syncedAt)/60000)+' min ago':'— not yet'} ·
+      ${c.length} free models can answer now · first choices for a chat: ${best.map(x=>'<span class="mono">'+esc(x)+'</span>').join(', ')||'none'}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0"><button class="btn ghost small" type="button" id="free45-sync">Read the lists again</button>
+      <label class="chip"><input type="checkbox" id="free45-vexa" ${KL45.on.vexa?'checked':''} style="margin:0"> Vexa community gateway (your text passes through a third party)</label>
+      <label class="chip"><input type="checkbox" id="free45-horde" ${KL45.on.horde?'checked':''} style="margin:0"> AI Horde volunteers (slow; volunteers' machines see the text)</label></div>
+    ${Object.entries(groups).map(([pid,ids])=>{const p=providerById(pid)||{label:pid};return `<details class="dd"><summary>${esc((p.label||pid).split(' — ')[0])} · ${ids.length}</summary><div class="ddb">${ids.map(id=>`<div class="row" style="gap:8px;align-items:center;margin:3px 0"><span class="mono" style="flex:1 1 220px">${esc(id.slice(pid.length+1))}</span>${state(id)}</div>`).join('')}</div></details>`;}).join('')}`;
+  const s=$('#free45-sync');if(s)s.onclick=async()=>{s.disabled=true;s.textContent='Reading…';await kl45Sync(true);renderFree45();};
+  const v=$('#free45-vexa');if(v)v.onchange=()=>{KL45.on.vexa=v.checked;saveKl45();renderFree45();};
+  const h=$('#free45-horde');if(h)h.onchange=()=>{KL45.on.horde=h.checked;saveKl45();renderFree45();};
+}
+/* AI Horde: crowdsourced, anonymous key "0000000000" (its documented free use), asynchronous: submit, then poll. */
+async function hordeChat45(a,onUpdate,signal){
+  const name=String(a.model).slice('horde/'.length);
+  const txt=m=>typeof m.content==='string'?m.content:Array.isArray(m.content)?m.content.map(x=>x&&x.text||'').join(' '):'';
+  const msgs=chatWithSystem(a.messages||[],a.system);
+  const prompt=msgs.map(m=>(m.role==='system'?'### System:\n':m.role==='user'?'### User:\n':'### Assistant:\n')+txt(m)).join('\n\n').slice(-12000)+'\n\n### Assistant:\n';
+  const H={'Content-Type':'application/json',apikey:'0000000000','Client-Agent':'glassbox-jet:45:anonymous'};
+  const r=await fetch('https://aihorde.net/api/v2/generate/text/async',{method:'POST',headers:H,signal,
+    body:JSON.stringify({prompt,params:{max_length:Math.max(16,Math.min(512,a.maxTokens||400)),max_context_length:4096,stop_sequence:['### User:','### System:']},models:[name]})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.id)throw new Error('HTTP '+r.status+': '+String(j.message||'AI Horde did not accept the request').slice(0,200));
+  const acc=accInit();acc.model=a.model;const t0=performance.now();
+  try{
+    for(;;){
+      await new Promise((res,rej)=>{const t=setTimeout(res,2500);signal&&signal.addEventListener('abort',()=>{clearTimeout(t);rej(new DOMException('Aborted','AbortError'));},{once:true});});
+      const s=await (await fetch('https://aihorde.net/api/v2/generate/text/status/'+j.id,{signal})).json();
+      if(s.faulted)throw new Error('AI Horde: the volunteer worker failed');
+      if(onUpdate){acc.reasoningPlain='queue position '+(s.queue_position||0)+(s.wait_time?' · about '+s.wait_time+' s':'');onUpdate(acc,false);}
+      if(s.done){acc.reasoningPlain='';acc.content=String((s.generations&&s.generations[0]&&s.generations[0].text)||'').replace(/\n*### (User|System):[\s\S]*$/,'').trim();
+        acc.ttft=acc.elapsed=performance.now()-t0;acc.finishReason='stop';acc.cost=0;onUpdate&&onUpdate(acc,true);return acc;}
+    }
+  }catch(e){if(signal&&signal.aborted)fetch('https://aihorde.net/api/v2/generate/text/status/'+j.id,{method:'DELETE',signal:deadline(DL_API)}).catch(()=>{});throw e;}
 }
 
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
@@ -75250,7 +75707,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='163cde3110228f61';
+const APP_BUILD='6771e1d73831f3c2';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -78959,6 +79416,8 @@ async function boot(){
     if(e.key==='?'&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='INPUT')showHelp();
   });
   catalogHydrate().then(()=>{if(catalogStale())return catalogRefresh({quiet:true,local:false});}).catch(e=>logEvent('model-sync',{msg:'boot refresh failed: '+(e&&e.message||e)}));
+  try{kl45Apply();}catch(_){}
+  setTimeout(()=>{kl45Sync().then(()=>{try{renderFree();renderPrimaryPill();}catch(_){}}).catch(()=>{});},1500);
   if(settings.ollamaAuto!==false)syncOllama(true).then(n=>{if(!n)showOriginBanner();});
   else if(opaqueOrigin())showOriginBanner();
   if(settings.bridgeAuto!==false)probeBridge(true);
@@ -79157,7 +79616,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,

@@ -1,0 +1,21 @@
+// What a person with no key sees: the pill, the model menu's first entry, the Free models card, and a real chat answer with its footer.
+import { chromium } from 'playwright';
+const [url = 'http://127.0.0.1:8839/GlassBox.html'] = process.argv.slice(2); const SP = process.env.SHOTS || '.';
+const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage(); const errs = [];
+p.on('pageerror', e => errs.push(e.message.slice(0, 150)));
+await ctx.route(/:(11434|8000|8888|1234|11435|8080)\//, r => r.abort());
+await p.addInitScript(() => { try { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); localStorage.setItem('gb.providers', JSON.stringify([{ id: 'ovh', on: true, anonymous: true, key: '', models: ['Mistral-7B-Instruct-v0.3', 'Mistral-Nemo-Instruct-2407'] }])); } catch (_) {} });
+await p.goto(url); await p.waitForFunction(() => window.__gb && __gb.KL45.syncedAt > 0, null, { timeout: 60000 });
+const o = {};
+o.migrated = await p.evaluate(() => { const ovh = PROVIDERS.find(x => x.id === 'ovh'); return { hasNemo: ovh.models.includes('Mistral-Nemo-Instruct-2407'), has7b: ovh.models.includes('Mistral-7B-Instruct-v0.3'), n: ovh.models.length }; });
+o.pill = await p.textContent('#primarytext');
+await p.click('#primarypill'); await p.waitForTimeout(400); o.menuFirst = await p.evaluate(() => { const m = document.querySelector('.menu'); const i = m && [...m.querySelectorAll('[data-id],[data-model],button,li')].map(x => x.textContent.trim()).filter(Boolean); return i ? i.slice(0, 3) : null; }); await p.keyboard.press('Escape');
+await p.evaluate(() => go('settings')); await p.waitForTimeout(500); await p.evaluate(() => { const c = document.getElementById('free45'); c.scrollIntoView(); c.querySelectorAll('details').forEach(d => d.open = true); });
+o.card = (await p.textContent('#free45')).replace(/\s+/g, ' ').slice(0, 300); o.status = (await p.textContent('#free-status')).replace(/\s+/g, ' ');
+await (await p.$('#free45')).screenshot({ path: SP + '/free45-card.png' });
+await p.evaluate(() => go('assistant')); await p.waitForTimeout(400);
+await p.fill('#asst-input', 'In two sentences, what is WebAssembly?'); await p.keyboard.press('Enter');
+await p.waitForFunction(() => { const t = document.querySelector('#view-assistant'); return /WebAssembly/i.test(t.innerText.split('In two sentences')[1] || '') && !document.querySelector('.am-stream,.streaming'); }, null, { timeout: 120000 }).catch(() => {});
+await p.waitForTimeout(1500); o.footer = await p.evaluate(() => { const f = [...document.querySelectorAll('.t40-foot,.t40-meta,.am-meta,[class*=foot]')].map(x => x.innerText.replace(/\s+/g, ' ')).filter(t => /free|kilo|ovh|llm7|pollen|·/i.test(t)); return f.slice(-2); });
+await p.screenshot({ path: SP + '/chat45.png' });
+o.errs = errs; console.log(JSON.stringify(o, null, 1)); await b.close();

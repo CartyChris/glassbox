@@ -77,6 +77,15 @@ one reports *why*, because an unexplained warning is noise.
 
 ## What the latest passes added
 
+**Auto · free — every feature works with no key, and keeps working (pass 45).** With no key, the app answers with
+*Auto · free*: it picks the best free model for the kind of task — code, reasoning, a quick question, a long document — from
+lists each free provider publishes, read live at start and every six hours (no more hard-coded lists that go stale: the one
+that named OVH's removed Mistral-Nemo is gone). If the model in use is removed, rate-limited, refuses, goes silent or stops
+half-way, the work passes to the next free model and the text already written is continued, not restarted. Free sources:
+Kilo's free routes (NVIDIA Nemotron-3-Ultra 550B and eight more, through the hosted gateway or the bridge), OVHcloud (18 models),
+LLM7, Pollinations, a small model on your machine — and, if you switch them on, the Vexa community gateway and AI Horde
+volunteers. Settings → Free models shows each model's live record. Any model can still be pinned.
+
 **A tab bar that behaves like a native one, arranged your way (pass 43).** On a phone the app has a floating tab bar.
 As a Home Screen app on iPhone it no longer bounces with the page, flashes grey on a tap or rebuilds itself as you move
 around, it gives way to the keyboard the way a native tab bar does, and it keeps clear of the notch in landscape. Tap

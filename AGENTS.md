@@ -84,5 +84,14 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Check: `node dev/pass44/pw/steady44.mjs <url>` must PASS. Headless WebKit does not have iOS's viewport rule; the script emulates it,
     and the installed app on an iPhone simulator is the real check (`dev/pass44/p44/simsrv.mjs`).
 
+- Pass 45 (dev/pass45): the keyless auto-router (`auto/free`, `kl45*`).
+  - Every model call passes `streamChat`; `auto/free` and any model that cannot run go to `kl45Run`. New direct paths to a
+    model (like `ntComplete`) must check `modelRunnable` first, or a no-key user gets an error card.
+  - Never ship a free model list as truth: `kl45Sync` reads each provider's `/models`; `kl45Verdict` reads the HTTP status
+    before the wording (an LLM7 429 mentions "API key"). Removed models are skipped for a day, rate-limited ones as long as asked.
+  - Check: `BRIDGE=1 node dev/pass45/pw/kl45.mjs <url>` with the bridge running (real calls, hand-offs, continuation).
+  - The free tiers are shared per network: a long test session can use up OVH/LLM7 for an hour. Test hand-offs with scripted
+    replies, real answers with few calls.
+
 ## Deploy
 `vercel --prod --yes --scope cloud-ops-game-time` from this folder, then confirm the live `GlassBox.html` hash equals the local one.
