@@ -17,9 +17,9 @@ if (!fsx.existsSync(gguf)) {   // the 105 MB test model is not kept in the repo:
 import fs from 'node:fs'; import os from 'node:os';
 // a real profile (WebKit keeps no private storage in a throwaway context, Safari does in a real one)
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'dev47-'));
-const ctx = await (eng === 'webkit' ? webkit : chromium).launchPersistentContext(prof, { viewport: { width: 1280, height: 900 } }); const b = { close: async () => { await ctx.close(); fs.rmSync(prof, { recursive: true, force: true }); } };
+const ctx = await (eng === 'webkit' ? webkit : chromium).launchPersistentContext(prof, { viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' /* routes cannot see what a service worker fetches */ }); const b = { close: async () => { await ctx.close(); fs.rmSync(prof, { recursive: true, force: true }); } };
 await ctx.route(/:(11434|8791|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort());
-const p = ctx.pages()[0] || await ctx.newPage(); const errs = []; p.on('pageerror', e => { if (!/access control|Load failed|Failed to fetch/.test(e.message)) errs.push(e.message.slice(0, 160)); });
+const p = ctx.pages()[0] || await ctx.newPage(); const errs = []; p.on('pageerror', e => { if (!/access control|Load failed|Failed to fetch|Failed to read the 'serviceWorker' property|Service ?Worker is disabled because the context is sandboxed/i.test(e.message)) errs.push(e.message.slice(0, 160)); });   // the last one is the serviceWorkers:'block' option itself
 const stub = mode => () => {
   window.__nano = { prompts: [], initial: null };
   window.LanguageModel = {
@@ -57,9 +57,10 @@ o.nanoRow = await p.evaluate(() => CATALOG.some(m => m.id === 'browser/gemini-na
 o.nano = await p.evaluate(async () => { const a = await streamComplete({ model: 'browser/gemini-nano', system: 'Be brief.', messages: [{ role: 'user', content: 'first question' }, { role: 'assistant', content: 'first answer' }, { role: 'user', content: 'second question' }] });
   return { text: a.content, initial: window.__nano.initial.map(m => m.role).join(','), prompt: window.__nano.prompts.slice(-1)[0] }; });
 // the router: every cloud model unreachable → the model on this device answers
-await ctx.route(u => !/127\.0\.0\.1:8839|jsdelivr|unpkg/.test(u.toString()), r => r.abort());
+const here = new URL(url).host, offline = u => { const x = u.toString(); return !((x.includes(here) && !/\/api\//.test(x)) || /jsdelivr|unpkg/.test(x)); };   // everything but this site's own files and the CDNs (its /api gateway reaches cloud models)
+await ctx.route(offline, r => r.abort());
 o.router = await p.evaluate(async () => { const t = performance.now(); try { const a = await streamComplete({ model: 'auto/free', messages: [{ role: 'user', content: 'router question' }] }); return { by: a.freeModel || a.model, text: a.content.slice(0, 80), s: Math.round((performance.now() - t) / 1000) }; } catch (e) { return { err: String(e && e.message || e).slice(0, 200) }; } });
-await ctx.unroute(u => !/127\.0\.0\.1:8839|jsdelivr|unpkg/.test(u.toString()));
+await ctx.unroute(offline);
 // not downloaded yet: a plain sentence, and the button on the Local page
 await p.evaluate(() => { localStorage.setItem('nano.mode', 'downloadable'); }); await p.reload(); await p.waitForFunction(() => window.__gb && document.querySelector('.view.active'));
 await p.evaluate(() => __gb.bai47Check());

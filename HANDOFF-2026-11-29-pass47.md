@@ -101,6 +101,16 @@ origin: bridge starts and pairs in Linux, a stdio MCP server and the real `@mode
 through it, the proxy, internet through the open relay, sign-in links as buttons, `glassbox` offline), `wl47test.html`
 (the standalone iOS Safari check above).
 
+## Live (https://glassbox-jet.vercel.app, after the push of a39338f)
+- The deployed file is byte-identical to the repo (sha256 8c6de7f0a9b3c207…); the Alpine image answers Range requests (206)
+  with the long cache header; the deployed bridge has the Host guard.
+- `uk47.mjs` against the live site, WebKit and Chromium: PASS — Linux boots from this site's own image, the bridge starts
+  and pairs inside it, a real `npx` MCP server answers (17 tools), internet through the open relay.
+- `dev47.mjs` against the live site, WebKit and Chromium: PASS — the GGUF loads under the live content-security policy,
+  answers, is still there after a reload; the router falls back to the on-device model with the cloud unreachable.
+  (The test now blocks service workers: Playwright's routes cannot see what the site's service worker fetches, so in WebKit
+  the "cloud unreachable" step had still reached the gateway. It ignores the one error that setting itself causes.)
+
 ## Not done / not verifiable here
 - Gemini Nano itself was not run (headless browsers do not ship it); the wiring was tested with a stand-in.
 - No real iPhone GPU: the simulator has no WebGPU adapter in workers. If Safari ever shows "a problem occurred" when leaving a
