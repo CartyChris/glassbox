@@ -44,3 +44,11 @@ gates42 sabotage: PASS 386/386 caught, suite green again afterwards
 gb48 g1: PASS; gb48 g12: PASS x3
 bridge restarted: gb48 g5 FAIL once, then PASS; uk46 chromium PASS; uk46 webkit PASS (GB_REPO set); kl45 PASS
 ```
+
+Live, after the push (commit 5a8ec05; the live file equals the repo's index.html byte for byte; live CSP
+`connect-src * wss: https: blob: data:`):
+```
+gb48 g13 https://glassbox-jet.vercel.app/: PASS — 6/6 Kimi models, 536 colours, PlayCanvas ready (9400 tris), no CSP lines
+gb48 g10 https://glassbox-jet.vercel.app/: FAIL headless (0 chats: Chrome holds a public page's requests to 127.0.0.1 until
+  the person allows local network access); with GB48_LNA=1 (permission granted, as a person does once): PASS
+```

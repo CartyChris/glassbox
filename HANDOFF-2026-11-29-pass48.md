@@ -98,6 +98,8 @@ See `dev/pass48/GATES.md` (gates with evidence) and `dev/pass48/GATES-RUN.md`. T
 - g12 uses a fake Ollama for the variants and checks that the real model (already 32k) is left alone;
 - g13 loads the owner's six Kimi models under the live CSP (set `GB48_GLB_DIR`; they are not in the repo). With the old CSP
   (`GB48_VERCEL_JSON`) and the old build it fails as the screenshots did.
+- Live after the push: g13 PASS; g10 PASS with `GB48_LNA=1`. Without it, headless Chrome never reaches 127.0.0.1 from the
+  https site, because local network access is a permission a person grants once.
 
 ## Not done / not verifiable here
 - I could not type into the cross-origin unkernel.dev frame from the test. Its path to `http://glassbox` was proven with the
