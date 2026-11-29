@@ -77,6 +77,38 @@ one reports *why*, because an unexplained warning is noise.
 
 ## What the latest passes added
 
+**Long work on any model, Linux everywhere, a health check one click away (pass 48).**
+- *Nothing a model writes is lost.* Every character a model writes or reasons is saved as it arrives. An answer cut off by
+  a stall, an error, a reload or a closed tab is kept under Local → Interrupted work, and **Continue** picks it up from that
+  exact point. Local and on-device models also get help automatically:
+  - a conversation longer than their real window is compacted before it is sent (instructions and the newest request are
+    always kept);
+  - a model that goes quiet mid-answer is re-prompted with its own words and the task restated, and the rest is joined on.
+- *Ollama, measured honestly.* The truncation probe gives thinking models room to answer. It reports a server that refuses
+  an over-long prompt as a refusal, not a silent loss. Results from the old probe are marked for re-measuring. A model
+  that really does cut silently gets **Give it a bigger window** (an Ollama variant with a bigger `num_ctx`, made in a
+  second) and written instructions for doing it by hand.
+- *A bigger window, set in one place.* Local → **Context window for local models** (default 32k, 8k–128k). Ollama runs a
+  model with the window its Modelfile sets, or 4k by default on most computers, so GlassBox makes that number real: a model
+  whose window is smaller gets a `name:ctx32k` variant (no copy of the weights) that is used in its place.
+- *Free web for every model, no key.* `web_search` (DuckDuckGo, then Bing, then Wikipedia), `read_web_page` that reads a
+  long page in parts, and `find_in_page` that greps it. Local models' tool calls are read in the XML forms small models
+  write (`<function name=…><param name=…>`, `<invoke>`, `<function=…>`), so a call like the one minicpm5 wrote now runs.
+- *Your own 3D models load.* Models chosen from disk failed on the live site ("Failed to fetch", "Network error") because
+  its security policy blocked the browser's own `blob:`/`data:` addresses. They now load in the 3D editor (many at once,
+  side by side, .glb/.gltf/.obj/.fbx/.stl, with Draco and Meshopt) and in PlayCanvas. Metallic models (as Kimi makes
+  them) are lit by a studio environment instead of rendering black.
+- *Linux as a place work happens.* **Linux (Unkernel)** is now a choice under "Where it acts": a model drives a shell in this
+  tab's Linux, one command at a time, and anything risky waits for your approval. WebOS's Terminal runs in that Linux when no
+  bridge is connected, and Linux and the Linux desktop are icons on the WebOS desktop.
+- *The full unkernel.dev desktop.* The **Linux desktop** tab opens unkernel.dev exactly as its authors ship it (also in a
+  WebOS window, or its own window for several CPUs). With the bridge running on your computer, the bridge becomes its
+  network relay: inside it, `http://glassbox` is GlassBox — models, tools, MCP, files — and your computer and local network
+  stay out of reach unless you allow them.
+- *Interface.* ⋯ → **Run the gauntlet** (tooltip: System health check-up). Each suggestion in the bar has its own ✕, and
+  "↺ N dismissed" brings them back; a toast can be clicked away. The gauntlet no longer goes red on a profile that only
+  uses free models.
+
 **Models on your device, the bridge on your phone, sign-in to subscriptions (pass 47).**
 - *Your own .gguf.* Local → On this device → **Add a .gguf file** (or every part of a split one). It is kept in the
   browser's private storage, so it is still there after a reload, and runs with llama.cpp in the page

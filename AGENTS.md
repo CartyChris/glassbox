@@ -130,5 +130,31 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 48 (dev/pass48): long work (`lr48*`), the honest probe (`ctx48*`), Linux tasks and desktop (`uk48*`), the bridge's Wisp
+  relay, interface (`sug48*`, `#gauntBtn`).
+  - Every model call passes `lr48Run` (via `streamChat`) except `auto/free` and `unkernel/`: journaled to IndexedDB
+    (`lr48:<id>`, throttled), and for local/on-device models compacted (`compactLadder`, then `lr48Trim`) and re-prompted on
+    a stall (`lr48Resume` + `kl45Join`, 2 tries). A finished answer must set `rec.closed` before `lr48Drop` (a late throttled
+    save re-created it).
+  - The truncation probe gives 1024 then 4096 tokens of room and reads the reasoning too; an HTTP 400 "exceeds the
+    available context size" is `refused`, never `firstBad`. Records carry `v:48`; older ones show "measure again".
+  - Never trust a LOCAL_CTX record without `v>=48` for a window: read it through `ctx48Known`. The window for local models
+    is `LOCALCFG.ctxWindow`; `ctx48Ensure` makes it real for Ollama via `/api/create` at `settings.ollama` (the chat
+    address, not `localBase`). Tests must never leave a variant on the owner's Ollama (g12 refuses to run the real check
+    unless the window is 32k, which the real model already has).
+  - Text tool calls: `tc41Parse` also reads `tc48Xml` forms. Add new formats there, with a case.
+  - Web tools are `web48*` (source `web48`), keyless. Do not add s.jina.ai (key) or scrape with a model.
+  - The live CSP must keep `blob: data:` in connect-src (both `vercel.json` and `APP_CSP`): `*` does not match them, and the
+    3D editor, PlayCanvas and three.js's embedded textures read them. The 3D editor takes bytes (`buf`) and parses in
+    the frame; keep `json48()` (no environment in exports).
+  - Ollama's OpenAI endpoint ignores `num_ctx` in any form (measured on 0.40.17): only `/api/chat`, a Modelfile, `/api/create`
+    (`parameters`) or `OLLAMA_CONTEXT_LENGTH` set it.
+  - Bridge `/wisp` (Wisp v1): only Origin unkernel.dev or GlassBox origins, only when addressed as this machine; private and
+    loopback destinations refused unless `/wisp/policy {lan:true}`; the name `glassbox` goes to the page holding
+    `/gb/host` (token), answered by `uk46Conn`. Bytes posted back per connection must stay in order (one chained fetch per
+    connection) — parallel POSTs scrambled HTTP responses.
+  - `check.py` always reads `GlassBox.html` in its working directory, whatever argument it is given.
+  - Check: `node dev/pass48/pw/gb48.mjs <url> g1…g9` (g2 uses a real local Ollama model ≤9B; g5 needs a freshly started bridge).
+
 ## Deploy
 `vercel --prod --yes --scope cloud-ops-game-time` from this folder, then confirm the live `GlassBox.html` hash equals the local one.

@@ -25,6 +25,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import net from 'node:net';
+import dns from 'node:dns';
 
 const PORT_LADDER = process.env.GLASSBOX_BRIDGE_PORT
   ? [+process.env.GLASSBOX_BRIDGE_PORT] : [8791, 8792, 8890, 9137, 8787];
@@ -648,6 +650,14 @@ const server = http.createServer((req, res) => {
     req.on('close', () => { clearInterval(ping); if (UKH.res === res) UKH.res = null; for (const [sid, s] of UKS) { try { s.out && s.out.end('\r\n[GlassBox closed the Linux tab]\r\n'); } catch {} UKS.delete(sid); } });
     return;
   }
+  if (url === '/gb/host' && req.method === 'GET') {
+    if (!tokenOk(req)) return deny(401, 'only a paired GlassBox page can answer for glassbox');
+    if (GBH.res) try { GBH.res.end(); } catch {}
+    res.writeHead(200, {'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store'}); res.write(JSON.stringify({t: 'hello'}) + '\n');
+    GBH.res = res; const ping = setInterval(() => gbHostSend({t: 'ping'}), 15000);
+    req.on('close', () => { clearInterval(ping); if (GBH.res === res) GBH.res = null; for (const [sid, g] of GBS) { try { g.end(); } catch {} GBS.delete(sid); } });
+    return;
+  }
   if (url === '/uk/out' && req.method === 'GET') {
     if (!attachOk(req)) return deny(401, 'run: node glassbox-bridge.mjs attach');
     const sid = new URL(req.url, 'http://x').searchParams.get('sid'), s = UKS.get(sid); if (!s) return deny(404, 'no such session');
@@ -697,7 +707,7 @@ const server = http.createServer((req, res) => {
       prefixes: Object.keys(ADAPTERS), accounts: accounts(), models, clis, paired: PAIRED,
       // v3 capabilities, declared rather than guessed at by the client
       remote: REMOTE, host: os.hostname(), platform: process.platform, tokenValid: tokenOk(req),
-      features: {exec: true, pty: false, mcpStdio: true, autonomous: ['prime'], memory: true, notify: true, notes: true, handoffRead: true, apps: true, launchApp: true, remote: REMOTE, pairCode: REMOTE},
+      features: {wisp: !REMOTE, exec: true, pty: false, mcpStdio: true, autonomous: ['prime'], memory: true, notify: true, notes: true, handoffRead: true, apps: true, launchApp: true, remote: REMOTE, pairCode: REMOTE},
       memoryFile: MEM_FILE, memoryRev: memRead().rev,
       terminals: execList()}));
   }
@@ -749,6 +759,16 @@ const server = http.createServer((req, res) => {
         if (url === '/uk/resize') ukHostSend({t: 'resize', sid: body.sid, cols: body.cols | 0, rows: body.rows | 0});
         if (url === '/uk/close') { ukHostSend({t: 'close', sid: body.sid}); UKS.delete(String(body.sid)); }
         res.writeHead(200, {'Content-Type': 'application/json'}); return res.end('{"ok":true}');
+      }
+      if (url === '/gb/host/out') {
+        if (!tokenOk(req)) return deny(401, 'only a paired GlassBox page can answer for glassbox');
+        const g = GBS.get(String(body.sid || ''));
+        if (g) { const b = Buffer.from(String(body.b64 || ''), 'base64'); if (b.length) g.data(b); if (body.end) { GBS.delete(String(body.sid)); g.end(); } }
+        res.writeHead(200, {'Content-Type': 'application/json'}); return res.end('{"ok":true}');
+      }
+      if (url === '/wisp/policy') {
+        if (!tokenOk(req)) return deny(401, 'send the bridge token (X-GlassBox-Token)');
+        WISP.lan = !!body.lan; res.writeHead(200, {'Content-Type': 'application/json'}); return res.end(JSON.stringify({ok: true, lan: WISP.lan}));
       }
       if (url === '/uk/host/out') {
         if (!tokenOk(req)) return deny(401, 'only a paired GlassBox page can host shells');
@@ -1082,6 +1102,99 @@ function startTunnel(port) {
   ch.on('exit', c => console.log('  tunnel   : cloudflared exited (' + c + ')'));
   process.on('exit', () => { try { ch.kill(); } catch {} });
 }
+/* ── Pass 48: a Wisp relay (wisp-protocol v1) at ws://127.0.0.1:<port>/wisp ──
+   unkernel's Linux — the full unkernel.dev desktop (?wisp=) or the one in a GlassBox tab — opens TCP connections through it.
+   Ordinary hosts are dialled from this machine. The name `glassbox` is handed to the paired GlassBox page (GET /gb/host),
+   which answers with the same HTTP server its own Linux uses, so the full desktop gets GlassBox's models, tools and files.
+   Who may connect: only pages on unkernel.dev and GlassBox's own origins (browsers always send Origin on a WebSocket), only
+   when addressed as this machine. Where to: the internet; this computer and its local network only after the person turns
+   that on (POST /wisp/policy {lan:true}), because otherwise any page that can reach the relay could reach them. */
+const WISP = {lan: false};
+const GBH = {res: null}, GBS = new Map();
+function gbHostSend(o) { if (GBH.res) try { GBH.res.write(JSON.stringify(o) + '\n'); } catch {} }
+function wispOriginOk(o) {
+  if (!o || o === 'null') return false;
+  if (originKind(o) === 'glassbox') return true;
+  try { const u = new URL(o); return u.protocol === 'https:' && (u.hostname === 'unkernel.dev' || u.hostname.endsWith('.unkernel.dev')); } catch { return false; }
+}
+function privateAddr(ip) {
+  const a = String(ip || '').toLowerCase().replace(/^::ffff:/, '');
+  if (net.isIPv4(a)) { const [x, y] = a.split('.').map(Number);
+    return x === 10 || x === 127 || x === 0 || (x === 169 && y === 254) || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) || (x === 100 && y >= 64 && y <= 127) || x >= 224; }
+  return a === '::1' || a === '::' || /^f[cd]/.test(a) || /^fe[89ab]/.test(a);
+}
+function wsFrame(payload, op = 2) {
+  const n = payload.length; let h;
+  if (n < 126) h = Buffer.from([0x80 | op, n]);
+  else if (n < 65536) { h = Buffer.alloc(4); h[0] = 0x80 | op; h[1] = 126; h.writeUInt16BE(n, 2); }
+  else { h = Buffer.alloc(10); h[0] = 0x80 | op; h[1] = 127; h.writeBigUInt64BE(BigInt(n), 2); }
+  return Buffer.concat([h, payload]);
+}
+function wispSession(sock, head) {
+  let buf = head && head.length ? Buffer.from(head) : Buffer.alloc(0), alive = true;
+  const streams = new Map(), WIN = 128;
+  const send = (type, id, payload) => { if (!alive) return; const h = Buffer.alloc(5); h[0] = type; h.writeUInt32LE(id >>> 0, 1); try { sock.write(wsFrame(Buffer.concat([h, payload || Buffer.alloc(0)]))); } catch {} };
+  const cont = (id, n) => { const p = Buffer.alloc(4); p.writeUInt32LE(n, 0); send(0x03, id, p); };
+  const shut = (id, reason) => { const st = streams.get(id); if (!st) return; streams.delete(id); send(0x04, id, Buffer.from([reason])); try { st.kill(); } catch {} };
+  cont(0, WIN);
+  const open = async (id, host, port) => {
+    /* data can arrive right behind CONNECT, before the name is resolved: keep it until there is somewhere to put it */
+    const early = []; const st = {sent: 0, kill() {}, write(b) { early.push(b); }}; streams.set(id, st);
+    const attach = w => { st.write = w; for (const b of early.splice(0)) w(b); };
+    if (/^glassbox(\.|$)/i.test(host)) {
+      if (!GBH.res) return shut(id, 0x42);
+      const sid = crypto.randomBytes(6).toString('hex');
+      GBS.set(sid, {data: b => send(0x02, id, b), end: () => shut(id, 0x02)});
+      st.kill = () => { if (GBS.delete(sid)) gbHostSend({t: 'close', sid}); };
+      gbHostSend({t: 'open', sid}); attach(b => gbHostSend({t: 'in', sid, b64: b.toString('base64')})); return;
+    }
+    let addr;
+    try { addr = net.isIP(host) ? host : (await dns.promises.lookup(host)).address; } catch { return shut(id, 0x42); }
+    if (!streams.has(id)) return;
+    if (!WISP.lan && privateAddr(addr)) return shut(id, 0x48);
+    const c = net.connect({host: addr, port});
+    st.kill = () => c.destroy(); attach(b => c.write(b));
+    c.on('data', b => send(0x02, id, b));
+    c.on('close', () => shut(id, 0x02));
+    c.on('error', () => shut(id, 0x03));
+  };
+  const onPacket = p => {
+    if (p.length < 5) return;
+    const type = p[0], id = p.readUInt32LE(1), pl = p.subarray(5);
+    if (type === 0x01) { if (pl.length < 3 || pl[0] !== 0x01) { send(0x04, id, Buffer.from([0x41])); return; }
+      open(id, pl.subarray(3).toString('utf8'), pl.readUInt16LE(1)); }
+    else if (type === 0x02) { const st = streams.get(id); if (!st) return; st.write(Buffer.from(pl)); if (++st.sent >= WIN / 2) { st.sent = 0; cont(id, WIN); } }
+    else if (type === 0x04) { const st = streams.get(id); streams.delete(id); if (st) try { st.kill(); } catch {} }
+  };
+  const pump = () => {
+    for (;;) {
+      if (buf.length < 2) return;
+      const op = buf[0] & 0x0f, masked = buf[1] & 0x80; let n = buf[1] & 0x7f, i = 2;
+      if (n === 126) { if (buf.length < 4) return; n = buf.readUInt16BE(2); i = 4; }
+      else if (n === 127) { if (buf.length < 10) return; n = Number(buf.readBigUInt64BE(2)); i = 10; }
+      if (n > 16 * 1024 * 1024) { sock.destroy(); return; }
+      if (buf.length < i + (masked ? 4 : 0) + n) return;
+      const mask = masked ? buf.subarray(i, i + 4) : null; i += masked ? 4 : 0;
+      const data = Buffer.from(buf.subarray(i, i + n)); if (mask) for (let k = 0; k < n; k++) data[k] ^= mask[k & 3];
+      buf = buf.subarray(i + n);
+      if (op === 0x8) { try { sock.end(wsFrame(Buffer.alloc(0), 0x8)); } catch {} return; }
+      if (op === 0x9) { try { sock.write(wsFrame(data, 0xA)); } catch {} continue; }
+      if (op === 0x2 || op === 0x0) onPacket(data);
+    }
+  };
+  sock.on('data', d => { buf = Buffer.concat([buf, d]); pump(); });
+  sock.on('close', () => { alive = false; for (const [id, st] of streams) try { st.kill(); } catch {} streams.clear(); });
+  sock.on('error', () => {});
+  pump();
+}
+server.on('upgrade', (req, socket, head) => {
+  const url = req.url.split('?')[0];
+  if (url !== '/wisp' || REMOTE || !hostOk(req) || !wispOriginOk(req.headers.origin) || !req.headers['sec-websocket-key']) {
+    try { socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); } catch {} return; }
+  const accept = crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+  socket.setNoDelay(true); wispSession(socket, head);
+});
 function listenSomewhere(ports) {
   const port = ports[0];
   if (port === undefined) {
