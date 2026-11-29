@@ -597,6 +597,18 @@ function handoffLaunch(res, body) {
 }
 
 /* ── server ───────────────────────────────────────────────────────────────── */
+/* ── Pass 46: attach a terminal on this machine (Ghostty, Warp, Terminal…) to a shell in GlassBox's Linux (Unkernel) ──
+   The GlassBox page holds one stream (/uk/host) and runs the shells; `node glassbox-bridge.mjs attach` holds another and
+   carries keystrokes in and output out. The client proves it is on this machine with ~/.glassbox/attach-key (0600). */
+const ATTACH_KEY = (() => { if (REMOTE || ARGV[0] === 'attach') return '';   /* the client reads the running bridge's key, never makes one */
+  try { const d = path.join(os.homedir(), '.glassbox'), f = path.join(d, 'attach-key');
+    /* a second bridge on this machine (another port) must not change the key the first one checks: reuse it */
+    try { const old = fs.readFileSync(f, 'utf8').trim(); if (/^[0-9a-f]{48}$/.test(old) && (fs.statSync(f).mode & 0o077) === 0) return old; } catch {}
+    const k = crypto.randomBytes(24).toString('hex');
+    fs.mkdirSync(d, {recursive: true, mode: 0o700}); fs.writeFileSync(f, k + '\n', {mode: 0o600}); return k; } catch { return ''; } })();
+const UKH = {res: null}, UKS = new Map();
+function attachOk(req) { const g = Buffer.from(String(req.headers['x-attach-key'] || '')), w = Buffer.from(ATTACH_KEY); return !!ATTACH_KEY && g.length === w.length && crypto.timingSafeEqual(g, w); }
+function ukHostSend(o) { if (!UKH.res) return false; try { UKH.res.write(JSON.stringify(o) + '\n'); return true; } catch { return false; } }
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   /* Named as well as '*': older Safari ignores the wildcard for request headers. */
@@ -614,6 +626,22 @@ const server = http.createServer((req, res) => {
     if (!tokenOk(req)) { noteFail(req); return deny(401, 'this bridge is remote: send the token (X-GlassBox-Token)'); }
   }
 
+  if (url === '/uk/host' && req.method === 'GET') {
+    if (!trusted(req)) return deny(401, 'only a GlassBox page can host shells');
+    if (UKH.res) try { UKH.res.end(); } catch {}
+    res.writeHead(200, {'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store'}); res.write(JSON.stringify({t: 'hello'}) + '\n');
+    UKH.res = res; const ping = setInterval(() => ukHostSend({t: 'ping'}), 15000);
+    req.on('close', () => { clearInterval(ping); if (UKH.res === res) UKH.res = null; for (const [sid, s] of UKS) { try { s.out && s.out.end('\r\n[GlassBox closed the Linux tab]\r\n'); } catch {} UKS.delete(sid); } });
+    return;
+  }
+  if (url === '/uk/out' && req.method === 'GET') {
+    if (!attachOk(req)) return deny(401, 'run: node glassbox-bridge.mjs attach');
+    const sid = new URL(req.url, 'http://x').searchParams.get('sid'), s = UKS.get(sid); if (!s) return deny(404, 'no such session');
+    res.writeHead(200, {'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store'}); s.out = res;
+    for (const b of s.pending.splice(0)) res.write(b);
+    req.on('close', () => { if (UKS.has(sid)) { ukHostSend({t: 'close', sid}); UKS.delete(sid); } });
+    return;
+  }
   if (url === '/pair-code') {
     if (!REMOTE) return deny(404, 'pairing codes are for remote bridges');
     if (throttled(req)) return deny(429, 'too many failed attempts — wait a minute');
@@ -696,6 +724,24 @@ const server = http.createServer((req, res) => {
         return runCLI(res, body);
       }
       if (url === '/proxy') return doProxy(req, res, body);
+      if (url === '/uk/open' || url === '/uk/in' || url === '/uk/resize' || url === '/uk/close') {
+        if (!attachOk(req)) return deny(401, 'run: node glassbox-bridge.mjs attach');
+        if (url === '/uk/open') { if (!UKH.res) return deny(409, 'open the Unkernel tab in GlassBox and start Linux first');
+          const sid = crypto.randomBytes(6).toString('hex'); UKS.set(sid, {out: null, pending: []});
+          ukHostSend({t: 'open', sid, cols: body.cols | 0 || 100, rows: body.rows | 0 || 30, name: String(body.name || 'terminal').slice(0, 30)});
+          res.writeHead(200, {'Content-Type': 'application/json'}); return res.end(JSON.stringify({ok: true, sid})); }
+        const s = UKS.get(String(body.sid || '')); if (!s) return deny(404, 'no such session');
+        if (url === '/uk/in') ukHostSend({t: 'in', sid: body.sid, b64: String(body.b64 || '')});
+        if (url === '/uk/resize') ukHostSend({t: 'resize', sid: body.sid, cols: body.cols | 0, rows: body.rows | 0});
+        if (url === '/uk/close') { ukHostSend({t: 'close', sid: body.sid}); UKS.delete(String(body.sid)); }
+        res.writeHead(200, {'Content-Type': 'application/json'}); return res.end('{"ok":true}');
+      }
+      if (url === '/uk/host/out') {
+        if (!trusted(req)) return deny(401, 'only a GlassBox page can host shells');
+        const s = UKS.get(String(body.sid || ''));
+        if (s) { const b = Buffer.from(String(body.b64 || ''), 'base64'); if (s.out) s.out.write(b); else s.pending.push(b); if (body.end) { try { s.out && s.out.end(); } catch {} UKS.delete(String(body.sid)); } }
+        res.writeHead(200, {'Content-Type': 'application/json'}); return res.end('{"ok":true}');
+      }
 
       /* Plain presence check. /exec is an SSE stream, so asking it "is this installed?" means
          parsing a stream as JSON — which fails and reports everything absent, including things
@@ -1048,4 +1094,26 @@ function listenSomewhere(ports) {
     } else console.log('\n  Press "Connect bridge" in GlassBox Settings. Ctrl-C to stop.');
   });
 }
-listenSomewhere(PORT_LADDER);
+/* `node glassbox-bridge.mjs attach`: this terminal becomes a shell in GlassBox's Linux (the bridge must already be running). */
+async function attachMain() {
+  let key = ''; try { key = fs.readFileSync(path.join(os.homedir(), '.glassbox', 'attach-key'), 'utf8').trim(); } catch {}
+  if (!key) { console.error('Start the bridge first (node glassbox-bridge.mjs), then run this again.'); process.exit(1); }
+  const H = {'content-type': 'application/json', 'x-attach-key': key};
+  let base = '';
+  for (const p of PORT_LADDER) { try { const r = await fetch('http://127.0.0.1:' + p + '/whoami', {signal: AbortSignal.timeout(1500)}); if (r.ok) { base = 'http://127.0.0.1:' + p; break; } } catch {} }
+  if (!base) { console.error('No bridge is running on this machine. Start it: node glassbox-bridge.mjs'); process.exit(1); }
+  const post = (u, b) => fetch(base + u, {method: 'POST', headers: H, body: JSON.stringify(b)}).then(r => r.json()).catch(e => ({ok: false, error: e.message}));
+  const o = await post('/uk/open', {cols: process.stdout.columns || 100, rows: process.stdout.rows || 30, name: process.env.TERM_PROGRAM || 'terminal'});
+  if (!o.ok) { console.error('✗ ' + o.error); process.exit(1); }
+  const r = await fetch(base + '/uk/out?sid=' + o.sid, {headers: H});
+  if (process.stdin.isTTY) process.stdin.setRawMode(true);
+  process.stdin.resume();
+  let q = [], t = null; const flush = () => { t = null; const b = Buffer.concat(q); q = []; if (b.length) post('/uk/in', {sid: o.sid, b64: b.toString('base64')}); };
+  process.stdin.on('data', d => { q.push(d); if (!t) t = setTimeout(flush, 8); });
+  process.stdout.on('resize', () => post('/uk/resize', {sid: o.sid, cols: process.stdout.columns, rows: process.stdout.rows}));
+  const done = () => { if (process.stdin.isTTY) process.stdin.setRawMode(false); process.exit(0); };
+  process.on('SIGTERM', () => post('/uk/close', {sid: o.sid}).finally(done));
+  try { for await (const chunk of r.body) process.stdout.write(chunk); } catch {}
+  done();
+}
+if (ARGV[0] === 'attach') attachMain(); else listenSomewhere(PORT_LADDER);

@@ -1,11 +1,11 @@
 // Glassbox Jet hosted gateway — Vercel Edge. POST|GET /api/proxy?url=<encoded https URL>
-// Some free model providers (Kilo, NVIDIA NIM, SambaNova, Z.ai, Moonshot, xAI, DeepSeek) send no CORS headers, so a
+// Some free model providers (Kilo, NVIDIA NIM, SambaNova, Z.ai, Moonshot, xAI, DeepSeek) and Adaption's MCP send no CORS headers, so a
 // browser page cannot call them; until now that meant running the local bridge, which a phone cannot. This forwards
 // ONLY to those hosts, ONLY for pages served from this same deployment, streams the reply back untouched, and keeps
 // nothing: no logging of headers or bodies, no stored keys (a key the person typed passes through to its provider).
 // Hardening adapted from the S1 Forge gateway (forge-vercel/api/_lib/guard.js, same author).
 export const config = { runtime: 'edge' };
-export const HOSTS = ['api.kilo.ai', 'integrate.api.nvidia.com', 'api.sambanova.ai', 'api.z.ai', 'api.moonshot.ai', 'api.x.ai', 'api.deepseek.com'];
+export const HOSTS = ['api.kilo.ai', 'integrate.api.nvidia.com', 'api.sambanova.ai', 'api.z.ai', 'api.moonshot.ai', 'api.x.ai', 'api.deepseek.com', 'api.prod.adaptionlabs.ai'];
 const MAX_BODY = 2 * 1024 * 1024;
 const DROP = ['connection', 'keep-alive', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade', 'host', 'cookie',
   'set-cookie', 'content-length', 'forwarded', 'origin', 'referer', 'content-encoding'];

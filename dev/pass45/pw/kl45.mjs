@@ -25,7 +25,7 @@ o.real = await p.evaluate(async () => { const out = []; const ask = async (model
 o.realOk = o.real.every(([, r]) => r.ok);
 // 3: hand-off through three failures
 let n = 0; const seen = [];
-await p.route(/oai\.endpoints\.kepler|api\.llm7\.io\/v1\/chat|text\.pollinations\.ai\/openai|127\.0\.0\.1:8791\/proxy/, async r => { n++; const pd = JSON.parse(r.request().postData() || '{}'), m = pd.model || (pd.body ? JSON.parse(pd.body).model : '?'); seen.push(m);
+await p.route(/oai\.endpoints\.kepler|api\.llm7\.io\/v1\/chat|text\.pollinations\.ai\/openai|127\.0\.0\.1:8791\/proxy|\/api\/proxy\?url=/, async r => { n++; const pd = JSON.parse(r.request().postData() || '{}'), m = pd.model || (pd.body ? JSON.parse(pd.body).model : '?'); seen.push(m);
   if (n === 1) return r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: { message: 'The model `' + m + '` does not exist.' } }) });
   if (n === 2) return r.fulfill({ status: 429, contentType: 'application/json', body: '{"message":"API rate limit exceeded"}' });
   if (n === 3) return; /* never answers */
@@ -35,18 +35,18 @@ o.handoff = await p.evaluate(async () => { __gb.KL45_WAIT.first = 4000; const ki
 o.handoff.attempts = seen.slice(0, 4);
 o.handoff.deadMarked = await p.evaluate(m => { const r = __gb.KL45H[Object.keys(__gb.KL45H).find(k => k.endsWith('/' + m))] || {}; return !!(r.dead && r.dead > Date.now()); }, seen[0]);
 o.handoffOk = o.handoff.ok && o.handoff.hops.length === 3 && JSON.stringify(o.handoff.hops.slice(0, 3)) === JSON.stringify(['removed', 'rate limited', 'stalled']) && o.handoff.deadMarked;
-await p.unroute(/oai\.endpoints\.kepler|api\.llm7\.io\/v1\/chat|text\.pollinations\.ai\/openai|127\.0\.0\.1:8791\/proxy/);
+await p.unroute(/oai\.endpoints\.kepler|api\.llm7\.io\/v1\/chat|text\.pollinations\.ai\/openai|127\.0\.0\.1:8791\/proxy|\/api\/proxy\?url=/);
 // 4: continuation after a model stops half-way
 let k = 0; let contBody = '';
 const half = 'The three largest planets in our solar system, from largest to smallest, are: 1. Jupiter, a gas giant';
-await p.route(/oai\.endpoints\.kepler|api\.llm7\.io\/v1\/chat|text\.pollinations\.ai\/openai|127\.0\.0\.1:8791\/proxy/, async r => { k++;
+await p.route(/oai\.endpoints\.kepler|api\.llm7\.io\/v1\/chat|text\.pollinations\.ai\/openai|127\.0\.0\.1:8791\/proxy|\/api\/proxy\?url=/, async r => { k++;
   if (k === 1) { const chunk = t => 'data: ' + JSON.stringify({ choices: [{ delta: { content: t } }] }) + '\n\n'; return r.fulfill({ status: 200, contentType: 'text/event-stream', body: chunk(half.slice(0, 50)) + chunk(half.slice(50)) + 'data: {"error":{"message":"upstream connection reset"}}\n\n' }); }
   if (k === 2) contBody = r.request().postData() || ''; return r.continue(); });
 await p.evaluate(() => { for (const k in __gb.KL45H) { delete __gb.KL45H[k].cool; } });
 o.cont = await p.evaluate(async h => { try { const a = await streamComplete({ model: 'auto/free', maxTokens: 400, messages: [{ role: 'user', content: 'List the three largest planets in our solar system with one fact each.' }] }); return { ok: true, starts: a.content.startsWith(h), restated: (a.content.match(/three largest planets/gi) || []).length, len: a.content.length, tail: a.content.slice(h.length, h.length + 120), hops: a.handoffs.length }; } catch (e) { return { ok: false, err: e.message }; } }, half);
 o.cont.askedToContinue = /cut off mid-way/.test(contBody) && contBody.includes('Jupiter, a gas giant');
 o.contOk = o.cont.ok && o.cont.starts && o.cont.restated === 1 && o.cont.askedToContinue && o.cont.len > half.length + 40;
-await p.unroute(/oai\.endpoints\.kepler|api\.llm7\.io\/v1\/chat|text\.pollinations\.ai\/openai|127\.0\.0\.1:8791\/proxy/);
+await p.unroute(/oai\.endpoints\.kepler|api\.llm7\.io\/v1\/chat|text\.pollinations\.ai\/openai|127\.0\.0\.1:8791\/proxy|\/api\/proxy\?url=/);
 // 5: Agent mode action parsing
 o.agent = await p.evaluate(() => { const g = __gb; const tree = 'Here is the layout:\n```\ndist/\n└─ linux_clone.html      <-- The only file you need\n```\nFINAL: done'; const code = 'Writing it:\n```\nfs.write("a.txt","x");submit(1)\n```'; return [g.swe41Action(tree, []).kind, g.swe41Action(code, []).kind, g.swe41Action('```js\nconst x=\n```', []).kind].join(','); });
 o.agentOk = o.agent === 'final,js,js';

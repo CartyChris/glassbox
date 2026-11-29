@@ -3519,6 +3519,7 @@ html,body{overscroll-behavior:none}
     <button class="tab" data-view="mission">🛰 Mission Control</button>
     <button class="tab" data-view="pane">🔍 Glass-Pane</button>
     <button class="tab" data-view="terminal">⌨️ Terminal</button>
+    <button class="tab" data-view="unkernel">🖥 Unkernel</button>
     <button class="tab" data-view="metrics">💰 Metrics</button>
     <button class="tab" data-view="creations">📦 Creations</button>
     <button class="tab" data-view="customise">🎨 Customise</button>
@@ -5978,6 +5979,37 @@ html,body{overscroll-behavior:none}
       </div>
     </section>
 
+    <!-- ============ UNKERNEL (pass 46) ============ -->
+    <section class="view" id="view-unkernel"><div class="wrap">
+      <div class="card"><h2 style="margin-top:0">Unkernel — a real Linux, in this tab</h2>
+        <p class="help">Linux 7 compiled to WebAssembly (<a href="https://unkernel.dev" target="_blank" rel="noopener">unkernel</a>, MIT): Alpine or Debian, a real package manager, a disk that keeps your changes, the internet, and terminals. It runs on this device. Inside it, <span class="mono">http://glassbox/</span> is this app: the <span class="mono">glassbox</span> command, an OpenAI- and Anthropic-compatible endpoint for every GlassBox model, and an MCP server with GlassBox's tools — so Claude Code, Codex, Kimi or Gemini running here can work the rest of GlassBox. Anything that changes something waits for your approval here.</p>
+        <div id="uk46-status" class="help" style="margin:8px 0"></div>
+        <form id="uk46-form" class="row" style="gap:8px;flex-wrap:wrap;align-items:center" onsubmit="return false">
+          <label class="field">Distribution <select name="distro"><option value="debian">Debian 13 · 78 MB (best for the CLIs)</option><option value="alpine">Alpine 3.24 · 4 MB</option></select></label>
+          <label class="field">Internet <select name="net"><option value="relay">through unkernel.dev's public relay</option><option value="own">through my own Wisp relay</option><option value="off">off</option></select></label>
+          <label class="field" style="flex:1 1 200px">Your relay <input name="relay" class="mono" placeholder="wss://your-relay.example/"></label>
+          <label class="field">Memory (MiB) <input name="mem" type="number" min="256" max="4096" step="256" style="width:90px"></label>
+          <label class="chip"><input type="checkbox" name="persist" style="margin:0"> keep changes (stored in this browser)</label>
+        </form>
+        <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" id="uk46-boot" type="button">Start Linux</button>
+          <button class="btn ghost small" id="uk46-detect" type="button">Look for CLIs again</button></div>
+      </div>
+      <div class="card"><div id="uk46-tabs" class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
+        <div id="uk46-term" style="height:56vh;min-height:320px;background:#0b0d12;border-radius:12px;overflow:hidden;padding:6px"></div></div>
+      <div class="card"><h3 style="margin-top:0">Coding CLIs — each one becomes a model in every model list</h3>
+        <div id="uk46-clis" class="row" style="gap:6px;flex-wrap:wrap"></div>
+        <p class="help" style="margin-top:8px">Installs in a terminal above, so its sign-in happens there once and stays on the disk. Then pick <b>Claude Code · in Linux</b> (or any of them) in a model list anywhere — a chat, an agent, a council — and the answer comes from that CLI running here.</p></div>
+      <div class="card"><h3 style="margin-top:0">GlassBox, from inside Linux</h3>
+        <pre class="mono" style="white-space:pre-wrap;font-size:12px">glassbox help                      everything below, in the shell
+glassbox ask "summarise my notes"  any GlassBox model ("auto" = the best free one)
+glassbox open studio               move this window
+glassbox tool &lt;name&gt; '{json}'      run a GlassBox tool (changes wait for you)
+export OPENAI_BASE_URL=http://glassbox/v1          # Codex, OpenCode, Kimi… on GlassBox models
+export ANTHROPIC_BASE_URL=http://glassbox ANTHROPIC_API_KEY=glassbox   # Claude Code on GlassBox models
+claude mcp add --transport http glassbox http://glassbox/api/mcp       # GlassBox's tools inside Claude Code</pre>
+        <p class="help"><b>From Ghostty, Warp or any terminal on this Mac:</b> with the bridge running (<span class="mono">node glassbox-bridge.mjs</span>), run <span class="mono">node glassbox-bridge.mjs attach</span> — that terminal becomes a shell in this Linux. Your files: the Studio project is at <span class="mono">/mnt/glassbox/studio</span> (both ways); every skill is in <span class="mono">~/.agents/skills</span> and <span class="mono">~/.claude/skills</span>.</p></div>
+    </div></section>
+
     <section class="view" id="view-terminal"><div class="wrap">
       <div id="term-sbx38"></div>
       <div id="term-cloud"></div>
@@ -7071,11 +7103,11 @@ const EFFORTS=['minimal','low','medium','high','xhigh','max'];
    Hydration is asynchronous, which costs nothing: an empty catalogue is the state a first run
    already handles, and mergeCatalog() is the same path a live fetch takes when it lands. */
 let REMOTE=[];
-let OLLAMA_MODELS=[],BRIDGE_MODELS=[];
+let OLLAMA_MODELS=[],BRIDGE_MODELS=[],UK46_MODELS=[];
 let CATALOG=[],CATMAP=new Map();
 let opsReady=false;
 function mergeCatalog(){
-  CATALOG=[KL45_ROW].concat(BRIDGE_MODELS,PROVIDER_MODELS,OLLAMA_MODELS,
+  CATALOG=[KL45_ROW].concat(UK46_MODELS,BRIDGE_MODELS,PROVIDER_MODELS,OLLAMA_MODELS,
     (typeof LOCAL_EXTRA_MODELS!=='undefined'?LOCAL_EXTRA_MODELS:[]),REMOTE);
   CATMAP=new Map(CATALOG.map(m=>[m.id,m]));
   buildProviderFilter();renderModels();modelListsRepaint();
@@ -7407,6 +7439,8 @@ const DEFAULT_PROVIDERS=[
   {id:'hf',label:'Hugging Face — free monthly credit (token)',base:'https://router.huggingface.co/v1',key:'',on:false,viaBridge:false,freeTier:true,rpm:20,
    models:['openai/gpt-oss-120b','deepseek-ai/DeepSeek-V4.1-Flash','Qwen/Qwen3.8-27B','zai-org/GLM-5.3-Flash','moonshotai/Kimi-K3'],
    hint:'A free read token from huggingface.co/settings/tokens. Every account gets a small monthly credit across the inference providers.'},
+  {id:'adaption',label:'Adaption — your trained models (key)',base:'https://api.prod.adaptionlabs.ai/api/v1',key:'',on:false,viaBridge:true,rpm:30,
+   models:[],hint:'Models you trained with Adaption\'s AutoScientist, through their chat-completions API. Paste your Adaption API key; the list fills from your account.'},
   {id:'nvidia',label:'NVIDIA NIM — free developer key (≈40 req/min)',base:'https://integrate.api.nvidia.com/v1',key:'',on:false,viaBridge:true,freeTier:true,rpm:40,
    models:['nvidia/nemotron-3-ultra-550b-a55b','moonshotai/kimi-k3.1-pro','mistralai/mistral-large-4-1t-a52b','minimaxai/minimax-m3.1-flash','z-ai/glm-5.3-flash','nvidia/nemotron-3.5-super-vl-120b-a12b','stepfun-ai/step-5-preview'],
    hint:'Free key at build.nvidia.com — for evaluation, about 40 requests a minute. Runs through the bridge (NVIDIA does not answer browsers).'},
@@ -15994,6 +16028,9 @@ const CONNECTOR_PRESETS=[
   {id:'context7',label:'Context7 — current library docs',kind:'mcp-http',icon:'📚',url:'https://mcp.context7.com/mcp',
    hint:'Up-to-date documentation and code examples for libraries, fetched when a model asks (upstash/context7, MIT). Works without a key at a lower rate limit; a free key raises it.',
    authLabel:'Context7 API key (optional)'},
+  {id:'adaption-mcp',label:'Adaption — train your own model',kind:'mcp-http',icon:'🧪',url:'https://api.prod.adaptionlabs.ai/api/v1/mcp',
+   hint:'Adaption\'s hosted MCP server (docs.adaptionlabs.ai): import, adapt, augment and invent datasets, then fine-tune with AutoScientist. Needs an Adaption API key; training spends Adaption credits, so every launch waits for your approval. Add the Adaption skills too (Library → Import a skill pack). Through the hosted gateway or the bridge.',
+   authLabel:'Adaption API key'},
   {id:'github-mcp',label:'GitHub — official MCP server',kind:'mcp-http',icon:'🐙',url:'https://api.githubcopilot.com/mcp/',
    hint:'GitHub\'s own hosted MCP server (github/github-mcp-server, MIT): repositories, issues, pull requests, Actions and code search as tools. Needs a personal access token. Writes wait for your approval unless you turned that off.',
    authLabel:'GitHub personal access token'},
@@ -16211,7 +16248,8 @@ async function mcpRpc(c,method,params){
        version) on every later request — without it most of them answer 400 to tools/list */
     if(c.sessionId&&method!=='initialize')headers['Mcp-Session-Id']=c.sessionId;
     if(method!=='initialize')headers['MCP-Protocol-Version']=MCP_PROTOCOL;
-    const res=await fetch(c.url,{method:'POST',headers,body:JSON.stringify(body),signal:deadline(DL_WORK)});
+    const viaGw=typeof gatewayUp37==='function'&&gatewayUp37()&&gatewayAllows37(c.url)&&!BRIDGE_INFO;
+    const res=await fetch(viaGw?location.origin+'/api/proxy?url='+encodeURIComponent(c.url):c.url,{method:'POST',headers,body:JSON.stringify(body),signal:deadline(DL_WORK)});
     {const sid=res.headers.get('mcp-session-id');if(sid)c.sessionId=sid;}
     if(res.status===404&&c.sessionId&&method!=='initialize'){c.sessionId='';throw new Error('the MCP session expired — reconnect this connector');}
     if(!res.ok)throw new Error('HTTP '+res.status);
@@ -21152,7 +21190,10 @@ function toolCatalog(){
       source:'connector',connector:c.id,connectorLabel:c.label})));
   if(typeof SKILLS!=='undefined'&&SKILLS.some(x=>x.on&&x.body))
     out.push({name:'load_skill',description:'Open one of your installed skills and read its full instructions. '+
-      'Input: {"name":"<skill name>"}.',schema:{type:'object',properties:{name:{type:'string'}},required:['name']},source:'skill'});
+      'Input: {"name":"<skill name>"}.\n'+as46Catalog(SKILLS),schema:{type:'object',properties:{name:{type:'string',enum:SKILLS.filter(x=>x.on&&x.body).map(x=>x.name).slice(0,200)}},required:['name']},source:'skill'});
+  if(typeof SKILLS!=='undefined'&&SKILLS.some(x=>x.on&&x.files&&Object.keys(x.files).length))
+    out.push({name:'read_skill_file',description:'Read a file bundled with a skill (a path its instructions mention, such as references/guide.md or scripts/run.py). '+
+      'Input: {"name":"<skill>","path":"references/…"}.',schema:{type:'object',properties:{name:{type:'string'},path:{type:'string'}},required:['name','path']},source:'skill'});
   /* Only listed once something has actually been offloaded — a tool that can do nothing is noise
      in every prompt it appears in. */
   if(typeof OFFLOAD!=='undefined'&&OFFLOAD.size)
@@ -21319,8 +21360,12 @@ async function toolInvoke(name,args){
     if(spec.source==='skill'){
       const want=String((args||{}).name||'').trim().toLowerCase();
       const sk=SKILLS.find(x=>x.on&&x.body&&x.name.toLowerCase()===want)||SKILLS.find(x=>x.on&&x.body&&x.name.toLowerCase().includes(want)&&want);
+      /* read_skill_file names the skill the same way */
       if(!sk)throw new Error('no enabled skill called "'+want+'". Installed: '+SKILLS.filter(x=>x.on&&x.body).map(x=>x.name).slice(0,30).join(', '));
-      result='--- SKILL: '+sk.name+' ---\n'+sk.body;
+      if(name==='read_skill_file'){const pth=String((args||{}).path||'').replace(/^\.?\/+/,'');const f=sk.files&&sk.files[pth];
+        if(f==null)throw new Error('"'+sk.name+'" has no file '+pth+'. It has: '+Object.keys(sk.files||{}).join(', '));result=String(f);}
+      else{const res=Object.keys(sk.files||{});
+        result='--- SKILL: '+sk.name+' ---\n'+sk.body+(res.length?'\n\n--- bundled files (open one with read_skill_file) ---\n'+res.join('\n'):'');}
     }
     else if(spec.source==='memory'){
       const p=offloadGet((args||{}).handle);
@@ -24385,6 +24430,7 @@ function chatWithSystem(messages,system){
 /* Pass 45: "Auto · free", and any model that cannot run, are answered by the keyless router; everything else goes straight on. */
 async function streamChat(a,onUpdate,signal,label){
   const m=a&&a.model;
+  if(m&&/^unkernel\//.test(m))return uk46CliChat(a,onUpdate,signal);
   if(m===KL45_ID||(m&&FREE.on!==false&&!modelRunnable(m)&&kl45Has()))return kl45Run(a,onUpdate,signal,label);
   return streamChat45(a,onUpdate,signal,label);
 }
@@ -24667,6 +24713,7 @@ const FREE_NOT_CHAT=/embed|embedding|nomic|bge-|minilm|rerank|whisper|tts|clip/i
 function modelRunnable(model,st){
   const S=st||{apiKey:API_KEY,providers:PROVIDERS};
   if(!model)return false;
+  if(/^unkernel\//.test(model))return !!(typeof UK46!=='undefined'&&(UK46.clis||[]).includes(model.slice(9))&&uk46Support().ok);
   if(model===KL45_ID)return kl45Avail(S.providers,S.bridge!=null?S.bridge:bridgeUp36(),(S.catalog||[]).filter(m=>m&&m._local).length);
   const head=String(model).split('/')[0];
   const p=(S.providers||[]).find(x=>x&&x.id===head);
@@ -24854,6 +24901,7 @@ function modelBadge(m){
   const id=String(m&&m.id||m||'');
   const row=typeof m==='object'&&m?m:((typeof CATMAP!=='undefined'&&CATMAP.get(id))||{id});
   if(id===KL45_ID)return{kind:'free',label:'FREE · AUTO',free:true,runnable:true};
+  if(row._unkernel)return{kind:'local',label:'IN LINUX',free:true,runnable:true};
   if(row._local)return{kind:'local',label:'LOCAL · free',free:true,runnable:true};
   if(row._provider){
     const pv=(typeof PROVIDERS!=='undefined'?PROVIDERS:[]).find(p=>p.id===row._provider)||{};
@@ -34920,6 +34968,62 @@ function gauntletCases(g){
     antiWhat:'and a labelled block with a syntax error is still run, so the model sees its own error',
     anti:()=>g.swe41Action('```js\nconst x=\n```',[]).kind,antiExpect:v=>v==='js'});
 
+  add({id:'unkernel-speaks-http',sub:'unkernel',uses:['uk46ParseReq'],
+    what:'the page answers Linux with a real HTTP/1.1 server: a POST with a body, a chunked upload, and a client waiting for 100 Continue',
+    run:()=>{const e=new TextEncoder(),P=s=>g.uk46ParseReq(e.encode(s));
+      const a=P('POST /api/mcp HTTP/1.1\r\nHost: glassbox\r\nContent-Length: 4\r\n\r\nabcd'),b=P('POST /v1 HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n2\r\nde\r\n0\r\n\r\n'),
+        c=P('POST /x HTTP/1.1\r\nContent-Length: 9\r\nExpect: 100-continue\r\n\r\n');
+      return [a.method,a.target,new TextDecoder().decode(a.body),new TextDecoder().decode(b.body),!!c.wait,!!c.cont].join('|');},
+    expect:v=>v==='POST|/api/mcp|abcd|abcde|true|true',
+    antiWhat:'and half a request is waited for, never answered early',
+    anti:()=>{const e=new TextEncoder();return [g.uk46ParseReq(e.encode('GET / HTTP/1.1\r\nHost: g'))===null,!!g.uk46ParseReq(e.encode('POST / HTTP/1.1\r\nContent-Length: 10\r\n\r\nabc')).wait].join(',');},antiExpect:v=>v==='true,true'});
+  add({id:'unkernel-only-glassbox-is-local',sub:'unkernel',uses:['uk46IsMine','UK46_IP'],
+    what:'inside Linux the name glassbox (with or without the guest\'s search domain) is this page; nothing else is',
+    run:()=>['glassbox','GlassBox','glassbox.lan','glassbox.local'].map(g.uk46IsMine).join(','),expect:v=>v==='true,true,true,true',
+    antiWhat:'and look-alike names and real hosts go out through the relay, to a documentation-only address if ever answered here',
+    anti:()=>['glassbox-jet.vercel.app','myglassbox','example.com',''].map(g.uk46IsMine).join(',')+'|'+/^198\.51\.100\./.test(g.UK46_IP),antiExpect:v=>v==='false,false,false,false|true'});
+  add({id:'unkernel-speaks-both-dialects',sub:'unkernel',uses:['uk46FromAnthropic','uk46Model','uk46Prompt'],
+    what:'Claude Code (Anthropic Messages) and Codex (OpenAI chat) both reach GlassBox models; an unknown model name means Auto · free',
+    run:()=>{const r=g.uk46FromAnthropic({model:'claude-x',system:[{type:'text',text:'be brief'}],max_tokens:50,stream:true,messages:[{role:'user',content:[{type:'text',text:'hi'}]},{role:'assistant',content:'yo'}]});
+      return [r.messages.map(m=>m.role+':'+m.content).join('/'),r.maxTokens,r.stream,g.uk46Model('nonsense',['a/b']),g.uk46Model('a/b',['a/b']),g.uk46Model('',[])].join('|');},
+    expect:v=>v==='system:be brief/user:hi/assistant:yo|50|true|auto/free|a/b|auto/free',
+    antiWhat:'and a CLI that takes one message gets the whole conversation, newest last',
+    anti:()=>g.uk46Prompt([{role:'system',content:'S'},{role:'user',content:'Q1'},{role:'assistant',content:'A1'},{role:'user',content:'Q2'}]).split('\n\n').map(x=>x.split('\n')[1]).join(','),antiExpect:v=>v==='S,Q1,A1,Q2'});
+  add({id:'unkernel-mcp-is-gated',sub:'unkernel',uses:['uk46McpQuick'],
+    what:'the MCP server Linux sees says who it is and answers pings; tool requests go on to the approval gate',
+    run:()=>{const a=g.uk46McpQuick({jsonrpc:'2.0',id:7,method:'initialize',params:{protocolVersion:'2025-06-18'}}),b=g.uk46McpQuick({jsonrpc:'2.0',id:8,method:'ping'});
+      return [a.id,a.result.serverInfo.name,!!a.result.capabilities.tools,b.id,g.uk46McpQuick({jsonrpc:'2.0',id:9,method:'tools/call'})===null].join('|');},
+    expect:v=>v==='7|glassbox-jet|true|8|true',
+    antiWhat:'and a message that is not JSON-RPC 2.0, or an unknown method, is refused with the right code',
+    anti:()=>[g.uk46McpQuick({id:1,method:'tools/list'}).error.code,g.uk46McpQuick({jsonrpc:'2.0',id:2,method:'resources/list'}).error.code].join(','),antiExpect:v=>v==='-32600,-32601'});
+  add({id:'unkernel-needs-jspi',sub:'unkernel',uses:['uk46Support','uk46Script'],
+    what:'Linux starts only where the browser has JSPI, and says which browsers do; the glassbox command covers its whole surface',
+    run:()=>[g.uk46Support({WebAssembly:{Suspending:function(){}}}).ok,g.uk46Support({WebAssembly:{}}).ok,/Safari 27/.test(g.uk46Support({WebAssembly:{}}).why)].join(','),
+    expect:v=>v==='true,false,true',
+    antiWhat:'and the command it writes knows every subcommand the help names, and talks only to http://glassbox',
+    anti:()=>{const s=g.uk46Script();return ['tabs)','open)','ask)','models)','tools)','tool)','files)','get)','put)','skills)'].every(k=>s.includes(k))&&!/https?:\/\/(?!glassbox)/.test(s);},antiExpect:v=>v===true});
+  add({id:'agent-skills-spec',sub:'skills',uses:['as46Parse','as46Validate'],
+    what:'a SKILL.md is read to the agentskills.io specification: front matter with metadata, folded text and colons, and its rule breaches named',
+    run:()=>{const x=g.as46Parse('---\nname: pdf-processing\ndescription: Use when: handling PDFs\nlicense: Apache-2.0\nmetadata:\n  author: example-org\n  version: "1.0"\ncompatibility: >\n  needs python3\n  and poppler\nallowed-tools: Bash(git:*) Read\n---\n# Steps\nDo it.','pdf-processing');
+      return [x.name,x.description,x.license,x.metadata.author,x.metadata.version,x.compatibility,x.allowedTools,x.body,x.errors.length,x.warnings.length].join('|');},
+    expect:v=>v==='pdf-processing|Use when: handling PDFs|Apache-2.0|example-org|1.0|needs python3 and poppler|Bash(git:*) Read|# Steps\nDo it.|0|0',
+    antiWhat:'and the specification\'s rules catch a bad name, a missing description and a folder mismatch',
+    anti:()=>{const a=g.as46Parse('---\nname: PDF--Tools\n---\nx','pdf'),b=g.as46Parse('no front matter','x');return [a.errors.length>=2,a.load,b.load,a.warnings.some(w=>/folder/.test(w))].join(',');},antiExpect:v=>v==='true,false,false,true'});
+  add({id:'agent-skills-folders',sub:'skills',uses:['as46FromFiles','as46Files','as46Md','as46Cap'],
+    what:'a folder of skills is read with each skill\'s bundled files, and written back as the same folder',
+    run:()=>{const l=g.as46FromFiles({'skills/a-b/SKILL.md':'---\nname: a-b\ndescription: d\n---\nbody','skills/a-b/references/r.md':'R','skills/a-b/scripts/s.py':'print(1)','skills/c/notes.md':'not a skill'});
+      const k=l[0],f=g.as46Files({name:k.name,desc:k.desc,body:k.body,files:k.files});
+      return [l.length,k.name,Object.keys(k.files).sort().join('+'),Object.keys(f).sort().join('+'),g.as46Parse(f['a-b/SKILL.md'],'a-b').errors.length].join('|');},
+    expect:v=>v==='1|a-b|references/r.md+scripts/s.py|a-b/SKILL.md+a-b/references/r.md+a-b/scripts/s.py|0',
+    antiWhat:'and binary files and anything past 200 KB stay out of the browser\'s storage',
+    anti:()=>{const c=g.as46Cap({'a.bin':'\u0000\u0001x','b.md':'ok','c.md':'x'.repeat(300000)});return Object.keys(c).join(',');},antiExpect:v=>v==='b.md'});
+  add({id:'agent-skills-disclosure',sub:'skills',uses:['as46Catalog'],
+    what:'models see a catalog of names and descriptions of the skills that are on (tier 1), not their bodies',
+    run:()=>{const c=g.as46Catalog([{name:'a',desc:'does A',body:'SECRET BODY',on:true},{name:'b',desc:'does B',body:'x',on:false}]);return [/<name>a<\/name>/.test(c),/does A/.test(c),/SECRET BODY/.test(c),/<name>b</.test(c)].join(',');},
+    expect:v=>v==='true,true,false,false',
+    antiWhat:'and with no skills on there is no catalog at all',
+    anti:()=>g.as46Catalog([{name:'b',desc:'x',body:'y',on:false}]),antiExpect:v=>v===''});
+
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -41447,6 +41551,17 @@ const GAUNTLET_SABOTAGE=[
   {id:'keyless-waits-for-removed',export:'kl45Soonest',why:'the router waits for a model that has been removed',broken:()=>(c)=>({id:c[c.length-1],at:0})},
   {id:'keyless-always-available',export:'kl45Avail',why:'Auto · free claims it can run with every free provider switched off',broken:()=>()=>true},
   {id:'agent-runs-diagrams',export:'swe45IsCode',why:'Agent mode runs a file tree as JavaScript and fails with "Invalid or unexpected token"',broken:()=>()=>true},
+
+  {id:'unkernel-http-early',export:'uk46ParseReq',why:'a request is answered before its body has arrived',broken:()=>buf=>{const s=new TextDecoder().decode(buf),i=s.indexOf('\r\n\r\n');if(i<0)return null;const [m,t]=s.split(' ');return{method:m,target:t,h:{},body:new Uint8Array(0)};}},
+  {id:'unkernel-anthropic-drops-system',export:'uk46FromAnthropic',why:'Claude Code\'s instructions never reach the model',broken:()=>b=>({model:b.model,messages:(b.messages||[]).map(m=>({role:m.role,content:typeof m.content==='string'?m.content:''})),maxTokens:b.max_tokens,stream:!!b.stream})},
+  {id:'unkernel-any-model-name',export:'uk46Model',why:'a CLI that names a model GlassBox lacks gets an error instead of Auto · free',broken:()=>w=>w},
+  {id:'unkernel-no-jspi-check',export:'uk46Support',why:'Linux tries to start in a browser that cannot run it',broken:()=>()=>({ok:true,why:''})},
+  {id:'skills-lenient-everything',export:'as46Parse',why:'a skill with no name or description is loaded and breaks the catalog',broken:()=>(t,d)=>({name:d||'',description:'',metadata:{},body:String(t),errors:[],warnings:[],load:true,frontMatter:true})},
+  {id:'skills-lose-their-files',export:'as46FromFiles',why:'references/, scripts/ and assets/ are dropped on import',broken:()=>f=>Object.keys(f).filter(p=>/SKILL\.md$/.test(p)).map(p=>({name:p.split('/').slice(-2,-1)[0],desc:'d',body:'',files:{}}))},
+  {id:'skills-catalog-leaks-bodies',export:'as46Catalog',why:'every skill body is pasted into every prompt',broken:()=>sk=>(sk||[]).map(s=>s.name+' '+s.desc+' '+s.body).join('\n')},
+  {id:'skills-unbounded',export:'as46Cap',why:'a skill\'s binary assets fill the browser\'s storage',broken:()=>f=>Object.assign({},f)},
+  {id:'unkernel-mcp-anything-goes',export:'uk46McpQuick',why:'any message, JSON-RPC or not, reaches the tools',broken:()=>()=>null},
+  {id:'unkernel-claims-real-hosts',export:'uk46IsMine',why:'a real website is answered by the page instead of the internet',broken:()=>n=>/glassbox/i.test(String(n))},
 
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
@@ -55265,7 +55380,7 @@ FW_DEMOS.push(
      [{name:'contains',threshold:1},{name:'length',threshold:1},{name:'answer_relevancy',threshold:0.7},{name:'faithfulness',threshold:0.7}],opt)});
 
 /* Line icons — Lucide v0.469.0 (ISC, lucide.dev). Inner SVG only; ic36() wraps them. */
-const ICONS36={"modelhub":"<svg class=\"lucide lucide-sliders-horizontal\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <line x1=\"21\" x2=\"14\" y1=\"4\" y2=\"4\"/> <line x1=\"10\" x2=\"3\" y1=\"4\" y2=\"4\"/> <line x1=\"21\" x2=\"12\" y1=\"12\" y2=\"12\"/> <line x1=\"8\" x2=\"3\" y1=\"12\" y2=\"12\"/> <line x1=\"21\" x2=\"16\" y1=\"20\" y2=\"20\"/> <line x1=\"12\" x2=\"3\" y1=\"20\" y2=\"20\"/> <line x1=\"14\" x2=\"14\" y1=\"2\" y2=\"6\"/> <line x1=\"8\" x2=\"8\" y1=\"10\" y2=\"14\"/> <line x1=\"16\" x2=\"16\" y1=\"18\" y2=\"22\"/>","assistant":"<svg class=\"lucide lucide-message-circle\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/>","vo":"<svg class=\"lucide lucide-building-2\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z\"/> <path d=\"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/> <path d=\"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2\"/> <path d=\"M10 6h4\"/> <path d=\"M10 10h4\"/> <path d=\"M10 14h4\"/> <path d=\"M10 18h4\"/>","bots":"<svg class=\"lucide lucide-bot\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12 8V4H8\"/> <rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/> <path d=\"M2 14h2\"/> <path d=\"M20 14h2\"/> <path d=\"M15 13v2\"/> <path d=\"M9 13v2\"/>","study":"<svg class=\"lucide lucide-graduation-cap\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/> <path d=\"M22 10v6\"/> <path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>","lab":"<svg class=\"lucide lucide-flask-conical\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2\"/> <path d=\"M6.453 15h11.094\"/> <path d=\"M8.5 2h7\"/>","relay":"<svg class=\"lucide lucide-repeat\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m17 2 4 4-4 4\"/> <path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/> <path d=\"m7 22-4-4 4-4\"/> <path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>","ops":"<svg class=\"lucide lucide-gauge\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m12 14 4-4\"/> <path d=\"M3.34 19a10 10 0 1 1 17.32 0\"/>","library":"<svg class=\"lucide lucide-library\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m16 6 4 14\"/> <path d=\"M12 6v14\"/> <path d=\"M8 8v12\"/> <path d=\"M4 4v16\"/>","mission":"<svg class=\"lucide lucide-satellite\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M13 7 9 3 5 7l4 4\"/> <path d=\"m17 11 4 4-4 4-4-4\"/> <path d=\"m8 12 4 4 6-6-4-4Z\"/> <path d=\"m16 8 3-3\"/> <path d=\"M9 21a6 6 0 0 0-6-6\"/>","pane":"<svg class=\"lucide lucide-scan-eye\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M3 7V5a2 2 0 0 1 2-2h2\"/> <path d=\"M17 3h2a2 2 0 0 1 2 2v2\"/> <path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"/> <path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"/> <circle cx=\"12\" cy=\"12\" r=\"1\"/> <path d=\"M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0\"/>","terminal":"<svg class=\"lucide lucide-square-terminal\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m7 11 2-2-2-2\"/> <path d=\"M11 13h4\"/> <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/>","metrics":"<svg class=\"lucide lucide-chart-column\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/> <path d=\"M18 17V9\"/> <path d=\"M13 17V5\"/> <path d=\"M8 17v-3\"/>","creations":"<svg class=\"lucide lucide-shapes\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z\"/> <rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/> <circle cx=\"17.5\" cy=\"17.5\" r=\"3.5\"/>","customise":"<svg class=\"lucide lucide-palette\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/> <path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\"/>","forge":"<svg class=\"lucide lucide-hammer\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9\"/> <path d=\"m18 15 4-4\"/> <path d=\"m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5\"/>","brain":"<svg class=\"lucide lucide-brain\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z\"/> <path d=\"M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z\"/> <path d=\"M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4\"/> <path d=\"M17.599 6.5a3 3 0 0 0 .399-1.375\"/> <path d=\"M6.003 5.125A3 3 0 0 0 6.401 6.5\"/> <path d=\"M3.477 10.896a4 4 0 0 1 .585-.396\"/> <path d=\"M19.938 10.5a4 4 0 0 1 .585.396\"/> <path d=\"M6 18a4 4 0 0 1-1.967-.516\"/> <path d=\"M19.967 17.484A4 4 0 0 1 18 18\"/>","factory":"<svg class=\"lucide lucide-factory\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/> <path d=\"M17 18h1\"/> <path d=\"M12 18h1\"/> <path d=\"M7 18h1\"/>","viz":"<svg class=\"lucide lucide-orbit\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"12\" cy=\"12\" r=\"3\"/> <circle cx=\"19\" cy=\"5\" r=\"2\"/> <circle cx=\"5\" cy=\"19\" r=\"2\"/> <path d=\"M10.4 21.9a10 10 0 0 0 9.941-15.416\"/> <path d=\"M13.5 2.1a10 10 0 0 0-9.841 15.416\"/>","gen":"<svg class=\"lucide lucide-clapperboard\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z\"/> <path d=\"m6.2 5.3 3.1 3.9\"/> <path d=\"m12.4 3.4 3.1 4\"/> <path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z\"/>","design":"<svg class=\"lucide lucide-pen-tool\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z\"/> <path d=\"m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18\"/> <path d=\"m2.3 2.3 7.286 7.286\"/> <circle cx=\"11\" cy=\"11\" r=\"2\"/>","local":"<svg class=\"lucide lucide-cpu\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"16\" height=\"16\" x=\"4\" y=\"4\" rx=\"2\"/> <rect width=\"6\" height=\"6\" x=\"9\" y=\"9\" rx=\"1\"/> <path d=\"M15 2v2\"/> <path d=\"M15 20v2\"/> <path d=\"M2 15h2\"/> <path d=\"M2 9h2\"/> <path d=\"M20 15h2\"/> <path d=\"M20 9h2\"/> <path d=\"M9 2v2\"/> <path d=\"M9 20v2\"/>","graphs":"<svg class=\"lucide lucide-waypoints\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"12\" cy=\"4.5\" r=\"2.5\"/> <path d=\"m10.2 6.3-3.9 3.9\"/> <circle cx=\"4.5\" cy=\"12\" r=\"2.5\"/> <path d=\"M7 12h10\"/> <circle cx=\"19.5\" cy=\"12\" r=\"2.5\"/> <path d=\"m13.8 17.7 3.9-3.9\"/> <circle cx=\"12\" cy=\"19.5\" r=\"2.5\"/>","guards":"<svg class=\"lucide lucide-shield-check\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/> <path d=\"m9 12 2 2 4-4\"/>","office":"<svg class=\"lucide lucide-file-text\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/> <path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/> <path d=\"M10 9H8\"/> <path d=\"M16 13H8\"/> <path d=\"M16 17H8\"/>","reverse":"<svg class=\"lucide lucide-wrench\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"/>","devices":"<svg class=\"lucide lucide-smartphone\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\"/> <path d=\"M12 18h.01\"/>","handoff":"<svg class=\"lucide lucide-send\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\"/> <path d=\"m21.854 2.147-10.94 10.939\"/>","spline":"<svg class=\"lucide lucide-spline\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"19\" cy=\"5\" r=\"2\"/> <circle cx=\"5\" cy=\"19\" r=\"2\"/> <path d=\"M5 17A12 12 0 0 1 17 5\"/>","three":"<svg class=\"lucide lucide-box\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/> <path d=\"m3.3 7 8.7 5 8.7-5\"/> <path d=\"M12 22V12\"/>","studio":"<svg class=\"lucide lucide-code-xml\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m18 16 4-4-4-4\"/> <path d=\"m6 8-4 4 4 4\"/> <path d=\"m14.5 4-5 16\"/>","council":"<svg class=\"lucide lucide-landmark\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <line x1=\"3\" x2=\"21\" y1=\"22\" y2=\"22\"/> <line x1=\"6\" x2=\"6\" y1=\"18\" y2=\"11\"/> <line x1=\"10\" x2=\"10\" y1=\"18\" y2=\"11\"/> <line x1=\"14\" x2=\"14\" y1=\"18\" y2=\"11\"/> <line x1=\"18\" x2=\"18\" y1=\"18\" y2=\"11\"/> <polygon points=\"12 2 20 7 4 7\"/>","compare":"<svg class=\"lucide lucide-scale\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\"/> <path d=\"m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\"/> <path d=\"M7 21h10\"/> <path d=\"M12 3v18\"/> <path d=\"M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2\"/>","transplant":"<svg class=\"lucide lucide-dna\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m10 16 1.5 1.5\"/> <path d=\"m14 8-1.5-1.5\"/> <path d=\"M15 2c-1.798 1.998-2.518 3.995-2.807 5.993\"/> <path d=\"m16.5 10.5 1 1\"/> <path d=\"m17 6-2.891-2.891\"/> <path d=\"M2 15c6.667-6 13.333 0 20-6\"/> <path d=\"m20 9 .891.891\"/> <path d=\"M3.109 14.109 4 15\"/> <path d=\"m6.5 12.5 1 1\"/> <path d=\"m7 18 2.891 2.891\"/> <path d=\"M9 22c1.798-1.998 2.518-3.995 2.807-5.993\"/>","models":"<svg class=\"lucide lucide-book-open\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12 7v14\"/> <path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>","history":"<svg class=\"lucide lucide-history\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/> <path d=\"M3 3v5h5\"/> <path d=\"M12 7v5l4 2\"/>","awards":"<svg class=\"lucide lucide-trophy\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6\"/> <path d=\"M18 9h1.5a2.5 2.5 0 0 0 0-5H18\"/> <path d=\"M4 22h16\"/> <path d=\"M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22\"/> <path d=\"M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/> <path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/>","jev":"<svg class=\"lucide lucide-zap\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/>","systemone":"<svg class=\"lucide lucide-target\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"12\" cy=\"12\" r=\"10\"/> <circle cx=\"12\" cy=\"12\" r=\"6\"/> <circle cx=\"12\" cy=\"12\" r=\"2\"/>","router":"<svg class=\"lucide lucide-split\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M16 3h5v5\"/> <path d=\"M8 3H3v5\"/> <path d=\"M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3\"/> <path d=\"m15 9 6-6\"/>","analysis":"<svg class=\"lucide lucide-chart-pie\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\"/> <path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\"/>","evolve":"<svg class=\"lucide lucide-trending-up\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <polyline points=\"22 7 13.5 15.5 8.5 10.5 2 17\"/> <polyline points=\"16 7 22 7 22 13\"/>","hlab":"<svg class=\"lucide lucide-test-tube\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5c-1.4 0-2.5-1.1-2.5-2.5V2\"/> <path d=\"M8.5 2h7\"/> <path d=\"M14.5 16h-5\"/>","playbooks":"<svg class=\"lucide lucide-compass\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\"/> <circle cx=\"12\" cy=\"12\" r=\"10\"/>","learn":"<svg class=\"lucide lucide-lightbulb\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/> <path d=\"M9 18h6\"/> <path d=\"M10 22h4\"/>","genui":"<svg class=\"lucide lucide-wand-sparkles\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72\"/> <path d=\"m14 7 3 3\"/> <path d=\"M5 6v4\"/> <path d=\"M19 14v4\"/> <path d=\"M10 2v2\"/> <path d=\"M7 8H3\"/> <path d=\"M21 16h-4\"/> <path d=\"M11 3H9\"/>","artifacts":"<svg class=\"lucide lucide-archive\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\"/> <path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/> <path d=\"M10 12h4\"/>","frameworks":"<svg class=\"lucide lucide-puzzle\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\"/>","harnesshub":"<svg class=\"lucide lucide-plug\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12 22v-5\"/> <path d=\"M9 8V2\"/> <path d=\"M15 8V2\"/> <path d=\"M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z\"/>","hsq":"<svg class=\"lucide lucide-refresh-ccw-dot\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M3 2v6h6\"/> <path d=\"M21 12A9 9 0 0 0 6 5.3L3 8\"/> <path d=\"M21 22v-6h-6\"/> <path d=\"M3 12a9 9 0 0 0 15 6.7l3-2.7\"/> <circle cx=\"12\" cy=\"12\" r=\"1\"/>","rea":"<svg class=\"lucide lucide-microscope\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M6 18h8\"/> <path d=\"M3 22h18\"/> <path d=\"M14 22a7 7 0 1 0 0-14h-1\"/> <path d=\"M9 14h2\"/> <path d=\"M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z\"/> <path d=\"M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3\"/>","evidence":"<svg class=\"lucide lucide-search-check\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m8 11 2 2 4-4\"/> <circle cx=\"11\" cy=\"11\" r=\"8\"/> <path d=\"m21 21-4.3-4.3\"/>","launch":"<svg class=\"lucide lucide-rocket\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z\"/> <path d=\"m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z\"/> <path d=\"M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0\"/> <path d=\"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5\"/>","webos":"<svg class=\"lucide lucide-app-window\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/> <path d=\"M10 4v4\"/> <path d=\"M2 8h20\"/> <path d=\"M6 4v4\"/>","connect":"<svg class=\"lucide lucide-link\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/> <path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/>","help":"<svg class=\"lucide lucide-circle-help\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/> <path d=\"M12 17h.01\"/>","settings":"<svg class=\"lucide lucide-settings\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>","g:talk":"<svg class=\"lucide lucide-message-square\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>","g:make":"<svg class=\"lucide lucide-sparkles\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/> <path d=\"M20 3v4\"/> <path d=\"M22 5h-4\"/> <path d=\"M4 17v2\"/> <path d=\"M5 18H3\"/>","g:build":"<svg class=\"lucide lucide-blocks\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/> <path d=\"M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3\"/>","g:models":"<svg class=\"lucide lucide-cpu\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"16\" height=\"16\" x=\"4\" y=\"4\" rx=\"2\"/> <rect width=\"6\" height=\"6\" x=\"9\" y=\"9\" rx=\"1\"/> <path d=\"M15 2v2\"/> <path d=\"M15 20v2\"/> <path d=\"M2 15h2\"/> <path d=\"M2 9h2\"/> <path d=\"M20 15h2\"/> <path d=\"M20 9h2\"/> <path d=\"M9 2v2\"/> <path d=\"M9 20v2\"/>","g:agents":"<svg class=\"lucide lucide-users\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/> <circle cx=\"9\" cy=\"7\" r=\"4\"/> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>","g:know":"<svg class=\"lucide lucide-book-marked\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M10 2v8l3-3 3 3V2\"/> <path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\"/>","g:setup":"<svg class=\"lucide lucide-settings-2\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M20 7h-9\"/> <path d=\"M14 17H5\"/> <circle cx=\"17\" cy=\"17\" r=\"3\"/> <circle cx=\"7\" cy=\"7\" r=\"3\"/>","ui:grid":"<svg class=\"lucide lucide-layout-grid\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/> <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/> <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/> <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>","ui:search":"<svg class=\"lucide lucide-search\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"11\" cy=\"11\" r=\"8\"/> <path d=\"m21 21-4.3-4.3\"/>","ui:chev":"<svg class=\"lucide lucide-chevron-down\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m6 9 6 6 6-6\"/>","ui:more":"<svg class=\"lucide lucide-ellipsis\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"12\" cy=\"12\" r=\"1\"/> <circle cx=\"19\" cy=\"12\" r=\"1\"/> <circle cx=\"5\" cy=\"12\" r=\"1\"/>","ui:side":"<svg class=\"lucide lucide-panel-left\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/> <path d=\"M9 3v18\"/>","ui:x":"<svg class=\"lucide lucide-x\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M18 6 6 18\"/> <path d=\"m6 6 12 12\"/>","ui:cmd":"<svg class=\"lucide lucide-command\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3\"/>","ui:sun":"<svg class=\"lucide lucide-sun\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"12\" cy=\"12\" r=\"4\"/> <path d=\"M12 2v2\"/> <path d=\"M12 20v2\"/> <path d=\"m4.93 4.93 1.41 1.41\"/> <path d=\"m17.66 17.66 1.41 1.41\"/> <path d=\"M2 12h2\"/> <path d=\"M20 12h2\"/> <path d=\"m6.34 17.66-1.41 1.41\"/> <path d=\"m19.07 4.93-1.41 1.41\"/>","ui:moon":"<svg class=\"lucide lucide-moon\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>"};
+const ICONS36={"unkernel":"<svg class=\"ic36\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><path d=\"m6 8 3 2-3 2\"/><path d=\"M12 12h4\"/><path d=\"M8 21h8\"/><path d=\"M12 17v4\"/></svg>","modelhub":"<svg class=\"lucide lucide-sliders-horizontal\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <line x1=\"21\" x2=\"14\" y1=\"4\" y2=\"4\"/> <line x1=\"10\" x2=\"3\" y1=\"4\" y2=\"4\"/> <line x1=\"21\" x2=\"12\" y1=\"12\" y2=\"12\"/> <line x1=\"8\" x2=\"3\" y1=\"12\" y2=\"12\"/> <line x1=\"21\" x2=\"16\" y1=\"20\" y2=\"20\"/> <line x1=\"12\" x2=\"3\" y1=\"20\" y2=\"20\"/> <line x1=\"14\" x2=\"14\" y1=\"2\" y2=\"6\"/> <line x1=\"8\" x2=\"8\" y1=\"10\" y2=\"14\"/> <line x1=\"16\" x2=\"16\" y1=\"18\" y2=\"22\"/>","assistant":"<svg class=\"lucide lucide-message-circle\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/>","vo":"<svg class=\"lucide lucide-building-2\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z\"/> <path d=\"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/> <path d=\"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2\"/> <path d=\"M10 6h4\"/> <path d=\"M10 10h4\"/> <path d=\"M10 14h4\"/> <path d=\"M10 18h4\"/>","bots":"<svg class=\"lucide lucide-bot\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12 8V4H8\"/> <rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/> <path d=\"M2 14h2\"/> <path d=\"M20 14h2\"/> <path d=\"M15 13v2\"/> <path d=\"M9 13v2\"/>","study":"<svg class=\"lucide lucide-graduation-cap\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/> <path d=\"M22 10v6\"/> <path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>","lab":"<svg class=\"lucide lucide-flask-conical\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2\"/> <path d=\"M6.453 15h11.094\"/> <path d=\"M8.5 2h7\"/>","relay":"<svg class=\"lucide lucide-repeat\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m17 2 4 4-4 4\"/> <path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/> <path d=\"m7 22-4-4 4-4\"/> <path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>","ops":"<svg class=\"lucide lucide-gauge\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m12 14 4-4\"/> <path d=\"M3.34 19a10 10 0 1 1 17.32 0\"/>","library":"<svg class=\"lucide lucide-library\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m16 6 4 14\"/> <path d=\"M12 6v14\"/> <path d=\"M8 8v12\"/> <path d=\"M4 4v16\"/>","mission":"<svg class=\"lucide lucide-satellite\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M13 7 9 3 5 7l4 4\"/> <path d=\"m17 11 4 4-4 4-4-4\"/> <path d=\"m8 12 4 4 6-6-4-4Z\"/> <path d=\"m16 8 3-3\"/> <path d=\"M9 21a6 6 0 0 0-6-6\"/>","pane":"<svg class=\"lucide lucide-scan-eye\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M3 7V5a2 2 0 0 1 2-2h2\"/> <path d=\"M17 3h2a2 2 0 0 1 2 2v2\"/> <path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"/> <path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"/> <circle cx=\"12\" cy=\"12\" r=\"1\"/> <path d=\"M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0\"/>","terminal":"<svg class=\"lucide lucide-square-terminal\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m7 11 2-2-2-2\"/> <path d=\"M11 13h4\"/> <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/>","metrics":"<svg class=\"lucide lucide-chart-column\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/> <path d=\"M18 17V9\"/> <path d=\"M13 17V5\"/> <path d=\"M8 17v-3\"/>","creations":"<svg class=\"lucide lucide-shapes\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z\"/> <rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/> <circle cx=\"17.5\" cy=\"17.5\" r=\"3.5\"/>","customise":"<svg class=\"lucide lucide-palette\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/> <path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\"/>","forge":"<svg class=\"lucide lucide-hammer\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9\"/> <path d=\"m18 15 4-4\"/> <path d=\"m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5\"/>","brain":"<svg class=\"lucide lucide-brain\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z\"/> <path d=\"M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z\"/> <path d=\"M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4\"/> <path d=\"M17.599 6.5a3 3 0 0 0 .399-1.375\"/> <path d=\"M6.003 5.125A3 3 0 0 0 6.401 6.5\"/> <path d=\"M3.477 10.896a4 4 0 0 1 .585-.396\"/> <path d=\"M19.938 10.5a4 4 0 0 1 .585.396\"/> <path d=\"M6 18a4 4 0 0 1-1.967-.516\"/> <path d=\"M19.967 17.484A4 4 0 0 1 18 18\"/>","factory":"<svg class=\"lucide lucide-factory\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/> <path d=\"M17 18h1\"/> <path d=\"M12 18h1\"/> <path d=\"M7 18h1\"/>","viz":"<svg class=\"lucide lucide-orbit\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"12\" cy=\"12\" r=\"3\"/> <circle cx=\"19\" cy=\"5\" r=\"2\"/> <circle cx=\"5\" cy=\"19\" r=\"2\"/> <path d=\"M10.4 21.9a10 10 0 0 0 9.941-15.416\"/> <path d=\"M13.5 2.1a10 10 0 0 0-9.841 15.416\"/>","gen":"<svg class=\"lucide lucide-clapperboard\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z\"/> <path d=\"m6.2 5.3 3.1 3.9\"/> <path d=\"m12.4 3.4 3.1 4\"/> <path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z\"/>","design":"<svg class=\"lucide lucide-pen-tool\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z\"/> <path d=\"m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18\"/> <path d=\"m2.3 2.3 7.286 7.286\"/> <circle cx=\"11\" cy=\"11\" r=\"2\"/>","local":"<svg class=\"lucide lucide-cpu\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"16\" height=\"16\" x=\"4\" y=\"4\" rx=\"2\"/> <rect width=\"6\" height=\"6\" x=\"9\" y=\"9\" rx=\"1\"/> <path d=\"M15 2v2\"/> <path d=\"M15 20v2\"/> <path d=\"M2 15h2\"/> <path d=\"M2 9h2\"/> <path d=\"M20 15h2\"/> <path d=\"M20 9h2\"/> <path d=\"M9 2v2\"/> <path d=\"M9 20v2\"/>","graphs":"<svg class=\"lucide lucide-waypoints\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"12\" cy=\"4.5\" r=\"2.5\"/> <path d=\"m10.2 6.3-3.9 3.9\"/> <circle cx=\"4.5\" cy=\"12\" r=\"2.5\"/> <path d=\"M7 12h10\"/> <circle cx=\"19.5\" cy=\"12\" r=\"2.5\"/> <path d=\"m13.8 17.7 3.9-3.9\"/> <circle cx=\"12\" cy=\"19.5\" r=\"2.5\"/>","guards":"<svg class=\"lucide lucide-shield-check\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/> <path d=\"m9 12 2 2 4-4\"/>","office":"<svg class=\"lucide lucide-file-text\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/> <path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/> <path d=\"M10 9H8\"/> <path d=\"M16 13H8\"/> <path d=\"M16 17H8\"/>","reverse":"<svg class=\"lucide lucide-wrench\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"/>","devices":"<svg class=\"lucide lucide-smartphone\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\"/> <path d=\"M12 18h.01\"/>","handoff":"<svg class=\"lucide lucide-send\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\"/> <path d=\"m21.854 2.147-10.94 10.939\"/>","spline":"<svg class=\"lucide lucide-spline\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"19\" cy=\"5\" r=\"2\"/> <circle cx=\"5\" cy=\"19\" r=\"2\"/> <path d=\"M5 17A12 12 0 0 1 17 5\"/>","three":"<svg class=\"lucide lucide-box\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/> <path d=\"m3.3 7 8.7 5 8.7-5\"/> <path d=\"M12 22V12\"/>","studio":"<svg class=\"lucide lucide-code-xml\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m18 16 4-4-4-4\"/> <path d=\"m6 8-4 4 4 4\"/> <path d=\"m14.5 4-5 16\"/>","council":"<svg class=\"lucide lucide-landmark\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <line x1=\"3\" x2=\"21\" y1=\"22\" y2=\"22\"/> <line x1=\"6\" x2=\"6\" y1=\"18\" y2=\"11\"/> <line x1=\"10\" x2=\"10\" y1=\"18\" y2=\"11\"/> <line x1=\"14\" x2=\"14\" y1=\"18\" y2=\"11\"/> <line x1=\"18\" x2=\"18\" y1=\"18\" y2=\"11\"/> <polygon points=\"12 2 20 7 4 7\"/>","compare":"<svg class=\"lucide lucide-scale\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\"/> <path d=\"m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\"/> <path d=\"M7 21h10\"/> <path d=\"M12 3v18\"/> <path d=\"M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2\"/>","transplant":"<svg class=\"lucide lucide-dna\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m10 16 1.5 1.5\"/> <path d=\"m14 8-1.5-1.5\"/> <path d=\"M15 2c-1.798 1.998-2.518 3.995-2.807 5.993\"/> <path d=\"m16.5 10.5 1 1\"/> <path d=\"m17 6-2.891-2.891\"/> <path d=\"M2 15c6.667-6 13.333 0 20-6\"/> <path d=\"m20 9 .891.891\"/> <path d=\"M3.109 14.109 4 15\"/> <path d=\"m6.5 12.5 1 1\"/> <path d=\"m7 18 2.891 2.891\"/> <path d=\"M9 22c1.798-1.998 2.518-3.995 2.807-5.993\"/>","models":"<svg class=\"lucide lucide-book-open\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12 7v14\"/> <path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>","history":"<svg class=\"lucide lucide-history\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/> <path d=\"M3 3v5h5\"/> <path d=\"M12 7v5l4 2\"/>","awards":"<svg class=\"lucide lucide-trophy\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6\"/> <path d=\"M18 9h1.5a2.5 2.5 0 0 0 0-5H18\"/> <path d=\"M4 22h16\"/> <path d=\"M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22\"/> <path d=\"M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/> <path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/>","jev":"<svg class=\"lucide lucide-zap\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/>","systemone":"<svg class=\"lucide lucide-target\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"12\" cy=\"12\" r=\"10\"/> <circle cx=\"12\" cy=\"12\" r=\"6\"/> <circle cx=\"12\" cy=\"12\" r=\"2\"/>","router":"<svg class=\"lucide lucide-split\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M16 3h5v5\"/> <path d=\"M8 3H3v5\"/> <path d=\"M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3\"/> <path d=\"m15 9 6-6\"/>","analysis":"<svg class=\"lucide lucide-chart-pie\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\"/> <path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\"/>","evolve":"<svg class=\"lucide lucide-trending-up\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <polyline points=\"22 7 13.5 15.5 8.5 10.5 2 17\"/> <polyline points=\"16 7 22 7 22 13\"/>","hlab":"<svg class=\"lucide lucide-test-tube\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5c-1.4 0-2.5-1.1-2.5-2.5V2\"/> <path d=\"M8.5 2h7\"/> <path d=\"M14.5 16h-5\"/>","playbooks":"<svg class=\"lucide lucide-compass\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\"/> <circle cx=\"12\" cy=\"12\" r=\"10\"/>","learn":"<svg class=\"lucide lucide-lightbulb\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/> <path d=\"M9 18h6\"/> <path d=\"M10 22h4\"/>","genui":"<svg class=\"lucide lucide-wand-sparkles\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72\"/> <path d=\"m14 7 3 3\"/> <path d=\"M5 6v4\"/> <path d=\"M19 14v4\"/> <path d=\"M10 2v2\"/> <path d=\"M7 8H3\"/> <path d=\"M21 16h-4\"/> <path d=\"M11 3H9\"/>","artifacts":"<svg class=\"lucide lucide-archive\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\"/> <path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/> <path d=\"M10 12h4\"/>","frameworks":"<svg class=\"lucide lucide-puzzle\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\"/>","harnesshub":"<svg class=\"lucide lucide-plug\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12 22v-5\"/> <path d=\"M9 8V2\"/> <path d=\"M15 8V2\"/> <path d=\"M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z\"/>","hsq":"<svg class=\"lucide lucide-refresh-ccw-dot\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M3 2v6h6\"/> <path d=\"M21 12A9 9 0 0 0 6 5.3L3 8\"/> <path d=\"M21 22v-6h-6\"/> <path d=\"M3 12a9 9 0 0 0 15 6.7l3-2.7\"/> <circle cx=\"12\" cy=\"12\" r=\"1\"/>","rea":"<svg class=\"lucide lucide-microscope\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M6 18h8\"/> <path d=\"M3 22h18\"/> <path d=\"M14 22a7 7 0 1 0 0-14h-1\"/> <path d=\"M9 14h2\"/> <path d=\"M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z\"/> <path d=\"M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3\"/>","evidence":"<svg class=\"lucide lucide-search-check\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m8 11 2 2 4-4\"/> <circle cx=\"11\" cy=\"11\" r=\"8\"/> <path d=\"m21 21-4.3-4.3\"/>","launch":"<svg class=\"lucide lucide-rocket\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z\"/> <path d=\"m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z\"/> <path d=\"M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0\"/> <path d=\"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5\"/>","webos":"<svg class=\"lucide lucide-app-window\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/> <path d=\"M10 4v4\"/> <path d=\"M2 8h20\"/> <path d=\"M6 4v4\"/>","connect":"<svg class=\"lucide lucide-link\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/> <path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/>","help":"<svg class=\"lucide lucide-circle-help\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/> <path d=\"M12 17h.01\"/>","settings":"<svg class=\"lucide lucide-settings\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>","g:talk":"<svg class=\"lucide lucide-message-square\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>","g:make":"<svg class=\"lucide lucide-sparkles\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/> <path d=\"M20 3v4\"/> <path d=\"M22 5h-4\"/> <path d=\"M4 17v2\"/> <path d=\"M5 18H3\"/>","g:build":"<svg class=\"lucide lucide-blocks\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/> <path d=\"M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3\"/>","g:models":"<svg class=\"lucide lucide-cpu\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"16\" height=\"16\" x=\"4\" y=\"4\" rx=\"2\"/> <rect width=\"6\" height=\"6\" x=\"9\" y=\"9\" rx=\"1\"/> <path d=\"M15 2v2\"/> <path d=\"M15 20v2\"/> <path d=\"M2 15h2\"/> <path d=\"M2 9h2\"/> <path d=\"M20 15h2\"/> <path d=\"M20 9h2\"/> <path d=\"M9 2v2\"/> <path d=\"M9 20v2\"/>","g:agents":"<svg class=\"lucide lucide-users\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/> <circle cx=\"9\" cy=\"7\" r=\"4\"/> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>","g:know":"<svg class=\"lucide lucide-book-marked\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M10 2v8l3-3 3 3V2\"/> <path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\"/>","g:setup":"<svg class=\"lucide lucide-settings-2\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M20 7h-9\"/> <path d=\"M14 17H5\"/> <circle cx=\"17\" cy=\"17\" r=\"3\"/> <circle cx=\"7\" cy=\"7\" r=\"3\"/>","ui:grid":"<svg class=\"lucide lucide-layout-grid\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/> <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/> <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/> <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>","ui:search":"<svg class=\"lucide lucide-search\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"11\" cy=\"11\" r=\"8\"/> <path d=\"m21 21-4.3-4.3\"/>","ui:chev":"<svg class=\"lucide lucide-chevron-down\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m6 9 6 6 6-6\"/>","ui:more":"<svg class=\"lucide lucide-ellipsis\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"12\" cy=\"12\" r=\"1\"/> <circle cx=\"19\" cy=\"12\" r=\"1\"/> <circle cx=\"5\" cy=\"12\" r=\"1\"/>","ui:side":"<svg class=\"lucide lucide-panel-left\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/> <path d=\"M9 3v18\"/>","ui:x":"<svg class=\"lucide lucide-x\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M18 6 6 18\"/> <path d=\"m6 6 12 12\"/>","ui:cmd":"<svg class=\"lucide lucide-command\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3\"/>","ui:sun":"<svg class=\"lucide lucide-sun\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <circle cx=\"12\" cy=\"12\" r=\"4\"/> <path d=\"M12 2v2\"/> <path d=\"M12 20v2\"/> <path d=\"m4.93 4.93 1.41 1.41\"/> <path d=\"m17.66 17.66 1.41 1.41\"/> <path d=\"M2 12h2\"/> <path d=\"M20 12h2\"/> <path d=\"m6.34 17.66-1.41 1.41\"/> <path d=\"m19.07 4.93-1.41 1.41\"/>","ui:moon":"<svg class=\"lucide lucide-moon\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>"};
 ICONS36.tutor="<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>";
 ICONS36.specs="<svg class=\"lucide lucide-list-checks\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"m3 17 2 2 4-4\"/> <path d=\"m3 7 2 2 4-4\"/> <path d=\"M13 6h8\"/> <path d=\"M13 12h8\"/> <path d=\"M13 18h8\"/>";
 
@@ -56708,7 +56823,7 @@ function recallRender38(){
    Skill packs come in for real: the importer lists every SKILL.md in a GitHub repo (git trees API — no key, answers browsers),
    you pick, and they join the skill library switched OFF (so they cost nothing until chosen or auto-selected). The tool list
    is the verified install line from each project's own README; "Run" types it into the cloud terminal, "Copy" is for your Mac. */
-const STACK38_PACKS=[['addyosmani/agent-skills','25 production engineering skills — review, testing, interviewing requirements'],
+const STACK38_PACKS=[['adaptionlabs/adaption-hermes-plugin','Adaption: datasets, synthetic data and AutoScientist fine-tuning (pair with the Adaption connector)'],['addyosmani/agent-skills','25 production engineering skills — review, testing, interviewing requirements'],
   ['affaan-m/ECC','ECC — skills, instincts, memory and security for any coding harness'],
   ['rohitg00/ai-engineering-from-scratch','AI engineering curriculum as skills — learn it, build it, ship it'],
   ['NVIDIA/OpenShell','how to drive OpenShell sandboxes and write their policies'],['Nutlope/hallmark','the anti-AI-slop design skill']];
@@ -56760,7 +56875,7 @@ function stackRun38(cmd){
 function stackRender38(){
   const h=$('#stack38');if(!h)return;
   const groups=[...new Set(STACK38.map(x=>x.g))];
-  h.innerHTML=`<div class="card"><h3 style="margin-top:0">Import a skill pack</h3>
+  h.innerHTML=`<div id="as46"></div><div class="card"><h3 style="margin-top:0">Import a skill pack</h3>
     <p class="help">Skills from any GitHub repo, in one step. They arrive switched off — the skill selector loads one only when a task matches it.</p>
     <div class="row" style="gap:8px;flex-wrap:wrap"><select id="st-pack" style="flex:1 1 260px" aria-label="Skill pack">${STACK38_PACKS.map(([r,d])=>`<option value="${esc(r)}">${esc(r)} — ${esc(d)}</option>`).join('')}</select>
       <input id="st-repo" class="mono" placeholder="or owner/repo" style="flex:0 1 200px"><button class="btn" id="st-list">List skills</button></div>
@@ -56769,6 +56884,7 @@ function stackRender38(){
     ${groups.map(gr=>`<h4 style="margin:12px 0 6px">${esc(gr)}</h4>${STACK38.filter(x=>x.g===gr).map((x,i)=>{const k=STACK38.indexOf(x);return`<div class="row" style="gap:8px;align-items:flex-start;margin:6px 0;flex-wrap:wrap">
       <div style="flex:1 1 260px"><b>${esc(x.n)}</b>${x.r||x.url?` <a class="help" href="${esc(x.url||'https://github.com/'+x.r)}" target="_blank" rel="noopener">${esc(x.r||x.url)}</a>`:''}<div class="help">${esc(x.why)}</div></div>
       ${x.cmd?`<button class="btn small" data-st38="${k}">${x.mac?'Copy':'Run'}</button>`:''}</div>`;}).join('')}`).join('')}</div>`;
+  try{renderAs46();}catch(_){}
   $$('[data-st38]').forEach(b=>b.onclick=()=>{const x=STACK38[+b.dataset.st38];if(x.mac)navigator.clipboard.writeText(x.cmd).then(()=>toast('Copied — run it on your Mac',2500),()=>{});else stackRun38(x.cmd);});
   $('#st-list').onclick=async()=>{const repo=($('#st-repo').value.trim()||$('#st-pack').value).replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,'');
     if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return toast('owner/repo',2000);
@@ -56780,7 +56896,12 @@ function stackRender38(){
       out.innerHTML=`<div class="row" style="gap:6px;flex-wrap:wrap;max-height:240px;overflow:auto">${paths.map((p,i)=>{const nm=p.split('/').slice(-2,-1)[0]||p;
         return`<label class="chip"><input type="checkbox" data-stp="${i}" ${i<12&&!have.has(nm)?'checked':''} style="margin:0"> ${esc(nm)}</label>`;}).join('')}</div>
         <button class="btn small" id="st-imp" style="margin-top:8px">Import selected</button>`;
-      $('#st-imp').onclick=async()=>{const pick=[...out.querySelectorAll('[data-stp]:checked')].map(c=>paths[+c.dataset.stp]);let n=0,chars=0,skipped=0;
+      $('#st-imp').onclick=async()=>{const pick=[...out.querySelectorAll('[data-stp]:checked')].map(c=>paths[+c.dataset.stp]);
+        /* pass 46: whole Agent Skills folders (SKILL.md with its references/, scripts/, assets/) */
+        try{const list=await as46FromRepo(repo,pick);const r=as46Add(list,'https://github.com/'+repo,false);
+          toast(r.n+' skill(s) imported from '+repo+(r.skipped?', '+r.skipped+' skipped':'')+' — switched off until selected',5000);renderAs46();return;}
+        catch(e){toast('Folder import failed ('+e.message+') — importing SKILL.md files only',4000);}
+        let n=0,chars=0,skipped=0;
         for(const p of pick){if(chars>300000){skipped++;continue;}
           try{const t=await (await fetch('https://raw.githubusercontent.com/'+repo+'/HEAD/'+p.split('/').map(encodeURIComponent).join('/'),{signal:deadline(DL_API)})).text();
             const k=parseSkillMd(t,p.split('/').slice(-2,-1)[0]||'skill');if(SKILLS.some(s=>s.name===k.name)){skipped++;continue;}
@@ -60483,6 +60604,515 @@ async function hordeChat45(a,onUpdate,signal){
         acc.ttft=acc.elapsed=performance.now()-t0;acc.finishReason='stop';acc.cost=0;onUpdate&&onUpdate(acc,true);return acc;}
     }
   }catch(e){if(signal&&signal.aborted)fetch('https://aihorde.net/api/v2/generate/text/status/'+j.id,{method:'DELETE',signal:deadline(DL_API)}).catch(()=>{});throw e;}
+}
+
+/* ═══════════════════ PASS 46 — UNKERNEL: a real Linux in a tab, and GlassBox reachable from inside it ═══════════════════
+   unkernel (github.com/pithings/unkernel, MIT, Pooya Parsa) is Linux 7 compiled to WebAssembly with a real MMU; it boots Alpine or
+   Debian (unmodified aarch64 binaries) in the page. Here it gets a tab with terminals, a persistent disk, the internet through a
+   Wisp relay, and one host name that belongs to GlassBox:  http://glassbox/  — answered by this page (unkernel's fetchRoutes), so
+   anything inside Linux can use GlassBox:
+     · http://glassbox/v1        an OpenAI-compatible endpoint: every GlassBox model, Auto · free included (Codex, OpenCode, Kimi…)
+     · http://glassbox/v1/messages  Anthropic's shape, so Claude Code can run on GlassBox models too (ANTHROPIC_BASE_URL)
+     · http://glassbox/api/mcp   an MCP server with GlassBox's tools (claude mcp add --transport http glassbox http://glassbox/api/mcp)
+     · `glassbox` (a shell command written at boot): open sections, ask models, list and run tools, read and write files, skills
+   Every tool call from inside Linux goes through the same approval gate as the app's own agents (toolInvoke → trust42).
+   The CLIs installed in it (Claude Code, Codex, Gemini, Kimi, OpenCode, Qwen) appear as models in every model list
+   (unkernel/claude …): a chat or an agent can be answered by Claude Code running in this Linux. */
+const UK46_VER='0.2.0-261127-3b71fa5';
+const UK46_SDK='https://cdn.jsdelivr.net/npm/unkernel@'+UK46_VER+'/dist/web.mjs';
+const UK46_MIRROR='https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/v'+UK46_VER+'/';
+const UK46_DISTROS={alpine:{file:'alpine.erofs',label:'Alpine 3.24 · 4 MB'},debian:{file:'debian.erofs',label:'Debian 13 · 78 MB (best for Node CLIs)'}};
+const UK46_RELAY='wss://wisp.unkernel.dev:6680/';
+const UK46_HOST='glassbox';
+/* The CLIs it knows: how to install each, and how to run it once with a prompt (non-interactive). */
+const UK46_CLIS={
+  claude:{label:'Claude Code',pkg:'@anthropic-ai/claude-code',bin:'claude',run:p=>['claude',['-p',p]]},
+  codex:{label:'Codex',pkg:'@openai/codex',bin:'codex',run:p=>['codex',['exec','--skip-git-repo-check',p]]},
+  gemini:{label:'Gemini CLI',pkg:'@google/gemini-cli',bin:'gemini',run:p=>['gemini',['-p',p]]},
+  kimi:{label:'Kimi Code',pkg:'@moonshot-ai/kimi-code',bin:'kimi',run:p=>['kimi',['-p',p]]},
+  opencode:{label:'OpenCode',pkg:'opencode-ai',bin:'opencode',run:p=>['opencode',['run',p]]},
+  qwen:{label:'Qwen Code',pkg:'@qwen-code/qwen-code',bin:'qwen',run:p=>['qwen',['-p',p]]},
+};
+let UK46=Object.assign({distro:'debian',net:'relay',relay:'',memoryMiB:1024,persist:true,clis:[]},store.get('uk46',{}));
+const saveUk46=()=>store.set('uk46',UK46);
+const UK={mod:null,vm:null,state:'off',msg:'',err:'',busy:false,terms:[],cur:-1,mem:null,log:[]};
+/* PURE. Can this browser run it? JSPI (WebAssembly.Suspending) is the requirement: Chrome/Edge 137+, Firefox 153+, Safari 27+. */
+function uk46Support(W){
+  const w=W||(typeof window!=='undefined'?window:{});
+  const ok=!!(w.WebAssembly&&typeof w.WebAssembly.Suspending==='function');
+  return{ok,why:ok?'':'This browser has no JSPI (WebAssembly.Suspending). unkernel needs Chrome or Edge 137+, Firefox 153+, or Safari 27+ (iOS 27).'};
+}
+/* PURE. The `glassbox` command written into Linux at boot. */
+function uk46Script(){
+  return '#!/bin/sh\n# glassbox — reach GlassBox Jet from inside this Linux (answered by the page; no network needed)\n'+
+    'H=http://'+UK46_HOST+'\nreq(){ if command -v curl >/dev/null 2>&1; then curl -fsS -X "$1" -H "content-type: application/json" ${3:+--data-binary "$3"} "$H$2"; '+
+    'else wget -qO- ${3:+--header=content-type:application/json --post-data="$3"} "$H$2"; fi; }\n'+
+    'j(){ printf %s "$1" | sed \'s/\\\\/\\\\\\\\/g; s/"/\\\\"/g\' | awk \'BEGIN{ORS="\\\\n"}{print}\' | sed \'s/\\\\n$//\'; }\n'+
+    'case "$1" in\n'+
+    '  ""|help|-h|--help) req GET /api/help ;;\n'+
+    '  tabs) req GET /api/tabs ;;\n'+
+    '  open) req POST /api/open "{\\"tab\\":\\"$(j "$2")\\"}" ;;\n'+
+    '  ask) shift; M=""; if [ "$1" = "-m" ]; then M="$2"; shift 2; fi; req POST /api/ask "{\\"model\\":\\"$(j "$M")\\",\\"prompt\\":\\"$(j "$*")\\"}" ;;\n'+
+    '  models) req GET /v1/models ;;\n'+
+    '  tools) req GET /api/tools ;;\n'+
+    '  tool) req POST /api/tool "{\\"name\\":\\"$(j "$2")\\",\\"args\\":${3:-{\\}}}" ;;\n'+
+    '  files) req GET /api/files ;;\n'+
+    '  get) req GET "/api/file?path=$2" ;;\n'+
+    '  put) C=$(cat "${3:-/dev/stdin}"); req POST /api/file "{\\"path\\":\\"$(j "$2")\\",\\"content\\":\\"$(j "$C")\\"}" ;;\n'+
+    '  skills) req GET /api/skills ;;\n'+
+    '  *) echo "unknown: $1 — try: glassbox help" >&2; exit 2 ;;\nesac\n';
+}
+/* PURE. One chat prompt for a CLI that takes a single message: the conversation flattened, newest last. */
+function uk46Prompt(messages){
+  const txt=m=>typeof m.content==='string'?m.content:Array.isArray(m.content)?m.content.map(x=>x&&x.text||'').join(' '):'';
+  const ms=(messages||[]).filter(m=>m&&txt(m).trim());
+  if(ms.length===1)return txt(ms[0]);
+  return ms.map(m=>(m.role==='system'?'[instructions]\n':m.role==='assistant'?'[you said earlier]\n':'[user]\n')+txt(m)).join('\n\n');
+}
+/* PURE. A GlassBox request in OpenAI's chat shape from an Anthropic Messages request (Claude Code speaks the latter). */
+function uk46FromAnthropic(b){
+  const sys=Array.isArray(b&&b.system)?b.system.map(x=>x.text||'').join('\n'):String(b&&b.system||'');
+  const flat=c=>typeof c==='string'?c:(c||[]).map(x=>x.type==='text'?x.text:x.type==='tool_result'?'[tool result] '+(typeof x.content==='string'?x.content:JSON.stringify(x.content)):x.type==='tool_use'?'[called '+x.name+'] '+JSON.stringify(x.input):'').join('\n');
+  const msgs=(sys?[{role:'system',content:sys}]:[]).concat((b&&b.messages||[]).map(m=>({role:m.role==='assistant'?'assistant':'user',content:flat(m.content)})));
+  return{model:b&&b.model,messages:msgs,maxTokens:b&&b.max_tokens,temperature:b&&b.temperature,stream:!!(b&&b.stream)};
+}
+/* PURE. A model id a person or a CLI names: an id GlassBox knows, else Auto · free. */
+function uk46Model(want,known){
+  const w=String(want||'').trim();
+  if(!w||/^(auto|default|glassbox)$/i.test(w))return KL45_ID;
+  if((known||[]).includes(w))return w;
+  return KL45_ID;
+}
+const UK46_JSON=(o,s)=>new Response(JSON.stringify(o),{status:s||200,headers:{'content-type':'application/json'}});
+const UK46_SSE=start=>new Response(new ReadableStream({start}),{headers:{'content-type':'text/event-stream','cache-control':'no-cache'}});
+function uk46Known(){return (typeof CATALOG!=='undefined'?CATALOG:[]).filter(m=>modelKind(m)==='chat').map(m=>m.id);}
+/* Everything Linux can ask GlassBox for. Request in, Response out (unkernel turns it into plain HTTP for the guest). */
+async function uk46Api(req){
+  const u=new URL(req.url),p=u.pathname.replace(/\/+$/,'')||'/';
+  const body=req.method==='POST'?await req.json().catch(()=>({})):{};
+  try{
+    if(p==='/'||p==='/api/help')return new Response(UK46_HELP,{headers:{'content-type':'text/plain'}});
+    if(p==='/v1/models')return UK46_JSON({object:'list',data:uk46Known().filter(id=>modelRunnable(id)||id===KL45_ID).map(id=>({id,object:'model',owned_by:'glassbox'}))});
+    if(p==='/v1/chat/completions')return uk46Chat(Object.assign({},body,{model:uk46Model(body.model,uk46Known())}),'openai');
+    if(p==='/v1/messages')return uk46Chat(Object.assign(uk46FromAnthropic(body),{model:uk46Model(body.model,uk46Known())}),'anthropic');
+    if(p==='/api/tabs')return UK46_JSON(REGISTRY.tabs.filter(t=>t.id&&!tabHidden(t.id)).map(t=>({id:t.id,name:t.text})));
+    if(p==='/api/open'){const t=String(body.tab||'');if(!REGISTRY.tabs.some(x=>x.id===t))return UK46_JSON({error:'no such section: '+t},404);go(t);return UK46_JSON({ok:true,open:t});}
+    if(p==='/api/ask'){const acc=await streamComplete({model:uk46Model(body.model,uk46Known()),messages:[{role:'user',content:String(body.prompt||'')}],maxTokens:body.max_tokens||1500},null,null,'unkernel:ask');
+      return new Response(String(acc.content||'')+'\n',{headers:{'content-type':'text/plain','x-glassbox-model':String(acc.freeModel||acc.model||'')}});}
+    if(p==='/api/tools')return UK46_JSON(toolCatalog().map(t=>({name:t.name,description:t.description,source:t.source})));
+    if(p==='/api/tool'){const r=await toolInvoke(String(body.name||''),body.args||{});return UK46_JSON({result:r});}
+    if(p==='/api/files')return UK46_JSON(Object.keys(WS.files||{}));
+    if(p==='/api/file'&&req.method==='GET'){const f=u.searchParams.get('path')||'';return f in (WS.files||{})?new Response(String(WS.files[f])):UK46_JSON({error:'no such file'},404);}
+    if(p==='/api/file'&&req.method==='POST'){const f=String(body.path||'').replace(/^\/+/,'');if(!f||/\.\./.test(f))return UK46_JSON({error:'bad path'},400);
+      WS.files[f]=String(body.content||'');wsSave();try{renderStudio();}catch(_){}return UK46_JSON({ok:true,path:f});}
+    if(p==='/api/skills')return UK46_JSON((typeof SKILLS!=='undefined'?SKILLS:[]).filter(s=>s.on!==false).map(s=>({name:s.name,description:s.desc||s.description||''})));
+    if(p==='/api/mcp')return UK46_JSON(await uk46Mcp(body));
+    return UK46_JSON({error:'not found: '+p},404);
+  }catch(e){return UK46_JSON({error:String(e&&e.message||e)},500);}
+}
+const UK46_HELP='GlassBox, from inside this Linux (http://'+UK46_HOST+'/ is answered by the GlassBox page):\n'+
+  '  glassbox tabs | open <section> | ask [-m model] <prompt> | models | tools | tool <name> <json> | files | get <path> | put <path> [file] | skills\n'+
+  '  OpenAI-compatible:   OPENAI_BASE_URL=http://'+UK46_HOST+'/v1  OPENAI_API_KEY=glassbox   (model "auto" = Auto · free)\n'+
+  '  Anthropic-compatible: ANTHROPIC_BASE_URL=http://'+UK46_HOST+'  ANTHROPIC_API_KEY=glassbox  (Claude Code on GlassBox models)\n'+
+  '  MCP: claude mcp add --transport http glassbox http://'+UK46_HOST+'/api/mcp\n'+
+  'Tool calls that change anything wait for your approval in the GlassBox window.\n';
+/* One chat completion for a client inside Linux, in OpenAI's or Anthropic's shape, streamed when asked. */
+async function uk46Chat(b,shape){
+  const opts={model:b.model,messages:b.messages||[],maxTokens:b.maxTokens||b.max_tokens,temperature:b.temperature};
+  const id='gb-'+Math.random().toString(36).slice(2,10);
+  if(!b.stream){
+    const acc=await streamComplete(opts,null,null,'unkernel:'+shape);
+    const text=String(acc.content||''),model=String(acc.freeModel||acc.model||b.model);
+    return shape==='anthropic'?UK46_JSON({id,type:'message',role:'assistant',model,content:[{type:'text',text}],stop_reason:'end_turn',usage:{input_tokens:0,output_tokens:0}})
+      :UK46_JSON({id,object:'chat.completion',model,choices:[{index:0,message:{role:'assistant',content:text},finish_reason:'stop'}]});
+  }
+  const enc=new TextEncoder();
+  return UK46_SSE(async ctl=>{
+    const send=s=>ctl.enqueue(enc.encode(s));let sent=0;
+    if(shape==='anthropic'){send('event: message_start\ndata: '+JSON.stringify({type:'message_start',message:{id,type:'message',role:'assistant',model:b.model,content:[],usage:{input_tokens:0,output_tokens:0}}})+'\n\n');
+      send('event: content_block_start\ndata: '+JSON.stringify({type:'content_block_start',index:0,content_block:{type:'text',text:''}})+'\n\n');}
+    const delta=t=>{if(!t)return;send(shape==='anthropic'?'event: content_block_delta\ndata: '+JSON.stringify({type:'content_block_delta',index:0,delta:{type:'text_delta',text:t}})+'\n\n'
+      :'data: '+JSON.stringify({id,object:'chat.completion.chunk',model:b.model,choices:[{index:0,delta:{content:t},finish_reason:null}]})+'\n\n');};
+    try{const acc=await streamComplete(opts,a=>{const c=String(a&&a.content||'');if(c.length>sent){delta(c.slice(sent));sent=c.length;}},null,'unkernel:'+shape);
+      const c=String(acc.content||'');if(c.length>sent)delta(c.slice(sent));}
+    catch(e){delta('\n[GlassBox: '+String(e&&e.message||e)+']');}
+    if(shape==='anthropic'){send('event: content_block_stop\ndata: {"type":"content_block_stop","index":0}\n\n');
+      send('event: message_delta\ndata: '+JSON.stringify({type:'message_delta',delta:{stop_reason:'end_turn'},usage:{output_tokens:0}})+'\n\n');
+      send('event: message_stop\ndata: {"type":"message_stop"}\n\n');}
+    else send('data: '+JSON.stringify({id,object:'chat.completion.chunk',model:b.model,choices:[{index:0,delta:{},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n');
+    ctl.close();
+  });
+}
+/* PURE-ish. MCP (streamable HTTP, JSON replies): GlassBox's tools, each call through toolInvoke and its approval gate. */
+/* PURE. The MCP messages answered without touching the app: who this server is, pings, and refusals. null = a tool request. */
+function uk46McpQuick(m){
+  const id=m&&m.id,reply=result=>({jsonrpc:'2.0',id,result}),err=(code,message)=>({jsonrpc:'2.0',id,error:{code,message}});
+  if(!m||m.jsonrpc!=='2.0')return err(-32600,'not JSON-RPC 2.0');
+  if(m.method==='initialize')return reply({protocolVersion:(m.params&&m.params.protocolVersion)||'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'glassbox-jet',version:String(typeof APP_BUILD!=='undefined'?APP_BUILD:'46')}});
+  if(m.method==='ping'||/^notifications\//.test(m.method||''))return reply({});
+  if(m.method!=='tools/list'&&m.method!=='tools/call')return err(-32601,'unknown method '+m.method);
+  return null;
+}
+async function uk46Mcp(m){
+  const q=uk46McpQuick(m);if(q)return q;
+  const reply=result=>({jsonrpc:'2.0',id:m.id,result}),err=(code,message)=>({jsonrpc:'2.0',id:m.id,error:{code,message}});
+  if(m.method==='tools/list')return reply({tools:[{name:'glassbox_open',description:'Open a GlassBox section by id (see glassbox_sections).',inputSchema:{type:'object',properties:{tab:{type:'string'}},required:['tab']}},
+      {name:'glassbox_sections',description:'List the GlassBox sections that are switched on.',inputSchema:{type:'object',properties:{}}},
+      {name:'glassbox_ask',description:'Ask any GlassBox model (or "auto" for the best free one) and get its answer.',inputSchema:{type:'object',properties:{prompt:{type:'string'},model:{type:'string'}},required:['prompt']}}]
+    .concat(toolCatalog().map(t=>({name:t.name,description:t.description||'',inputSchema:t.schema||{type:'object',properties:{}}})))});
+  if(m.method==='tools/call'){
+    const n=m.params&&m.params.name,a=(m.params&&m.params.arguments)||{};const text=t=>reply({content:[{type:'text',text:String(t)}]});
+    if(n==='glassbox_sections')return text(REGISTRY.tabs.filter(t=>t.id&&!tabHidden(t.id)).map(t=>t.id+' — '+t.text).join('\n'));
+    if(n==='glassbox_open'){if(!REGISTRY.tabs.some(x=>x.id===a.tab))return reply({content:[{type:'text',text:'no such section'}],isError:true});go(a.tab);return text('opened '+a.tab);}
+    if(n==='glassbox_ask'){const acc=await streamComplete({model:uk46Model(a.model,uk46Known()),messages:[{role:'user',content:String(a.prompt||'')}]},null,null,'unkernel:mcp');return text(acc.content||'');}
+    const r=await toolInvoke(String(n||''),a);
+    return reply({content:[{type:'text',text:typeof r==='string'?r:JSON.stringify(r)}],isError:!!(r&&r.error)});
+  }
+  return err(-32601,'unknown method '+m.method);
+}
+/* ── boot, terminals, files ── */
+async function uk46Boot(){
+  if(UK.vm||UK.busy)return;
+  const s=uk46Support();if(!s.ok){UK.err=s.why;UK.state='error';uk46Render();return;}
+  UK.busy=true;UK.state='loading';UK.err='';UK.msg='Loading unkernel…';uk46Render();
+  try{
+    const m=UK.mod||(UK.mod=await import(UK46_SDK));
+    const d=UK46_DISTROS[UK46.distro]||UK46_DISTROS.alpine;
+    UK.mem=new m.MemoryFs();uk46SeedFiles();
+    const inner=UK46.net==='off'?undefined:m.wispBackend(UK46.net==='own'&&UK46.relay?UK46.relay:UK46_RELAY);
+    const o={distro:UK46_MIRROR+d.file,memoryMiB:+UK46.memoryMiB||1024,mounts:{'/mnt/glassbox':UK.mem},
+      net:uk46Net(inner),onProgress:p=>{UK.msg=String(p&&(p.stage||p.message)||'');uk46Render();}};
+    if(UK46.persist&&m.openDataDisk){try{o.disks=[await m.openDataDisk({name:'glassbox-unkernel'})];}catch(e){UK.log.push('no persistent disk: '+e.message);}}
+    UK.vm=await m.createKernel(o);UK.state='on';UK.msg='';
+    UK.vm.exited.then(x=>{try{UK46_ATT.ctl&&UK46_ATT.ctl.abort();}catch(_){}UK.vm=null;UK.state='off';UK.terms.forEach(t=>{try{t.x&&t.x.dispose();}catch(_){}});UK.terms=[];UK.cur=-1;UK.msg='Linux stopped ('+(x&&x.kind||'')+')';uk46Render();});
+    await uk46Setup();await uk46NewTerm();uk46Detect();uk46Attach();
+  }catch(e){UK.state='error';UK.err=String(e&&e.message||e);try{UK.vm&&UK.vm.stop();}catch(_){}UK.vm=null;}
+  finally{UK.busy=false;uk46Render();}
+}
+/* What every boot writes: the glassbox command, the endpoints in the environment, GlassBox's skills where CLIs look for them. */
+async function uk46Setup(){
+  const sh=c=>UK.vm.exec('sh',['-c',c],{user:'root'}).catch(e=>({stderr:String(e)}));
+  UK.mem.writeFile('/bin/glassbox',uk46Script(),{mode:0o755});
+  await sh('ln -sf /mnt/glassbox/bin/glassbox /usr/local/bin/glassbox; chmod 755 /mnt/glassbox/bin/glassbox 2>/dev/null; '+
+    'printf "%s\\n" "export GLASSBOX=http://'+UK46_HOST+'" "export OPENAI_BASE_URL=http://'+UK46_HOST+'/v1" "export GLASSBOX_MCP=http://'+UK46_HOST+'/api/mcp" > /etc/profile.d/glassbox.sh; '+
+    'for h in /home/user /root; do [ -d $h ] || continue; mkdir -p $h/.agents $h/.claude; ln -sfn /mnt/glassbox/skills $h/.agents/skills; ln -sfn /mnt/glassbox/skills $h/.claude/skills; '+
+    'chown -h 1000:1000 $h/.agents/skills $h/.claude/skills 2>/dev/null; done; true');
+}
+/* GlassBox's files in Linux at /mnt/glassbox: the Studio project (two-way) and every skill as an Agent Skills folder. */
+function uk46SeedFiles(){
+  const m=UK.mem;m.mkdirp('/bin');m.mkdirp('/studio');m.mkdirp('/skills');
+  Object.entries(WS.files||{}).forEach(([k,v])=>{try{m.mkdirp('/studio/'+k.split('/').slice(0,-1).join('/'));m.writeFile('/studio/'+k,String(v));}catch(_){}});
+  (typeof SKILLS!=='undefined'?SKILLS:[]).filter(s=>s.name&&s.body).forEach(s=>{try{const f=as46Files(s);
+    Object.entries(f).forEach(([p,c])=>{m.mkdirp('/skills/'+p.split('/').slice(0,-1).join('/'));m.writeFile('/skills/'+p,c);});}catch(_){}});
+  m.onChange(c=>{const p=String(c&&c.path||'');if(!p.startsWith('/studio/'))return;const k=p.slice(8);
+    try{if(c.type==='remove'||c.type==='rm'){delete WS.files[k];}else if(m.exists(p)&&m.stat(p)&&!/dir/i.test(String(m.stat(p).type||''))){WS.files[k]=m.readText(p);}
+      clearTimeout(uk46SeedFiles._t);uk46SeedFiles._t=setTimeout(()=>{wsSave();try{renderStudio();}catch(_){}},400);}catch(_){}});
+}
+async function uk46NewTerm(cmd,args){
+  if(!UK.vm)return;
+  await ctLoadXterm38();
+  const host=$('#uk46-term');if(!host||!window.Terminal)return;
+  const T=window.Terminal.Terminal||window.Terminal;
+  const box=document.createElement('div');box.className='uk46-tbox';host.appendChild(box);
+  const x=new T({fontSize:13,cursorBlink:true,convertEol:false,theme:{background:'#0b0d12'}});const fit=window.FitAddon?new window.FitAddon.FitAddon():null;
+  if(fit)x.loadAddon(fit);x.open(box);try{fit&&fit.fit();}catch(_){}
+  const pty=await UK.vm.spawn(cmd||undefined,args||[],{cols:x.cols,rows:x.rows});
+  const t={x,fit,pty,box,name:cmd||'shell '+(UK.terms.length+1)};UK.terms.push(t);uk46Show(UK.terms.length-1);
+  pty.output.pipeTo(new WritableStream({write:b=>x.write(b)})).catch(()=>{});
+  x.onData(d=>pty.write(d));x.onResize(({cols,rows})=>{try{pty.resize(cols,rows);}catch(_){}});
+  new ResizeObserver(()=>{if(box.offsetParent)try{fit&&fit.fit();}catch(_){}}).observe(box);
+  pty.ended.then(()=>{x.write('\r\n[ended]\r\n');});
+  uk46Tabs();return t;
+}
+function uk46Show(i){UK.cur=i;UK.terms.forEach((t,k)=>{t.box.style.display=k===i?'':'none';if(k===i)try{t.fit&&t.fit.fit();t.x.focus();}catch(_){}});uk46Tabs();}
+function uk46Tabs(){const el=$('#uk46-tabs');if(!el)return;
+  el.innerHTML=UK.terms.map((t,i)=>`<button type="button" class="chip${i===UK.cur?' on':''}" data-uk46t="${i}">${esc(t.name)}</button>`).join('')+
+    (UK.vm?'<button type="button" class="chip" data-uk46t="new">＋ shell</button>':'');}
+/* Which CLIs are installed — they become models. */
+async function uk46Detect(){
+  if(!UK.vm)return[];
+  const r=await UK.vm.exec('sh',['-lc','for c in '+Object.values(UK46_CLIS).map(c=>c.bin).join(' ')+'; do command -v $c >/dev/null 2>&1 && echo $c; done']).catch(()=>({stdout:''}));
+  const bins=String(r.stdout||'').split(/\s+/).filter(Boolean);
+  UK46.clis=Object.keys(UK46_CLIS).filter(k=>bins.includes(UK46_CLIS[k].bin));saveUk46();uk46Models();uk46Render();return UK46.clis;
+}
+/* The CLIs as models in every model list (UK46_MODELS is declared with the other model lists). */
+function uk46Models(){
+  UK46_MODELS=(UK46.clis||[]).map(k=>({id:'unkernel/'+k,name:UK46_CLIS[k].label+' · in Linux (unkernel)',_unkernel:true,context_length:200000,
+    pricing:{prompt:'0',completion:'0'},top_provider:{max_completion_tokens:null},supported_parameters:['max_tokens']}));
+  try{mergeCatalog();}catch(_){}
+}
+/* A chat answered by a CLI running in Linux: the conversation as one prompt, the CLI's output streamed as the answer. */
+async function uk46CliChat(a,onUpdate,signal){
+  const k=String(a.model).slice('unkernel/'.length),c=UK46_CLIS[k];if(!c)throw new Error('unknown CLI: '+k);
+  if(!UK.vm){toast('Starting Linux for '+c.label+'…',3000);await uk46Boot();}
+  if(!UK.vm)throw new Error('Linux could not start: '+(UK.err||'unknown'));
+  const [cmd,args]=c.run(uk46Prompt(chatWithSystem(a.messages||[],a.system)));
+  const acc=accInit();acc.model=a.model;const t0=performance.now();
+  const pr=await UK.vm.spawn(cmd,args,{pty:false,cwd:'/home/user',user:'user',env:{TERM:'dumb',NO_COLOR:'1',GLASSBOX:'http://'+UK46_HOST,OPENAI_BASE_URL:'http://'+UK46_HOST+'/v1'}});
+  if(signal)signal.addEventListener('abort',()=>{try{pr.kill('SIGTERM');}catch(_){}},{once:true});
+  try{pr.stdin&&pr.stdin.getWriter().close();}catch(_){}
+  const dec=new TextDecoder();let err='';
+  const er=pr.stderr?new Response(pr.stderr).text().then(t=>{err=t;}):Promise.resolve();
+  await pr.stdout.pipeTo(new WritableStream({write:b=>{if(!acc.ttft)acc.ttft=performance.now()-t0;acc.content+=dec.decode(b,{stream:true}).replace(/\x1b\[[0-9;?]*[A-Za-z]/g,'');onUpdate&&onUpdate(acc,false);}}));
+  await er;const end=await (pr.ended||pr.exited||Promise.resolve({code:0}));
+  acc.elapsed=performance.now()-t0;acc.finishReason='stop';acc.cost=0;
+  if(!acc.content.trim())throw new Error(c.label+' printed nothing'+(err?': '+err.trim().slice(-300):'')+(end&&end.code?' (exit '+end.code+')':'')+' — open the Unkernel tab and run it once to sign in.');
+  onUpdate&&onUpdate(acc,true);return acc;
+}
+/* Install a CLI from the tab: runs in a visible terminal so its sign-in and questions are answered there. */
+async function uk46Install(k){
+  const c=UK46_CLIS[k];if(!c)return;if(!UK.vm)await uk46Boot();if(!UK.vm)return;
+  const deb=UK46.distro==='debian';
+  const line=(deb?'sudo apt-get update -qq && sudo apt-get install -y -qq nodejs npm git >/dev/null':'sudo apk add -q nodejs npm git')+' && sudo npm i -g '+c.pkg+' && echo && echo "'+c.label+' installed — run: '+c.bin+'"\n';
+  const t=UK.terms[UK.cur]||await uk46NewTerm();t.pty.write(line);
+  setTimeout(()=>uk46Detect(),60000);
+}
+function uk46Render(){
+  const st=$('#uk46-status');if(!st)return;
+  const s=uk46Support();
+  st.innerHTML=!s.ok?'<b>'+esc(s.why)+'</b>':UK.state==='on'?'<span class="localdot"></span><b>Linux is running</b> · '+esc((UK46_DISTROS[UK46.distro]||{}).label||'')+' · network '+(UK46.net==='off'?'off':'on')+(UK.msg?' · '+esc(UK.msg):'')
+    +(UK46_ATT.n?' · '+UK46_ATT.n+' terminal(s) attached from this Mac':'')
+    :UK.state==='loading'?'Starting… '+esc(UK.msg||''):UK.state==='error'?'<b style="color:var(--bad)">Could not start:</b> '+esc(UK.err):(UK.msg?esc(UK.msg)+' · ':'')+'Stopped. Boots in about a second after a first download of ~15 MB.';
+  const b=$('#uk46-boot');if(b){b.textContent=UK.state==='on'?'Power off':'Start Linux';b.disabled=UK.busy||!s.ok;}
+  const cl=$('#uk46-clis');if(cl)cl.innerHTML=Object.entries(UK46_CLIS).map(([k,c])=>`<button type="button" class="btn small ${UK46.clis.includes(k)?'ghost':''}" data-uk46i="${k}">${UK46.clis.includes(k)?'✓ '+esc(c.label)+' · a model now':'Install '+esc(c.label)}</button>`).join('');
+  uk46Tabs();
+}
+function initUk46(){
+  const v=$('#view-unkernel');if(!v||v._uk)return;v._uk=1;
+  const form=$('#uk46-form');
+  if(form){form.querySelector('[name=distro]').value=UK46.distro;form.querySelector('[name=net]').value=UK46.net;form.querySelector('[name=relay]').value=UK46.relay||'';
+    form.querySelector('[name=mem]').value=UK46.memoryMiB;form.querySelector('[name=persist]').checked=UK46.persist!==false;
+    form.onchange=()=>{UK46.distro=form.querySelector('[name=distro]').value;UK46.net=form.querySelector('[name=net]').value;UK46.relay=form.querySelector('[name=relay]').value.trim();
+      UK46.memoryMiB=Math.max(256,Math.min(4096,+form.querySelector('[name=mem]').value||1024));UK46.persist=form.querySelector('[name=persist]').checked;saveUk46();};}
+  v.addEventListener('click',async e=>{
+    const t=e.target.closest('[data-uk46t]');if(t){if(t.dataset.uk46t==='new')await uk46NewTerm();else uk46Show(+t.dataset.uk46t);return;}
+    const i=e.target.closest('[data-uk46i]');if(i)return uk46Install(i.dataset.uk46i);
+    if(e.target.closest('#uk46-boot')){if(UK.vm){try{UK.terms[UK.cur]&&UK.terms[UK.cur].pty.write('sudo poweroff\n');setTimeout(()=>{try{UK.vm&&UK.vm.stop();}catch(_){}},4000);}catch(_){}}else uk46Boot();}
+    if(e.target.closest('#uk46-detect'))uk46Detect();
+  });
+  uk46Models();uk46Render();
+}
+/* Terminals on this machine attached through the bridge (`node glassbox-bridge.mjs attach` in Ghostty, Warp, Terminal…):
+   the bridge hands each one to this page, which gives it a shell of its own in Linux. */
+const UK46_ATT={on:false,n:0};
+async function uk46Attach(){
+  if(UK46_ATT.on||!UK.vm||typeof BRIDGE_INFO==='undefined'||!BRIDGE_INFO||BRIDGE_KIND!=='local')return;
+  UK46_ATT.on=true;const base=bridgeBase(),H={'Content-Type':'application/json','X-GlassBox-Token':BRIDGE_TOKEN};const S=new Map();
+  const out=(sid,b,end)=>fetch(base+'/uk/host/out',{method:'POST',headers:H,body:JSON.stringify({sid,b64:b?uk46B64(b):'',end:!!end}),signal:deadline(DL_LOCAL)}).catch(()=>{});
+  try{
+    UK46_ATT.ctl=new AbortController();
+    const r=await fetch(base+'/uk/host',{headers:{'X-GlassBox-Token':BRIDGE_TOKEN},signal:UK46_ATT.ctl.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){const {value,done}=await rd.read();if(done||!UK.vm)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);let m;try{m=JSON.parse(line);}catch(_){continue;}
+        if(m.t==='open'){const pty=await UK.vm.spawn(undefined,[],{cols:m.cols,rows:m.rows});S.set(m.sid,pty);UK46_ATT.n++;uk46Render();
+          let q=[],t=null;const flush=()=>{t=null;const n=q.reduce((a,b)=>a+b.length,0),all=new Uint8Array(n);let o=0;q.forEach(b=>{all.set(b,o);o+=b.length;});q=[];if(n)out(m.sid,all);};
+          pty.output.pipeTo(new WritableStream({write:b=>{q.push(b);if(!t)t=setTimeout(flush,15);}})).catch(()=>{});
+          pty.ended.then(()=>{flush();out(m.sid,null,true);S.delete(m.sid);UK46_ATT.n--;uk46Render();});}
+        else if(m.t==='in'){const p=S.get(m.sid);if(p)p.write(Uint8Array.from(atob(m.b64||''),c=>c.charCodeAt(0)));}
+        else if(m.t==='resize'){const p=S.get(m.sid);if(p)try{p.resize(m.cols,m.rows);}catch(_){}}
+        else if(m.t==='close'){const p=S.get(m.sid);if(p)try{p.close();}catch(_){}}}}
+  }catch(_){}
+  finally{UK46_ATT.on=false;S.forEach(p=>{try{p.close();}catch(_){}});if(UK.vm)setTimeout(uk46Attach,3000);}
+}
+const uk46B64=b=>{let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);};
+/* The guest's network: the name `glassbox` is this page, everything else goes out through the relay (or nowhere when the
+   internet is off). unkernel's own fetchRoutes answers GET only, and MCP, chat and `glassbox ask` need POST with a body, so
+   this is a small HTTP/1.1 server on the connection itself: one request per connection, the reply streamed (chunked). */
+const UK46_IP='198.51.100.46';
+/* PURE. Is a name the guest looks up this page? (`glassbox`, or `glassbox.<search domain>` from the guest's resolver) */
+function uk46IsMine(n){return new RegExp('^'+UK46_HOST+'(\\.|$)','i').test(String(n||''));}   // a documentation-only address: nothing real lives there
+function uk46Net(inner){
+  const mine=uk46IsMine;
+  return{
+    lookup(name){if(mine(name))return Promise.resolve([UK46_IP]);
+      return inner?inner.lookup(name):Promise.reject(Object.assign(new Error('ENOTFOUND '+name),{code:'ENOTFOUND'}));},
+    connect(addr,ev){
+      if(addr&&addr.host===UK46_IP)return uk46Conn(ev);
+      if(inner)return inner.connect(addr,ev);
+      setTimeout(()=>ev.onClose(Object.assign(new Error('the internet is off for this Linux'),{code:'ECONNREFUSED'})),0);
+      return{write(){},end(){},destroy(){},pause(){},resume(){},buffered:0};
+    },
+    close(){try{inner&&inner.close&&inner.close();}catch(_){}}
+  };
+}
+/* PURE. One HTTP/1.1 request from the bytes so far: null until it is complete; `cont` when the client waits for 100 Continue. */
+function uk46ParseReq(buf){
+  const s=new TextDecoder('latin1').decode(buf);const i=s.indexOf('\r\n\r\n');if(i<0)return null;
+  const lines=s.slice(0,i).split('\r\n'),[method,target]=lines[0].split(' ');const h={};
+  lines.slice(1).forEach(l=>{const k=l.indexOf(':');if(k>0)h[l.slice(0,k).trim().toLowerCase()]=l.slice(k+1).trim();});
+  const start=i+4;
+  if(/chunked/i.test(h['transfer-encoding']||'')){
+    const parts=[];let p=start;
+    for(;;){const e=s.indexOf('\r\n',p);if(e<0)return{wait:true,cont:/100-continue/i.test(h.expect||'')};const n=parseInt(s.slice(p,e),16);if(isNaN(n))return{bad:true};
+      if(n===0){if(s.indexOf('\r\n',e+2)<0&&s.length<e+4)return{wait:true};return{method,target,h,body:new Uint8Array(parts.reduce((a,b)=>a.concat(Array.from(b)),[])),used:e+4};}
+      if(buf.length<e+2+n+2)return{wait:true};parts.push(buf.subarray(e+2,e+2+n));p=e+2+n+2;}
+  }
+  const len=+(h['content-length']||0);if(buf.length<start+len)return{wait:true,cont:/100-continue/i.test(h.expect||'')&&buf.length===start};
+  return{method,target,h,body:buf.slice(start,start+len),used:start+len};
+}
+function uk46Conn(ev){
+  let buf=new Uint8Array(0),done=false,contSent=false;const enc=new TextEncoder();
+  const send=x=>{if(!done)ev.onData(typeof x==='string'?enc.encode(x):x);};
+  const finish=()=>{if(done)return;done=true;ev.onEnd();ev.onClose(null);};
+  const go=async()=>{
+    const r=uk46ParseReq(buf);if(!r)return;
+    if(r.bad){send('HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n');return finish();}
+    if(r.wait){if(r.cont&&!contSent){contSent=true;send('HTTP/1.1 100 Continue\r\n\r\n');}return;}
+    buf=new Uint8Array(0);
+    let res;try{res=await uk46Api(new Request('http://'+UK46_HOST+(String(r.target||'/').replace(/^https?:\/\/[^/]+/i,'')||'/'),
+      {method:r.method,headers:{'content-type':r.h['content-type']||'application/json'},body:/^(GET|HEAD)$/i.test(r.method)?undefined:r.body}));}
+    catch(e){res=new Response(String(e&&e.message||e),{status:500});}
+    send('HTTP/1.1 '+res.status+' '+(res.statusText||'OK')+'\r\nContent-Type: '+(res.headers.get('content-type')||'text/plain')+
+      (res.headers.get('x-glassbox-model')?'\r\nX-GlassBox-Model: '+res.headers.get('x-glassbox-model'):'')+'\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n');
+    if(res.body&&!/^HEAD$/i.test(r.method)){const rd=res.body.getReader();
+      for(;;){const {value,done:d}=await rd.read();if(d)break;if(value&&value.length){send(value.length.toString(16)+'\r\n');send(value);send('\r\n');}}}
+    send('0\r\n\r\n');finish();
+  };
+  queueMicrotask(()=>ev.onConnect());
+  return{write(d){if(done)return;const n=new Uint8Array(buf.length+d.length);n.set(buf);n.set(d,buf.length);buf=n;go().catch(()=>finish());},
+    end(){},destroy(){done=true;},pause(){},resume(){},buffered:0};
+}
+
+/* ═══════════════════ PASS 46 — AGENT SKILLS (agentskills.io/specification) ═══════════════════
+   A skill is a folder: SKILL.md (YAML front matter + Markdown) and, optionally, scripts/, references/, assets/. Skills here now
+   keep the whole folder, check it against the specification (strictly, but load leniently as the client guide says), export it
+   back as a folder (zip), and disclose it the way the spec intends: names and descriptions up front, the body when the model asks
+   for it (load_skill), and a bundled file only when the body points at it (read_skill_file). Inside Linux (Unkernel) every skill
+   is a real folder in ~/.agents/skills and ~/.claude/skills, so the CLIs there find them too. */
+const AS46_NAME=/^[a-z0-9]+(-[a-z0-9]+)*$/;
+/* PURE. The small YAML a SKILL.md uses: key: value, quoted values, | and > blocks, one nested map (metadata), lists.
+   Lenient where the guide asks: an unquoted value with a colon in it is kept whole, not refused. */
+function as46Yaml(head){
+  const out={},lines=String(head||'').replace(/\r/g,'').split('\n');let i=0;
+  const unq=v=>{v=v.trim();if(/^".*"$/.test(v))return v.slice(1,-1).replace(/\\"/g,'"').replace(/\\n/g,'\n');if(/^'.*'$/.test(v))return v.slice(1,-1).replace(/''/g,"'");return v;};
+  while(i<lines.length){
+    const l=lines[i];const m=/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(l);if(!m){i++;continue;}
+    const k=m[1],v=m[2];i++;
+    if(/^[|>][+-]?\s*$/.test(v)){const fold=v[0]==='>',buf=[];while(i<lines.length&&(/^\s+\S/.test(lines[i])||!lines[i].trim())){buf.push(lines[i].replace(/^\s{1,4}/,''));i++;}
+      out[k]=(fold?buf.join(' ').replace(/\s+\n/g,'\n'):buf.join('\n')).trim();continue;}
+    if(v.trim()===''){const map={},arr=[];while(i<lines.length&&/^\s+\S/.test(lines[i])){const s=lines[i].trim();const mm=/^([^:]+):\s*(.*)$/.exec(s);
+        if(/^-\s+/.test(s))arr.push(unq(s.replace(/^-\s+/,'')));else if(mm)map[mm[1].trim()]=unq(mm[2]);i++;}
+      out[k]=arr.length?arr:map;continue;}
+    out[k]=unq(v);
+  }
+  return out;
+}
+/* PURE. A SKILL.md read the way the client guide asks: front matter and body, plus what is wrong with it. */
+function as46Parse(text,dir){
+  const t=String(text||'').replace(/^﻿/,'');
+  const fm=/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/.exec(t);
+  const y=fm?as46Yaml(fm[1]):{};const body=(fm?t.slice(fm[0].length):t).trim();
+  const md=Object.assign({},y.metadata&&typeof y.metadata==='object'&&!Array.isArray(y.metadata)?y.metadata:{});
+  const x={name:String(y.name||dir||'').trim(),description:String(y.description||'').trim(),license:y.license?String(y.license):'',
+    compatibility:y.compatibility?String(y.compatibility):'',metadata:md,allowedTools:y['allowed-tools']?String(y['allowed-tools']):'',body,frontMatter:!!fm};
+  return Object.assign(x,as46Validate(x,dir));
+}
+/* PURE. Errors (the specification's rules) and warnings; `load` says whether a client should still load it. */
+function as46Validate(x,dir){
+  const e=[],w=[];const n=String(x&&x.name||'');
+  if(!x||!x.frontMatter)e.push('no YAML front matter (--- name / description --- at the top)');
+  if(!n)e.push('name is missing');
+  else{if(n.length>64)e.push('name is longer than 64 characters');
+    if(!AS46_NAME.test(n))e.push('name may use only a-z, 0-9 and single hyphens, not at the start or end');
+    if(dir&&n!==dir)w.push('name "'+n+'" does not match its folder "'+dir+'"');}
+  const d=String(x&&x.description||'');
+  if(!d)e.push('description is missing');else if(d.length>1024)e.push('description is longer than 1024 characters');
+  if(x&&x.compatibility&&x.compatibility.length>500)e.push('compatibility is longer than 500 characters');
+  if(x&&x.metadata&&Object.values(x.metadata).some(v=>typeof v!=='string'))e.push('metadata values must be strings');
+  if(x&&x.body&&x.body.length>20000)w.push('the body is long ('+Math.round(x.body.length/4)+' tokens); the spec suggests under 5,000 and moving detail to references/');
+  return{errors:e,warnings:w,load:!!(n&&d)};
+}
+/* PURE. A skill as its SKILL.md text, front matter in the specification's form. */
+function as46Md(sk){
+  const q=v=>/[:#\-\n"']|^\s|\s$/.test(String(v))?JSON.stringify(String(v)):String(v);
+  const L=['---','name: '+q(sk.name),'description: '+q(sk.desc||sk.description||'')];
+  if(sk.license)L.push('license: '+q(sk.license));
+  if(sk.compatibility)L.push('compatibility: '+q(sk.compatibility));
+  if(sk.metadata&&Object.keys(sk.metadata).length){L.push('metadata:');Object.entries(sk.metadata).forEach(([k,v])=>L.push('  '+k+': '+q(v)));}
+  if(sk.allowedTools)L.push('allowed-tools: '+q(sk.allowedTools));
+  return L.concat(['---','',String(sk.body||'')]).join('\n')+'\n';
+}
+/* PURE. A skill as the files of its folder, keyed by path under the skills root. */
+function as46Files(sk){
+  const nm=AS46_NAME.test(sk.name)?sk.name:String(sk.name||'skill').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,64)||'skill';
+  const out={[nm+'/SKILL.md']:as46Md(sk)};
+  Object.entries(sk.files||{}).forEach(([p,c])=>{const k=String(p).replace(/^\/+/,'');if(k&&!/\.\./.test(k)&&k!=='SKILL.md')out[nm+'/'+k]=String(c);});
+  return out;
+}
+/* PURE. Skills found in a set of files (a folder picked from disk, a zip, a repo): every SKILL.md with the files beside it. */
+function as46FromFiles(files){
+  const paths=Object.keys(files||{});const out=[];
+  paths.filter(p=>/(^|\/)SKILL\.md$/i.test(p)).forEach(p=>{
+    const base=p.replace(/SKILL\.md$/i,''),dir=base.replace(/\/$/,'').split('/').pop()||'';
+    const x=as46Parse(files[p],dir);if(!x.load)return out.push({skip:true,path:p,errors:x.errors});
+    const res={};paths.forEach(q=>{if(q!==p&&q.startsWith(base)&&!/(^|\/)SKILL\.md$/i.test(q.slice(base.length)))res[q.slice(base.length)]=files[q];});
+    out.push({name:x.name,desc:x.description,body:x.body,license:x.license,compatibility:x.compatibility,metadata:x.metadata,allowedTools:x.allowedTools,
+      files:res,errors:x.errors,warnings:x.warnings,path:p});
+  });
+  return out;
+}
+/* Add parsed skills to the app's list (switched off, like every import), replacing one of the same name only when asked. */
+function as46Add(list,src,replace){
+  let n=0,skipped=0;
+  list.forEach(k=>{if(k.skip){skipped++;return;}
+    const i=SKILLS.findIndex(s=>s.name===k.name);if(i>=0&&!replace){skipped++;return;}
+    const rec={id:uid(),name:k.name,desc:k.desc,body:String(k.body||'').slice(0,40000),tags:['agent-skill'],on:false,chars:Math.min(String(k.body||'').length,40000),
+      source:src||'',license:k.license||'',compatibility:k.compatibility||'',metadata:k.metadata||{},allowedTools:k.allowedTools||'',files:as46Cap(k.files)};
+    if(i>=0)SKILLS[i]=Object.assign(SKILLS[i],rec,{id:SKILLS[i].id,on:SKILLS[i].on});else SKILLS.push(rec);n++;});
+  saveSkills();return{n,skipped};
+}
+/* PURE. Bundled files kept with a skill: text only, 200 KB in all, so a skill never fills the browser's storage. */
+function as46Cap(files){
+  const out={};let total=0;
+  Object.entries(files||{}).sort((a,b)=>String(a[1]).length-String(b[1]).length).forEach(([p,c])=>{
+    const s=String(c);if(/[\x00-\x08\x0e-\x1f]/.test(s.slice(0,2000)))return;if(total+s.length>200000)return;total+=s.length;out[p]=s;});
+  return out;
+}
+/* The whole folder from GitHub: SKILL.md and every text file under it. */
+async function as46FromRepo(repo,skillPaths){
+  const r=await fetch('https://api.github.com/repos/'+repo+'/git/trees/HEAD?recursive=1',{signal:deadline(DL_API)});
+  if(!r.ok)throw new Error('GitHub answered '+r.status);
+  const tree=((await r.json()).tree||[]).filter(x=>x.type==='blob'&&x.size<120000);
+  const want=(skillPaths&&skillPaths.length?skillPaths:tree.filter(x=>/(^|\/)SKILL\.md$/i.test(x.path)).map(x=>x.path)).slice(0,40);
+  const bases=want.map(p=>p.replace(/SKILL\.md$/i,''));
+  const files={};
+  for(const x of tree){if(!bases.some(b=>x.path.startsWith(b)))continue;if(!/(^|\/)SKILL\.md$/i.test(x.path)&&!/\.(md|txt|py|sh|js|mjs|ts|json|ya?ml|toml|csv|html|css|sql|r|rb|go|rs)$/i.test(x.path))continue;
+    try{files[x.path]=await (await fetch('https://raw.githubusercontent.com/'+repo+'/HEAD/'+x.path.split('/').map(encodeURIComponent).join('/'),{signal:deadline(DL_API)})).text();}catch(_){}}
+  return as46FromFiles(files);
+}
+/* A folder (or files) picked from this device. */
+async function as46FromPicked(fileList){
+  const files={};
+  for(const f of Array.from(fileList||[])){if(f.size>120000)continue;const p=(f.webkitRelativePath||f.name).replace(/^\/+/,'');try{files[p]=await f.text();}catch(_){}}
+  if(!Object.keys(files).some(p=>/(^|\/)SKILL\.md$/i.test(p))&&Object.keys(files).length===1){const[p]=Object.keys(files);files['picked/SKILL.md']=files[p];delete files[p];}
+  return as46FromFiles(files);
+}
+async function as46Export(sk){
+  const f=as46Files(sk);
+  downloadBlob(Object.keys(f)[0].split('/')[0]+'.zip',await makeZip(f));
+}
+/* PURE. The catalog the model sees (tier 1): names and descriptions of the skills that are on. */
+function as46Catalog(skills){
+  const on=(skills||[]).filter(s=>s&&s.on!==false&&s.body&&s.name);
+  if(!on.length)return '';
+  return 'Skills you can load (call load_skill with the name when a task matches one):\n<available_skills>\n'+
+    on.slice(0,60).map(s=>'  <skill><name>'+s.name+'</name><description>'+String(s.desc||s.description||'').slice(0,300)+'</description></skill>').join('\n')+'\n</available_skills>';
+}
+function renderAs46(){
+  const h=$('#as46');if(!h)return;
+  const bad=SKILLS.map(s=>({s,v:as46Validate(Object.assign({frontMatter:true,description:s.desc||''},s),'')})).filter(x=>x.v.errors.length);
+  h.innerHTML=`<div class="card"><h3 style="margin-top:0">Agent Skills — the open format</h3>
+    <p class="help">Skills follow <a href="https://agentskills.io/specification" target="_blank" rel="noopener">agentskills.io</a>: a folder with SKILL.md and, if it needs them, scripts/, references/ and assets/. Models see each skill's name and description, load the instructions when a task matches, and open a bundled file only when the instructions point at it. The same folders work in Claude Code, Codex, Gemini CLI and the others — and in Linux (Unkernel) they are in ~/.agents/skills already.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn ghost small">Import a skill folder<input type="file" id="as46-dir" webkitdirectory multiple hidden></label>
+      <label class="btn ghost small">Import SKILL.md files<input type="file" id="as46-file" accept=".md,text/markdown" multiple hidden></label>
+      <select id="as46-pick" aria-label="Skill to export" style="flex:1 1 200px">${SKILLS.map((s,i)=>`<option value="${i}">${esc(s.name)}</option>`).join('')}</select>
+      <button class="btn ghost small" id="as46-export" type="button">Export as a folder (.zip)</button></div>
+    <p class="help" style="margin-top:8px">${SKILLS.length} skill(s) · ${SKILLS.filter(s=>s.files&&Object.keys(s.files).length).length} with bundled files · ${bad.length?'<b>'+bad.length+' do not meet the specification</b> (they still load): '+bad.slice(0,6).map(x=>esc(x.s.name)+' — '+esc(x.v.errors[0])).join('; '):'all meet the specification'}</p></div>`;
+  const imp=async(fl,src)=>{const list=await as46FromPicked(fl);const r=as46Add(list,src,true);toast(r.n+' skill(s) imported'+(r.skipped?', '+r.skipped+' skipped (no name or description)':'')+' — switched off until a task needs them',4500);renderAs46();};
+  $('#as46-dir').onchange=e=>imp(e.target.files,'folder');$('#as46-file').onchange=e=>imp(e.target.files,'file');
+  $('#as46-export').onclick=()=>{const s=SKILLS[+$('#as46-pick').value];if(s)as46Export(s);};
 }
 
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
@@ -68131,7 +68761,7 @@ const TAB_GROUPS=[
   {id:'make',  label:'Create',           icon:'🎨',
    views:['gen','design','studio','three','spline','office','creations','artifacts']},
   {id:'build', label:'Build & ship',     icon:'🏗',
-   views:['factory','forge','library','specs','handoff','harnesshub','launch','webos','connect']},
+   views:['factory','forge','library','specs','handoff','harnesshub','launch','webos','unkernel','connect']},
   {id:'models',label:'Models & cost',    icon:'🎚',
    views:['modelhub','models','local','metrics','graphs','viz','evolve','playbooks','learn']},
   {id:'agents',label:'Agents & teams',   icon:'🤖',
@@ -75707,7 +76337,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='6771e1d73831f3c2';
+const APP_BUILD='56527fd216bc4ae2';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -79238,6 +79868,7 @@ function go(view){
   if(view==='metrics')panelGuard(view,()=>renderMetrics());
   if(view==='pane')panelGuard(view,()=>{renderPane();renderPaneLive();});
   if(view==='terminal')panelGuard(view,()=>{renderTerm();cloudRender();});
+  if(view==='unkernel')panelGuard(view,()=>{initUk46();uk46Render();});
   if(view==='assistant')panelGuard(view,()=>renderAsst());
   if(view==='brain')panelGuard(view,()=>{recallRender38();dreamRender38();renderBrainDomains();renderBrainConsole();renderTraces();});
   if(view==='settings')panelGuard(view,()=>renderProjects());
@@ -79616,7 +80247,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,

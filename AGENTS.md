@@ -93,5 +93,17 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - The free tiers are shared per network: a long test session can use up OVH/LLM7 for an hour. Test hand-offs with scripted
     replies, real answers with few calls.
 
+- Pass 46 (dev/pass46): Unkernel (`uk46*`) and Agent Skills (`as46*`).
+  - Linux needs JSPI (`WebAssembly.Suspending`); `uk46Support` says why not. The SDK and distros are pinned (`UK46_VER`).
+  - The guest reaches GlassBox only as `http://glassbox` (`UK46_IP`, TEST-NET-2) through the custom net backend `uk46Net` and
+    the one-request HTTP server `uk46Conn`; `uk46Api` is the whole surface. Do not use unkernel's `fetchRoutes` (GET/HEAD only).
+    Anything that changes something goes through `toolInvoke` and its trust gate, like every other tool call.
+  - A CLI in Linux is a model `unkernel/<cli>` (`UK46_MODELS` joins `CATALOG`, `streamChat` routes it to `uk46CliChat`).
+  - Attach: bridge `/uk/*`. One attach key per machine, `~/.glassbox/attach-key` (0600), reused by every bridge that starts
+    (a second bridge used to replace it and lock the first one's terminals out).
+  - Skills are Agent Skills folders: `as46Parse`/`as46Validate` hold the spec; the model gets the catalog in `load_skill`'s
+    description, the body when it loads one, other files through `read_skill_file`.
+  - Check: `node dev/pass46/pw/uk46.mjs <url> chromium` and `… webkit`, with the bridge running (real kernel, real network).
+
 ## Deploy
 `vercel --prod --yes --scope cloud-ops-game-time` from this folder, then confirm the live `GlassBox.html` hash equals the local one.

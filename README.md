@@ -77,6 +77,27 @@ one reports *why*, because an unexplained warning is noise.
 
 ## What the latest passes added
 
+**Unkernel — a real Linux in a tab, wired into the rest of GlassBox (pass 46).** The 🖥 Unkernel tab boots Linux 7
+compiled to WebAssembly ([unkernel](https://unkernel.dev), MIT) on your own device in about two seconds: Alpine or Debian, a real
+package manager, the internet (through unkernel's public Wisp relay, your own, or off), a disk that keeps your changes, and
+terminals. Inside it `http://glassbox/` is the app itself: a `glassbox` command (`glassbox tabs`, `glassbox open lab`,
+`glassbox ask "…"`), an OpenAI- and Anthropic-compatible endpoint for every GlassBox model, an MCP server with GlassBox's tools,
+and your Studio files at `/mnt/glassbox/studio` both ways. So Claude Code, Codex, Kimi, Gemini, OpenCode or Qwen Code installed
+there (one tap each) can work the rest of GlassBox — and anything that changes something still waits for your approval. Each CLI
+also becomes a model (*Claude Code · in Linux*) in every model list. A terminal on your computer — Ghostty, Warp, Terminal —
+can open a shell in that Linux: start the bridge, then `node glassbox-bridge.mjs attach`. Needs a browser with JSPI
+(Chrome/Edge 137+, Firefox 153+, Safari 27+); the tab says so when it is missing.
+
+**Agent Skills (pass 46).** Skills follow the [Agent Skills](https://agentskills.io/specification) format: a folder with a
+`SKILL.md` (name, description, optional licence, compatibility, metadata, allowed-tools) plus scripts, references and assets.
+Import a folder, `SKILL.md` files, or a GitHub repo; each is checked against the spec; export them all as a zip. Models see a
+catalog, load a skill's body when it is relevant, and read its other files only when they need them. The same folders appear
+inside Unkernel at `~/.agents/skills` and `~/.claude/skills`, so the CLIs there use them too.
+
+**Adaption (pass 46).** [Adaption](https://adaptionlabs.ai)'s hosted MCP server is a connector (datasets, synthetic data,
+AutoScientist fine-tuning; training launches wait for approval), its skill pack is in the Stack, and the models you train
+appear as a provider once you paste your Adaption key.
+
 **Auto · free — every feature works with no key, and keeps working (pass 45).** With no key, the app answers with
 *Auto · free*: it picks the best free model for the kind of task — code, reasoning, a quick question, a long document — from
 lists each free provider publishes, read live at start and every six hours (no more hard-coded lists that go stale: the one
