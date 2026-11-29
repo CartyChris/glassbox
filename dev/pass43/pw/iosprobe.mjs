@@ -3,6 +3,8 @@
 import { webkit } from 'playwright';
 const [url, gap = '34'] = process.argv.slice(2);
 const b = await webkit.launch(); const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
+  // tests never touch services running on this machine (a real Unsloth Studio on 8888 answers without CORS, which WebKit reports as a page error)
+await ctx.route(/:(11434|8791|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort());
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 160)));
 await p.addInitScript(g => { try { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); } catch (_) {}
   Object.defineProperty(navigator, 'standalone', { get: () => true });
@@ -45,10 +47,10 @@ const r = await p.evaluate(async () => {
   go('assistant'); await raf(); const ta = document.getElementById('asst-input');
   const y0 = dock.getBoundingClientRect().top, g0 = cs(de).getPropertyValue('--vgap39').trim();
   ta.focus(); await sleep(120);
-  const hid = de.getAttribute('data-kb') === '1' && (cs(dock).visibility === 'hidden' || +cs(dock).opacity === 0 || /matrix/.test(cs(dock).transform));
+  const hid = dock.getAttribute('data-kb') === '1' && (cs(dock).visibility === 'hidden' || +cs(dock).opacity === 0 || /matrix/.test(cs(dock).transform));
   const gKb = cs(de).getPropertyValue('--vgap39').trim();
   ta.blur(); await sleep(450);
-  o.keyboard = { hiddenWhileTyping: hid, gapFrozen: gKb === g0, back: de.getAttribute('data-kb') !== '1' && Math.abs(dock.getBoundingClientRect().top - y0) < 1 && cs(dock).visibility !== 'hidden' };
+  o.keyboard = { hiddenWhileTyping: hid, gapFrozen: gKb === g0, back: dock.getAttribute('data-kb') !== '1' && Math.abs(dock.getBoundingClientRect().top - y0) < 1 && cs(dock).visibility !== 'hidden' };
   o.keyboardOk = o.keyboard.hiddenWhileTyping && o.keyboard.gapFrozen && o.keyboard.back;
   // 6. the last thing on a long page scrolls clear of the bar
   o.clearance = {};

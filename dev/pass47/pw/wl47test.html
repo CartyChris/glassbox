@@ -1,0 +1,33 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wllama on this device</title>
+<style>body{font:15px -apple-system,system-ui,sans-serif;margin:16px;background:#fff;color:#111}pre{white-space:pre-wrap;font-size:13px}b{font-size:18px}</style></head>
+<body><b id="h">running…</b><pre id="o"></pre>
+<script type="module">
+// Test page only (not shipped): load a small GGUF with wllama on WebGPU, answer, then reload itself once to see whether
+// the browser survives leaving a page whose model ran on the GPU. ?cpu=1 forces the CPU.
+const o = document.getElementById('o'), h = document.getElementById('h'); const log = s => { o.textContent += s + '\n'; };
+if (/reset=1/.test(location.search)) { sessionStorage.removeItem('runs'); history.replaceState(null, '', location.pathname + location.search.replace(/reset=1&?/, '')); }
+const T0 = performance.now(); setInterval(() => { h.dataset.t = Math.round((performance.now() - T0) / 1000) + ' s'; if (/running/.test(h.textContent)) h.textContent = 'running… ' + h.dataset.t; }, 1000);
+const runs = +(sessionStorage.getItem('runs') || 0) + 1; sessionStorage.setItem('runs', runs);
+log('run ' + runs + ' · ' + navigator.userAgent.replace(/.*\) /, '') + ' · gpu ' + !!navigator.gpu);
+const FIX = `(function(){try{const ok=WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,5,3,1,4,1]));if(ok&&!/force=1/.test(location.search))return;const M=WebAssembly.Memory;try{new M({address:'i64',initial:BigInt(1)});}catch(_){return;}const P=function(d){if(d&&(d.address==='i64'||d.index==='i64'))throw new TypeError('no 64-bit memory');return new M(d);};P.prototype=M.prototype;WebAssembly.Memory=P;window.__mem64fixed=true;}catch(_){}})();`;
+if (!/nofix=1/.test(location.search)) (0, eval)(FIX);
+log('memory64 compiles: ' + WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,5,3,1,4,1])) + ' · corrected: ' + !!window.__mem64fixed);
+try {
+  const V = 'https://cdn.jsdelivr.net/npm/@wllama/wllama@3.13.0/esm/';
+  const { Wllama } = await import(V + 'index.js');
+  const t0 = performance.now(); const blob = await (await fetch(new URLSearchParams(location.search).get('model') || new URL('../models/SmolLM2-135M-Instruct-Q4_K_M.gguf', location.href).href)).blob();   // dev47.mjs downloads it there
+  log('model fetched ' + Math.round(blob.size / 1048576) + ' MB in ' + Math.round(performance.now() - t0) + ' ms');
+  const w = new Wllama({ default: V + 'wasm/wllama.wasm' }, { suppressNativeLog: false, logger: { debug: () => {}, log: x => log('· ' + String(x).slice(0, 140)), warn: x => log('! ' + String(x).slice(0, 140)), error: x => log('✗ ' + String(x).slice(0, 200)) } });
+  const cpu = /cpu=1/.test(location.search);
+  const t1 = performance.now(); await w.loadModel([blob], Object.assign({ n_ctx: 2048 }, cpu ? { n_gpu_layers: 0 } : {}));
+  log('loaded in ' + Math.round(performance.now() - t1) + ' ms · WebGPU supported ' + w.isSupportWebGPU() + (cpu ? ' (CPU forced)' : ''));
+  const t2 = performance.now(); let text = '';
+  for await (const ch of await w.createChatCompletion({ messages: [{ role: 'user', content: 'Say hello in one short sentence.' }], max_tokens: 24, stream: true })) text += (ch.choices[0].delta.content || '');
+  log('answer in ' + Math.round(performance.now() - t2) + ' ms: ' + text.trim());
+  h.textContent = 'RUN ' + runs + ' OK';
+  if (runs < 2) { log('reloading in 2 s…'); setTimeout(() => location.reload(), 2000); }
+  else { h.textContent = 'BOTH RUNS OK — survived the reload'; sessionStorage.removeItem('runs'); }
+} catch (e) { h.textContent = 'FAILED'; log(String(e && e.stack || e)); }
+</script></body></html>

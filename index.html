@@ -3464,6 +3464,46 @@ html,body{overscroll-behavior:none}
 /* the moving background repaints the whole screen 60 times a second under the blur: still on a phone */
 @media (pointer:coarse){:root[data-fx="aurora"] body{animation:none}}
 </style>
+<style id="ds47">
+/* ═══════════════════ PASS 47 — nothing leaves the screen sideways ═══════════════════
+   On a phone (or a touch tablet) a page never scrolls sideways and nothing is pushed past its edge. Long words, links,
+   paths and model ids break; chips, buttons and option lists wrap; rows that hold a label beside its details stack;
+   grids cannot be blown wider than their column by one long line; and anything genuinely wide (a table, a code block,
+   a strip of chips) scrolls inside its own box. pw/hscroll47.mjs opens every page, every sub-tab and every disclosure
+   at 375, 390 and 430 wide and fails if one box or one line of text sticks out. */
+@media (max-width:760px),(pointer:coarse) and (max-width:1024px){
+  html,body{overflow-x:hidden;max-width:100%}
+  .view{overflow-x:hidden;overscroll-behavior-x:none;overflow-wrap:break-word}
+  .view :is(.wrap,.card,.col,.split>*,.grid>*,.row>*){min-width:0;max-width:100%}
+  .view :is(.mono,code,kbd,a,.bx-meta,.help,.muted,small,b,td,th){overflow-wrap:anywhere}
+  .view pre{max-width:100%;overflow-x:auto}
+  .view :is(img,video,canvas,iframe){max-width:100%}
+  /* WebKit counts a <select>'s longest option as width of the page even though the box fits (Ops, Transplant) */
+  .view select{max-width:100%;text-overflow:ellipsis;overflow:hidden}
+  /* a file picker has a fixed inner width ("Choose Files  no files selected") */
+  .view input[type=file]{max-width:100%;min-width:0;overflow:hidden}
+  .view label.chk{flex-wrap:wrap;min-width:0}
+  /* .btn,.chip{white-space:nowrap} is the one rule behind most of it: a long label could only ever grow */
+  .view :is(.chip,.btn){max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .view .chip{text-align:left;height:auto}
+  .view .chip>input{flex:0 0 auto}
+  /* a grid column is minmax(auto,1fr): one unbroken path in a row made the whole column, and the page, wider */
+  .bx-rows{grid-template-columns:minmax(0,1fr)}
+  .bx-row{flex-wrap:wrap}
+  .bx-row>div[style*="flex:1"]{flex:1 1 180px!important}
+  /* Local runtimes: the name was squeezed into a sliver beside a 44-character error and a start command */
+  .ds-arow{flex-wrap:wrap}
+  .ds-arow>div:first-child{flex:1 1 100%!important;min-width:0}
+  .ds-arow>:is(.help,code,.mono){max-width:100%!important}
+  /* library and trigger rows: the item shrinks and wraps its text; the short buttons beside it keep their size */
+  .lx-hit,.lx-meta{min-width:0}
+  .lx-meta b{white-space:normal;overflow-wrap:anywhere}   /* the whole name, wrapped, rather than cut with an ellipsis */
+  .lx-item>.btn{flex:0 0 auto;white-space:nowrap}
+  /* the webOS menu bar was a desktop-width strip; on a phone it takes two lines instead of losing its clock and buttons */
+  .wos-menubar{flex-wrap:wrap;row-gap:2px}
+  .modal{max-height:86dvh;max-width:calc(100vw - 20px)}
+}
+</style>
 </head>
 <body>
 <div id="app">
@@ -5986,7 +6026,7 @@ html,body{overscroll-behavior:none}
         <div id="uk46-status" class="help" style="margin:8px 0"></div>
         <form id="uk46-form" class="row" style="gap:8px;flex-wrap:wrap;align-items:center" onsubmit="return false">
           <label class="field">Distribution <select name="distro"><option value="debian">Debian 13 · 78 MB (best for the CLIs)</option><option value="alpine">Alpine 3.24 · 4 MB</option></select></label>
-          <label class="field">Internet <select name="net"><option value="relay">through unkernel.dev's public relay</option><option value="own">through my own Wisp relay</option><option value="off">off</option></select></label>
+          <label class="field">Internet <select name="net"><option value="relay">through a public relay</option><option value="own">through my own Wisp relay</option><option value="off">off</option></select></label>
           <label class="field" style="flex:1 1 200px">Your relay <input name="relay" class="mono" placeholder="wss://your-relay.example/"></label>
           <label class="field">Memory (MiB) <input name="mem" type="number" min="256" max="4096" step="256" style="width:90px"></label>
           <label class="chip"><input type="checkbox" name="persist" style="margin:0"> keep changes (stored in this browser)</label>
@@ -5994,13 +6034,23 @@ html,body{overscroll-behavior:none}
         <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" id="uk46-boot" type="button">Start Linux</button>
           <button class="btn ghost small" id="uk46-detect" type="button">Look for CLIs again</button></div>
       </div>
-      <div class="card"><div id="uk46-tabs" class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
+      <div class="card"><div id="uk46-tabs" class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"></div><div id="uk47-links" class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
         <div id="uk46-term" style="height:56vh;min-height:320px;background:#0b0d12;border-radius:12px;overflow:hidden;padding:6px"></div></div>
       <div class="card"><h3 style="margin-top:0">Coding CLIs — each one becomes a model in every model list</h3>
         <div id="uk46-clis" class="row" style="gap:6px;flex-wrap:wrap"></div>
+        <h4 style="margin:12px 0 6px">Sign in with a subscription</h4>
+        <p class="help">Each CLI signs in its own way — a device code where it has one (Codex, Grok), its <span class="mono">/login</span> otherwise — in a terminal here. GlassBox never sees or keeps the account: the CLI stores it on this Linux's disk (keep "keep changes" on so it lasts). Links and codes it prints appear above the terminal as buttons.</p>
+        <div id="uk47-acct" class="row" style="gap:6px;flex-wrap:wrap"></div>
         <p class="help" style="margin-top:8px">Installs in a terminal above, so its sign-in happens there once and stays on the disk. Then pick <b>Claude Code · in Linux</b> (or any of them) in a model list anywhere — a chat, an agent, a council — and the answer comes from that CLI running here.</p></div>
+      <div class="card"><h3 style="margin-top:0">The bridge, inside this Linux</h3>
+        <p class="help">Everything that needs the GlassBox bridge — connectors that run a program (MCP over stdio, like <span class="mono">npx</span> or <span class="mono">uvx</span> servers), the subscription CLIs as models, the proxy for providers that refuse browsers, files — can use a bridge running here instead of on a computer. It works on a phone or a tablet, and stops when this Linux does.</p>
+        <div id="uk47-bstat" class="help" style="margin:8px 0"></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="uk47-bstart" type="button">Start the bridge in Linux</button>
+          <label class="chip"><input type="checkbox" id="uk47-bauto" style="margin:0"> start it whenever Linux starts</label></div>
+        <pre id="uk47-blog" class="mono" style="display:none;max-height:180px;overflow:auto;font-size:11px;white-space:pre-wrap;margin-top:8px"></pre>
+        <p class="help" style="margin-top:8px">A connector that drives an app on a computer — Unreal Engine, Blender, Godot — still needs that app to be reachable: from here it can reach the internet, not the computer next to you. For those, run the bridge on that computer, or point this Linux at your own Wisp relay on that network.</p></div>
       <div class="card"><h3 style="margin-top:0">GlassBox, from inside Linux</h3>
-        <pre class="mono" style="white-space:pre-wrap;font-size:12px">glassbox help                      everything below, in the shell
+        <pre class="mono" style="white-space:pre;overflow-x:auto;font-size:12px">glassbox help                      everything below, in the shell
 glassbox ask "summarise my notes"  any GlassBox model ("auto" = the best free one)
 glassbox open studio               move this window
 glassbox tool &lt;name&gt; '{json}'      run a GlassBox tool (changes wait for you)
@@ -7103,11 +7153,11 @@ const EFFORTS=['minimal','low','medium','high','xhigh','max'];
    Hydration is asynchronous, which costs nothing: an empty catalogue is the state a first run
    already handles, and mergeCatalog() is the same path a live fetch takes when it lands. */
 let REMOTE=[];
-let OLLAMA_MODELS=[],BRIDGE_MODELS=[],UK46_MODELS=[];
+let OLLAMA_MODELS=[],BRIDGE_MODELS=[],UK46_MODELS=[],DEV47_MODELS=[];
 let CATALOG=[],CATMAP=new Map();
 let opsReady=false;
 function mergeCatalog(){
-  CATALOG=[KL45_ROW].concat(UK46_MODELS,BRIDGE_MODELS,PROVIDER_MODELS,OLLAMA_MODELS,
+  CATALOG=[KL45_ROW].concat(UK46_MODELS,DEV47_MODELS,BRIDGE_MODELS,PROVIDER_MODELS,OLLAMA_MODELS,
     (typeof LOCAL_EXTRA_MODELS!=='undefined'?LOCAL_EXTRA_MODELS:[]),REMOTE);
   CATMAP=new Map(CATALOG.map(m=>[m.id,m]));
   buildProviderFilter();renderModels();modelListsRepaint();
@@ -16220,7 +16270,7 @@ async function mcpRpc(c,method,params){
   const headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream'};
   if(c.token)headers['Authorization']='Bearer '+c.token;
   if(c.kind==='mcp-stdio'){
-    if(!BRIDGE_INFO)throw new Error('This is a local command server — a browser cannot start a process, so the bridge has to. Start it from the Handoff tab.');
+    if(!BRIDGE_INFO)throw new Error('This is a local command server — a browser cannot start a process, so the bridge has to. Start it on a computer (Handoff tab), or on this device: Unkernel → Start the bridge in Linux.');
     let r;
     try{r=await bridgePost('/mcp',{cmd:c.cmd,rpc:body});}
     catch(e){
@@ -23718,6 +23768,7 @@ let BRIDGE_INFO=null;
 const BRIDGE_PORTS=[8791,8792,8890,9137,8787];
 function bridgeCandidates(){
   const list=[],u=(settings.bridge||'').replace(/\/$/,'');
+  if(uk47On())list.push('http://glassbox-linux.invalid:8791');
   if(u)list.push(u);
   BRIDGE_PORTS.forEach(p=>{const c='http://127.0.0.1:'+p;if(!list.includes(c))list.push(c);});
   return list;
@@ -24431,6 +24482,9 @@ function chatWithSystem(messages,system){
 async function streamChat(a,onUpdate,signal,label){
   const m=a&&a.model;
   if(m&&/^unkernel\//.test(m))return uk46CliChat(a,onUpdate,signal);
+  /* pass 47: a model on this device answers on this device or says why it cannot — it is never handed to a cloud model,
+     because the person chose it so that nothing they type leaves the device */
+  if(m&&(m==='browser/gemini-nano'||/^gguf\//.test(m)))return m==='browser/gemini-nano'?bai47Chat(a,onUpdate,signal):gg47Chat(a,onUpdate,signal);
   if(m===KL45_ID||(m&&FREE.on!==false&&!modelRunnable(m)&&kl45Has()))return kl45Run(a,onUpdate,signal,label);
   return streamChat45(a,onUpdate,signal,label);
 }
@@ -24713,6 +24767,7 @@ const FREE_NOT_CHAT=/embed|embedding|nomic|bge-|minilm|rerank|whisper|tts|clip/i
 function modelRunnable(model,st){
   const S=st||{apiKey:API_KEY,providers:PROVIDERS};
   if(!model)return false;
+  if(model==='browser/gemini-nano'||/^gguf\//.test(model))return dev47CanRun(model);
   if(/^unkernel\//.test(model))return !!(typeof UK46!=='undefined'&&(UK46.clis||[]).includes(model.slice(9))&&uk46Support().ok);
   if(model===KL45_ID)return kl45Avail(S.providers,S.bridge!=null?S.bridge:bridgeUp36(),(S.catalog||[]).filter(m=>m&&m._local).length);
   const head=String(model).split('/')[0];
@@ -24902,6 +24957,7 @@ function modelBadge(m){
   const row=typeof m==='object'&&m?m:((typeof CATMAP!=='undefined'&&CATMAP.get(id))||{id});
   if(id===KL45_ID)return{kind:'free',label:'FREE · AUTO',free:true,runnable:true};
   if(row._unkernel)return{kind:'local',label:'IN LINUX',free:true,runnable:true};
+  if(row._device)return{kind:'local',label:'ON DEVICE',free:true,runnable:modelRunnable(id)};
   if(row._local)return{kind:'local',label:'LOCAL · free',free:true,runnable:true};
   if(row._provider){
     const pv=(typeof PROVIDERS!=='undefined'?PROVIDERS:[]).find(p=>p.id===row._provider)||{};
@@ -35024,6 +35080,83 @@ function gauntletCases(g){
     antiWhat:'and with no skills on there is no catalog at all',
     anti:()=>g.as46Catalog([{name:'b',desc:'x',body:'y',on:false}]),antiExpect:v=>v===''});
 
+  add({id:'phone-nothing-scrolls-sideways',sub:'layout',uses:['lay47Reset','lay47Phone'],
+    what:'on a phone a page that is slid sideways (by focus, find-in-page, a script) is put back; on a wide screen nothing is touched',
+    run:()=>{const v=document.createElement('div');v.className='view';v.style.cssText='display:block;position:fixed;left:0;top:0;width:200px;height:50px;overflow:hidden;visibility:hidden;padding:0';
+      v.innerHTML='<div style="width:900px;height:10px"></div>';document.body.appendChild(v);
+      v.scrollLeft=120;const wide=v.scrollLeft,didWide=g.lay47Reset(v,false),afterWide=v.scrollLeft;
+      const didPhone=g.lay47Reset(v,true),afterPhone=v.scrollLeft;v.remove();
+      return [wide>0,!didWide&&afterWide===wide,didPhone&&afterPhone===0].join('|');},
+    expect:v=>v==='true|true|true',
+    antiWhat:'and a scroller that is not a page (a table, a chip row) keeps its sideways scroll',
+    anti:()=>{const d=document.createElement('div');d.style.cssText='position:fixed;width:100px;height:20px;overflow:auto;visibility:hidden';d.innerHTML='<div style="width:600px;height:5px"></div>';document.body.appendChild(d);d.scrollLeft=50;const r=g.lay47Reset(d,true);const x=d.scrollLeft;d.remove();return r+'|'+(x>0);},
+    antiExpect:v=>v==='false|true'});
+  add({id:'nano-says-where-it-is',sub:'device',uses:['bai47Support'],
+    what:'Chrome\'s built-in model: used where the browser has it; on iPhone, Android and other browsers the reason says what is true and what to use instead',
+    run:()=>{const has={LanguageModel:{availability(){}}};
+      return [g.bai47Support(has,'Mozilla/5.0 (Macintosh) Chrome/150.0').ok,/iPhone or iPad/.test(g.bai47Support({},'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0) Version/27.0 Mobile Safari').why),
+        /Android/.test(g.bai47Support({},'Mozilla/5.0 (Linux; Android 16) Chrome/150.0 Mobile').why),/148/.test(g.bai47Support({},'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0').why)].join('|');},
+    expect:v=>v==='true|true|true|true',
+    antiWhat:'and no browser is told it can when it has no LanguageModel',
+    anti:()=>['Mozilla/5.0 (Macintosh) Chrome/150.0','Mozilla/5.0 (Macintosh) Version/27.0 Safari','Mozilla/5.0 (X11) Firefox/150.0'].map(u=>g.bai47Support({},u).ok).join(','),antiExpect:v=>v==='false,false,false'});
+  add({id:'nano-gets-the-conversation',sub:'device',uses:['bai47Msgs','bai47Chunk'],
+    what:'the conversation reaches the Prompt API as earlier turns plus the newest question, with every system message first and once',
+    run:()=>{const r=g.bai47Msgs([{role:'user',content:'Q1'},{role:'system',content:'S1'},{role:'assistant',content:'A1'},{role:'system',content:'S2'},{role:'user',content:[{type:'text',text:'Q2'}]}]);
+      return r.initial.map(m=>m.role+':'+m.content).join('/')+'|'+r.last;},
+    expect:v=>v==='system:S1\n\nS2/user:Q1/assistant:A1|Q2',
+    antiWhat:'and streamed text is joined whether Chrome sends new words or the whole answer each time',
+    anti:()=>{let a='';['Hello',' there',' friend'].forEach(c=>a=g.bai47Chunk(a,c));let b='';['Hello the','Hello there fr','Hello there friend'].forEach(c=>b=g.bai47Chunk(b,c));return a+'|'+b;},
+    antiExpect:v=>v==='Hello there friend|Hello there friend'});
+  add({id:'gguf-names-and-parts',sub:'device',uses:['gg47Name','gg47Group'],
+    what:'a .gguf name says its model, size, quantisation and whether it is a mixture of experts; split parts become one model',
+    run:()=>{const a=g.gg47Name('Qwen3-4B-Instruct-2507-Q4_K_M.gguf'),b=g.gg47Name('granite-4.0-h-tiny-7B-A1B-Q4_K_M-00002-of-00003.gguf'),c=g.gg47Name('SmolLM2-135M-Instruct-Q8_0.gguf');
+      return [a.base,a.paramsB,a.quant,a.moe,b.base,b.part,b.of,b.moe,b.activeB,c.paramsB].join('|');},
+    expect:v=>v==='Qwen3-4B-Instruct-2507-Q4_K_M|4|Q4_K_M|false|granite-4.0-h-tiny-7B-A1B-Q4_K_M|2|3|true|1|0.135',
+    antiWhat:'and a split model with a part missing is not offered as runnable',
+    anti:()=>{const gr=g.gg47Group([{name:'m-00001-of-00003.gguf',size:5},{name:'m-00003-of-00003.gguf',size:5},{name:'x.gguf',size:9}]);
+      return gr.map(x=>x.name+':'+x.complete+':'+x.parts.length).join(',');},antiExpect:v=>v==='m:false:2,x:true:1'});
+  add({id:'gguf-honest-fit',sub:'device',uses:['gg47Fit','gg47Tries'],
+    what:'the fit guess is honest: a 2.5 GB model is fine on a phone, a 9B at Q4 (5.5 GB) is tight there, 20 GB is too big; loading falls back GPU → part → CPU',
+    run:()=>{const GB=1073741824;return [g.gg47Fit(2*GB,{phone:true}).level,g.gg47Fit(5*GB,{phone:true}).level,g.gg47Fit(20*GB,{phone:true}).level,g.gg47Fit(5*GB,{}).level,
+      g.gg47Tries('auto',8192).map(t=>(t.gpu==null?'all':t.gpu)+'@'+t.ctx).join(',')].join('|');},
+    expect:v=>v==='ok|tight|big|ok|all@8192,16@8192,0@8192,0@2048',
+    antiWhat:'and "CPU only" never tries the GPU',
+    anti:()=>g.gg47Tries('cpu',4096).map(t=>t.gpu).join(','),antiExpect:v=>v==='0,0'});
+  add({id:'linux-bridge-address',sub:'unkernel',uses:['uk47IsBridgeUrl','UK47_BASE','uk47Relay'],
+    what:'the bridge in Linux has an address no network can answer, and only that exact host is sent into Linux; the live site uses a relay that answers it',
+    run:()=>[g.uk47IsBridgeUrl(g.UK47_BASE+'/whoami'),g.uk47IsBridgeUrl('http://127.0.0.1:8791/whoami'),g.uk47IsBridgeUrl('https://glassbox-linux.invalid.evil.com/x'),
+      g.uk47Relay('https://glassbox-jet.vercel.app'),g.uk47Relay('http://127.0.0.1:8839')].join('|'),
+    expect:v=>v==='true|false|false|wss://wisp.mercurywork.shop/|wss://wisp.unkernel.dev:6680/',
+    antiWhat:'and a look-alike such as unkernel.dev.example.com does not get the relay that only answers unkernel.dev',
+    anti:()=>[g.uk47Relay('https://unkernel.dev.example.com'),g.uk47Relay('https://www.unkernel.dev')].join('|'),antiExpect:v=>v==='wss://wisp.mercurywork.shop/|wss://wisp.unkernel.dev:6680/'});
+  add({id:'signin-links-from-terminal',sub:'unkernel',uses:['uk47FindLinks','UK47_LOGIN'],
+    what:'a device sign-in printed in a coloured terminal becomes a link and a code a finger can reach; Codex and Grok use their device-code sign-in',
+    run:()=>{const f=g.uk47FindLinks('\x1b[1mOpen\x1b[0m https://auth.openai.com/codex/device, then enter code: \x1b[32mWXYZ-1234\x1b[0m.\r\n');
+      return [f.urls.join(','),f.codes.join(','),/--device-auth/.test(g.UK47_LOGIN.codex.cmd),/--device-auth/.test(g.UK47_LOGIN.grok.cmd)].join('|');},
+    expect:v=>v==='https://auth.openai.com/codex/device|WXYZ-1234|true|true',
+    antiWhat:'and plain http links and words that look like codes without the word "code" are left alone',
+    anti:()=>{const f=g.uk47FindLinks('see http://example.com and ABCD-EFGH here');return f.urls.length+','+f.codes.length;},antiExpect:v=>v==='0,0'});
+  add({id:'gguf-history-fits',sub:'device',uses:['gg47Fit2'],
+    what:'a long conversation sent to a model on this device keeps its instructions and the newest turns, never starts with an answer, and always keeps the question',
+    run:()=>{const t=[];for(let i=0;i<40;i++)t.push({role:i%2?'assistant':'user',content:'turn '+i+' '+'x'.repeat(400)});
+      const r=g.gg47Fit2('SYS',t,4096,1024);return [r[0].role+':'+r[0].content,r[1].role,r[r.length-1].content.slice(0,7),r.length<t.length+1,r.reduce((n,m)=>n+m.content.length,0)<=(4096-1024-64)*3.5].join('|');},
+    expect:v=>v==='system:SYS|user|turn 39|true|true',
+    antiWhat:'and a single question longer than the context is still sent, not dropped',
+    anti:()=>{const r=g.gg47Fit2('',[{role:'user',content:'q'.repeat(50000)}],2048,512);return r.length+':'+r[0].content.length;},antiExpect:v=>v==='1:50000'});
+  add({id:'router-device-never-locked-out',sub:'device',uses:['kl45Score'],
+    what:'a model on this device ranks after cloud models but its score never drops below zero, which would shut it out for good',
+    run:()=>{const now=Date.now(),a=g.kl45Score('gguf/gemma-3-1b-it-Q4_K_M',{kind:'code'},{n:1,ok:1,ms:30000},now),c=g.kl45Score('ovh/Meta-Llama-3_3-70B-Instruct',{kind:'code'},{},now);
+      return [a>=0,a<c].join('|');},expect:v=>v==='true|true',
+    antiWhat:'and one resting after a failure is still "not now"',
+    anti:()=>String(g.kl45Score('gguf/x-1B',{kind:'chat'},{cool:Date.now()+60000},Date.now())),antiExpect:v=>v==='-1'});
+  add({id:'linux-image-from-a-source-that-answers',sub:'unkernel',uses:['uk47DistroUrl','uk47MirrorOk'],
+    what:'Linux\'s disk image comes from a place that will serve this page: the site itself for Alpine on any other site, unkernel\'s mirror for unkernel.dev and localhost',
+    run:()=>[g.uk47DistroUrl('https://glassbox-jet.vercel.app/','alpine.erofs').replace(/v[0-9][^/]*/,'V'),g.uk47DistroUrl('http://127.0.0.1:8839/GlassBox.html','alpine.erofs').replace(/v[0-9][^/]*/,'V'),
+      /^https:\/\/mirror\.unkernel\.dev\//.test(g.uk47DistroUrl('http://localhost:3000/','alpine.erofs')),/^https:\/\/mirror\.unkernel\.dev\//.test(g.uk47DistroUrl('https://glassbox-jet.vercel.app/','debian.erofs'))].join('|'),
+    expect:v=>v==='https://glassbox-jet.vercel.app/unkernel/V/alpine.erofs|http://127.0.0.1:8839/unkernel/V/alpine.erofs|true|true',
+    antiWhat:'and look-alikes of the mirror\'s allowed names do not count as allowed',
+    anti:()=>['https://unkernel.dev.evil.example','https://notunkernel.dev','http://localhost.evil.example','https://app.unkernel.dev'].map(g.uk47MirrorOk).join(','),antiExpect:v=>v==='false,false,false,true'});
+
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -41563,6 +41696,20 @@ const GAUNTLET_SABOTAGE=[
   {id:'unkernel-mcp-anything-goes',export:'uk46McpQuick',why:'any message, JSON-RPC or not, reaches the tools',broken:()=>()=>null},
   {id:'unkernel-claims-real-hosts',export:'uk46IsMine',why:'a real website is answered by the page instead of the internet',broken:()=>n=>/glassbox/i.test(String(n))},
 
+  {id:'phone-page-slides',export:'lay47Reset',why:'a page slid sideways on a phone stays slid, text cut off',broken:()=>()=>false},
+  {id:'nano-everywhere',export:'bai47Support',why:'iPhone and Android are told Chrome\'s model is there',broken:()=>()=>({ok:true,why:''})},
+  {id:'nano-loses-history',export:'bai47Msgs',why:'Chrome\'s model only ever sees the last message',broken:()=>ms=>({initial:[],last:String((ms||[]).slice(-1)[0]&&ms.slice(-1)[0].content||'')})},
+  {id:'nano-doubles-text',export:'bai47Chunk',why:'a cumulative stream repeats the answer over and over',broken:()=>(p,c)=>String(p||'')+String(c||'')},
+  {id:'gguf-parts-unmerged',export:'gg47Group',why:'a split model with a missing part is offered and fails to load',broken:()=>fs=>(fs||[]).map(f=>({name:f.name,parts:[f.name],size:f.size,complete:true}))},
+  {id:'gguf-promises-everything',export:'gg47Fit',why:'a 20 GB model is called fine for a phone',broken:()=>()=>({level:'ok',note:''})},
+  {id:'gguf-gpu-only',export:'gg47Tries',why:'a model too big for the GPU never falls back to the CPU',broken:()=>(gpu,ctx)=>[{gpu:null,ctx:+ctx||4096}]},
+  {id:'linux-bridge-lookalike',export:'uk47IsBridgeUrl',why:'any URL that mentions the address is sent into Linux',broken:()=>u=>/glassbox-linux/.test(String(u))},
+  {id:'relay-wrong-for-site',export:'uk47Relay',why:'the live site uses a relay that refuses it, so Linux has no internet',broken:()=>()=>'wss://wisp.unkernel.dev:6680/'},
+  {id:'signin-links-missed',export:'uk47FindLinks',why:'a sign-in link wrapped in colour codes is never shown',broken:()=>t=>({urls:(String(t).match(/(?:^|\s)(https:\/\/\S+)(?=\s|$)/g)||[]).map(x=>x.trim()),codes:[]})},
+  {id:'gguf-history-unbounded',export:'gg47Fit2',why:'a long chat overflows the model\'s context on every send',broken:()=>(sys,t)=>(sys?[{role:'system',content:sys}]:[]).concat(t||[])},
+  {id:'router-device-below-zero',export:'kl45Score',why:'a slow on-device model scores below zero and is never tried again',broken:()=>{const f=window.__gb.kl45Score;return (id,t,h,n)=>/^(browser|gguf)\//.test(id)?-0.5:f(id,t,h,n);}},
+  {id:'linux-image-from-refusing-mirror',export:'uk47DistroUrl',why:'Linux will not start on the live site: the mirror refuses it',broken:()=>(page,file)=>'https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/v0.2.0-261127-3b71fa5/'+file},
+
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
   {id:'junk-sweep-noop',export:'storageJunkSweep',why:'the WebKit residue stays in storage',broken:()=>()=>false},
@@ -43746,7 +43893,7 @@ function renderHarnessHealth(){
 let LOCAL_SCAN=null,LOCAL_BUSY='';
 function renderLocal(){
   const host=$('#local-panel');if(!host)return;
-  setTimeout(()=>{renderGhostty();renderHarnessHealth();renderNotify();renderGauntlet();
+  setTimeout(()=>{try{dev47Render();}catch(_){}renderGhostty();renderHarnessHealth();renderNotify();renderGauntlet();
     try{trigRender();vrfRender();}catch(_){}},0);
   const plat=platformGuess();
   const platName={mac:'macOS',win:'Windows',linux:'Linux',unknown:'this system'}[plat];
@@ -43771,6 +43918,7 @@ function renderLocal(){
       <a href="#" id="lc-launcher-win">Windows</a> · <a href="#" id="lc-launcher-linux">Linux</a></p>
   </div>
 
+  <div id="dev47"></div>
   <div class="card">
     <h3>Local runtimes</h3>
     <p class="help">All probed in parallel. Every model found joins the pickers under its runtime
@@ -53701,7 +53849,7 @@ async function probeBridge(silent){
         /* Pair: the bridge gives its token only to a GlassBox page, and the old token dies with each restart. */
         try{const pr=await fetch(cand.base+'/pair',Object.assign({signal:deadline(DL_LOCAL)},typeof localFetchOpts==='function'?localFetchOpts(cand.base):{}));
           const pj=await pr.json();if(pj&&pj.ok&&pj.token){tok=pj.token;
-            if(store.set('bridgeToken',tok)===false&&typeof logEvent==='function')logEvent('storage',{msg:'bridge token could not be saved — pairing will repeat next boot'});}
+            if(!uk47IsBridgeUrl(cand.base)&&store.set('bridgeToken',tok)===false&&typeof logEvent==='function')logEvent('storage',{msg:'bridge token could not be saved — pairing will repeat next boot'});}
           else if(typeof logEvent==='function')logEvent('bridge',{msg:'pairing refused: '+((pj&&pj.error)||pr.status)});}
         catch(e){if(typeof logEvent==='function')logEvent('bridge',{msg:'pairing failed: '+(e&&e.message||e)});}
         if(j.needsToken){const j2=await bridgeWhoami(cand.base,tok);if(!j2||j2.needsToken)continue;j=j2;}
@@ -53719,7 +53867,7 @@ async function probeBridge(silent){
     if(!info)throw new Error('no bridge found');
     BRIDGE_INFO=info;BRIDGE_ACTIVE=base;BRIDGE_KIND=kind;BRIDGE_TOKEN=token;
     if(Array.isArray(info.prefixes)&&info.prefixes.length)BRIDGE_PREFIXES=info.prefixes.map(p=>p+'/');
-    if(kind==='local'&&base!==settings.bridge){settings.bridge=base;store.set('settings',settings);
+    if(kind==='local'&&base!==settings.bridge&&!uk47IsBridgeUrl(base)){settings.bridge=base;store.set('settings',settings);
       const f=$('#set-bridge');if(f)f.value=base;}
     const list=[];
     (BRIDGE_INFO.models||[]).forEach(m=>list.push({
@@ -53810,7 +53958,7 @@ function cloudRender(){
    ever being written into the shipped page. Served only to a paired page by a LOCAL bridge; a remote bridge refuses. */
 let BRIDGE_KEYS_DONE=false;
 async function bridgeKeysImport(){
-  if(BRIDGE_KEYS_DONE||!BRIDGE_INFO||BRIDGE_KIND!=='local')return null;BRIDGE_KEYS_DONE=true;
+  if(BRIDGE_KEYS_DONE||!BRIDGE_INFO||BRIDGE_KIND!=='local'||uk47IsBridgeUrl(BRIDGE_ACTIVE))return null;BRIDGE_KEYS_DONE=true;   /* never the keys of the Linux in this tab */
   let j=null;try{const r=await fetch(bridgeBase()+'/keys',{headers:{'X-GlassBox-Token':BRIDGE_TOKEN},signal:deadline(DL_LOCAL)});if(r.ok)j=await r.json();}catch(_){}
   if(!j||!j.ok||!j.keys)return null;
   const k=j.keys,done=[];
@@ -60347,6 +60495,8 @@ function kl45Score(id,task,h,now){
   if(r.n){const rate=(r.ok||0)/r.n;s+=(rate-0.75)*Math.min(4,Math.sqrt(r.n));}
   if(r.ms){s-=Math.max(0,Math.min(1.5,(r.ms-8000)/20000));}
   if(t.kind==='quick'&&r.ms)s-=Math.min(1,r.ms/30000);
+  /* on this device: small, and it uses the battery — after every cloud model, but never below zero, which means "not now" */
+  if(/^(browser|gguf)\//.test(id))s=Math.max(0.01,s-3);
   return Math.round(s*100)/100;
 }
 /* PURE. The resting model (rate limit, silence — not a removed one) that will be free soonest. */
@@ -60390,7 +60540,7 @@ function kl45Verdict(msg,now){
 function kl45Avail(providers,bridgeOk,localCount){
   return (localCount||0)>0||(providers||[]).some(p=>p&&p.on&&p.anonymous&&!p.key&&(p.models||[]).length&&!(p.viaBridge&&!bridgeOk));
 }
-function kl45Has(){return kl45Avail(PROVIDERS,bridgeUp36(),kl45Local().length);}
+function kl45Has(){return kl45Avail(PROVIDERS,bridgeUp36(),kl45Local().length+dev47Ready().length);}
 function kl45Local(){
   const maxB=FREE.localMaxB!=null?FREE.localMaxB:9;
   return (typeof CATALOG!=='undefined'?CATALOG:[]).filter(m=>m&&m._local&&!FREE_NOT_CHAT.test(m.id)&&
@@ -60402,7 +60552,7 @@ function kl45Cands(){
   PROVIDERS.forEach(p=>{if(!p||!p.on||!p.anonymous||p.key)return;if(p.viaBridge&&!bridgeUp36())return;
     if((p.id==='vexa'&&!KL45.on.vexa)||(p.id==='horde'&&!KL45.on.horde))return;
     (p.models||[]).forEach(m=>out.push(p.id+'/'+m));});
-  return out.concat(kl45Local());
+  return out.concat(kl45Local(),dev47Ready());
 }
 function kl45Rec(id){return KL45H[id]||(KL45H[id]={n:0,ok:0,ms:0});}
 const KL45_RATE={};
@@ -60451,6 +60601,8 @@ async function kl45Run(a,onUpdate,signal,label){
     /* skip a model whose provider has no free slot this minute, unless nothing else is left */
     const slotOf=m=>{const p=providerFor(m);return p&&p.rpm?freeSlotWait(FREE_CALLS[p.rpmPer==='model'?m:p.id],p.rpm,now):0;};
     let m=order.find(x=>slotOf(x)===0)||order[0];
+    if(typeof navigator!=='undefined'&&navigator.onLine===false){const loc=kl45Local(),d=order.find(x=>loc.includes(x)||/^(browser|gguf)\//.test(x));if(d)m=d;}
+    else if(hop>=KL45_MAX_HOPS-1){const d=order.find(x=>/^(browser|gguf)\//.test(x));if(d)m=d;}
     if(!m){
       const soon=kl45Soonest(kl45Cands().filter(x=>!tried.includes(x)||hops.some(h=>h.model===x&&/rate|stalled/.test(h.why))),KL45H,now);
       if(soon&&soon.at-now<=KL45_WAIT.queue&&waited+(soon.at-now)<=KL45_WAIT.queue){
@@ -60470,7 +60622,7 @@ async function kl45Run(a,onUpdate,signal,label){
     const t0=Date.now();let seen='';const hold={acc:null};
     try{
       await freeSlot(m,ctl.signal);
-      const call=/^horde\//.test(m)?hordeChat45:streamChat45;
+      const call=/^horde\//.test(m)?hordeChat45:m==='browser/gemini-nano'?bai47Chat:/^gguf\//.test(m)?gg47Chat:streamChat45;
       const acc=await call(Object.assign({},a,{model:m,messages:msgs,_hold:hold}),(x,done)=>{
         const c=String(x&&x.content||''),th=String(x&&(x.reasoningPlain||x.reasoning||'')||'');
         if(c.length+th.length>0)w.tick();seen=c;
@@ -60632,8 +60784,9 @@ const UK46_CLIS={
   kimi:{label:'Kimi Code',pkg:'@moonshot-ai/kimi-code',bin:'kimi',run:p=>['kimi',['-p',p]]},
   opencode:{label:'OpenCode',pkg:'opencode-ai',bin:'opencode',run:p=>['opencode',['run',p]]},
   qwen:{label:'Qwen Code',pkg:'@qwen-code/qwen-code',bin:'qwen',run:p=>['qwen',['-p',p]]},
+  grok:{label:'Grok Build',pkg:'@xai-official/grok',bin:'grok',run:p=>['grok',['-p',p]]},
 };
-let UK46=Object.assign({distro:'debian',net:'relay',relay:'',memoryMiB:1024,persist:true,clis:[]},store.get('uk46',{}));
+let UK46=Object.assign({distro:(()=>{try{return uk47MirrorOk(location.origin)?'debian':'alpine';}catch(_){return 'alpine';}})(),net:'relay',relay:'',memoryMiB:1024,persist:true,clis:[]},store.get('uk46',{}));
 const saveUk46=()=>store.set('uk46',UK46);
 const UK={mod:null,vm:null,state:'off',msg:'',err:'',busy:false,terms:[],cur:-1,mem:null,log:[]};
 /* PURE. Can this browser run it? JSPI (WebAssembly.Suspending) is the requirement: Chrome/Edge 137+, Firefox 153+, Safari 27+. */
@@ -60645,8 +60798,9 @@ function uk46Support(W){
 /* PURE. The `glassbox` command written into Linux at boot. */
 function uk46Script(){
   return '#!/bin/sh\n# glassbox — reach GlassBox Jet from inside this Linux (answered by the page; no network needed)\n'+
-    'H=http://'+UK46_HOST+'\nreq(){ if command -v curl >/dev/null 2>&1; then curl -fsS -X "$1" -H "content-type: application/json" ${3:+--data-binary "$3"} "$H$2"; '+
-    'else wget -qO- ${3:+--header=content-type:application/json --post-data="$3"} "$H$2"; fi; }\n'+
+    'H=http://'+UK46_HOST+'\nreq(){ if curl --version 2>/dev/null | grep -q libcurl; then curl -fsS -X "$1" -H "content-type: application/json" ${3:+--data-binary "$3"} "$H$2"; '+
+    'elif wget --help 2>&1 | grep -q post-data; then wget -qO- ${3:+--header=content-type:application/json --post-data="$3"} "$H$2"; '+
+    'else node -e \'const[m,u,b]=process.argv.slice(1);fetch(u,{method:m,headers:{"content-type":"application/json"},body:b||undefined}).then(async r=>{process.stdout.write(await r.text());process.exitCode=r.ok?0:1}).catch(e=>{console.error(e.message);process.exitCode=1})\' "$1" "$H$2" "$3"; fi; }\n'+
     'j(){ printf %s "$1" | sed \'s/\\\\/\\\\\\\\/g; s/"/\\\\"/g\' | awk \'BEGIN{ORS="\\\\n"}{print}\' | sed \'s/\\\\n$//\'; }\n'+
     'case "$1" in\n'+
     '  ""|help|-h|--help) req GET /api/help ;;\n'+
@@ -60779,14 +60933,14 @@ async function uk46Boot(){
     const m=UK.mod||(UK.mod=await import(UK46_SDK));
     const d=UK46_DISTROS[UK46.distro]||UK46_DISTROS.alpine;
     UK.mem=new m.MemoryFs();uk46SeedFiles();
-    const inner=UK46.net==='off'?undefined:m.wispBackend(UK46.net==='own'&&UK46.relay?UK46.relay:UK46_RELAY);
-    const o={distro:UK46_MIRROR+d.file,memoryMiB:+UK46.memoryMiB||1024,mounts:{'/mnt/glassbox':UK.mem},
+    const inner=UK46.net==='off'?undefined:m.wispBackend(UK46.net==='own'&&UK46.relay?UK46.relay:uk47Relay(location.origin));
+    const o={distro:uk47DistroUrl(location.href,d.file),memoryMiB:+UK46.memoryMiB||1024,mounts:{'/mnt/glassbox':UK.mem},
       net:uk46Net(inner),onProgress:p=>{UK.msg=String(p&&(p.stage||p.message)||'');uk46Render();}};
     if(UK46.persist&&m.openDataDisk){try{o.disks=[await m.openDataDisk({name:'glassbox-unkernel'})];}catch(e){UK.log.push('no persistent disk: '+e.message);}}
     UK.vm=await m.createKernel(o);UK.state='on';UK.msg='';
     UK.vm.exited.then(x=>{try{UK46_ATT.ctl&&UK46_ATT.ctl.abort();}catch(_){}UK.vm=null;UK.state='off';UK.terms.forEach(t=>{try{t.x&&t.x.dispose();}catch(_){}});UK.terms=[];UK.cur=-1;UK.msg='Linux stopped ('+(x&&x.kind||'')+')';uk46Render();});
-    await uk46Setup();await uk46NewTerm();uk46Detect();uk46Attach();
-  }catch(e){UK.state='error';UK.err=String(e&&e.message||e);try{UK.vm&&UK.vm.stop();}catch(_){}UK.vm=null;}
+    await uk46Setup();await uk46NewTerm();uk46Detect();uk46Attach();if(UK47.auto)setTimeout(()=>uk47BridgeStart(),0);
+  }catch(e){UK.state='error';UK.err=String(e&&e.message||e);if(/\.erofs: HTTP 403/.test(UK.err)){const deb=UK46.distro==='debian';UK.err='unkernel\'s download mirror only serves '+(deb?'Debian':'its images')+' to pages on unkernel.dev and localhost now.'+(deb?' Switched to Alpine, which this site serves — press Start Linux again.':'');if(deb){UK46.distro='alpine';saveUk46();const f=$('#uk46-form');if(f)f.querySelector('[name=distro]').value='alpine';}}try{UK.vm&&UK.vm.stop();}catch(_){}UK.vm=null;}
   finally{UK.busy=false;uk46Render();}
 }
 /* What every boot writes: the glassbox command, the endpoints in the environment, GlassBox's skills where CLIs look for them. */
@@ -60818,7 +60972,7 @@ async function uk46NewTerm(cmd,args){
   if(fit)x.loadAddon(fit);x.open(box);try{fit&&fit.fit();}catch(_){}
   const pty=await UK.vm.spawn(cmd||undefined,args||[],{cols:x.cols,rows:x.rows});
   const t={x,fit,pty,box,name:cmd||'shell '+(UK.terms.length+1)};UK.terms.push(t);uk46Show(UK.terms.length-1);
-  pty.output.pipeTo(new WritableStream({write:b=>x.write(b)})).catch(()=>{});
+  pty.output.pipeTo(new WritableStream({write:b=>{x.write(b);uk47Links(t,b);}})).catch(()=>{});
   x.onData(d=>pty.write(d));x.onResize(({cols,rows})=>{try{pty.resize(cols,rows);}catch(_){}});
   new ResizeObserver(()=>{if(box.offsetParent)try{fit&&fit.fit();}catch(_){}}).observe(box);
   pty.ended.then(()=>{x.write('\r\n[ended]\r\n');});
@@ -60875,7 +61029,7 @@ function uk46Render(){
     :UK.state==='loading'?'Starting… '+esc(UK.msg||''):UK.state==='error'?'<b style="color:var(--bad)">Could not start:</b> '+esc(UK.err):(UK.msg?esc(UK.msg)+' · ':'')+'Stopped. Boots in about a second after a first download of ~15 MB.';
   const b=$('#uk46-boot');if(b){b.textContent=UK.state==='on'?'Power off':'Start Linux';b.disabled=UK.busy||!s.ok;}
   const cl=$('#uk46-clis');if(cl)cl.innerHTML=Object.entries(UK46_CLIS).map(([k,c])=>`<button type="button" class="btn small ${UK46.clis.includes(k)?'ghost':''}" data-uk46i="${k}">${UK46.clis.includes(k)?'✓ '+esc(c.label)+' · a model now':'Install '+esc(c.label)}</button>`).join('');
-  uk46Tabs();
+  uk46Tabs();try{uk47Render();}catch(_){}
 }
 function initUk46(){
   const v=$('#view-unkernel');if(!v||v._uk)return;v._uk=1;
@@ -60897,12 +61051,18 @@ function initUk46(){
 const UK46_ATT={on:false,n:0};
 async function uk46Attach(){
   if(UK46_ATT.on||!UK.vm||typeof BRIDGE_INFO==='undefined'||!BRIDGE_INFO||BRIDGE_KIND!=='local')return;
+  if(uk47IsBridgeUrl(bridgeBase()))return;
+  if(UK46_ATT.deniedTok!=null&&UK46_ATT.deniedTok===BRIDGE_TOKEN)return;   /* refused with this token: wait for a new pairing */
+  if(navigator.locks&&!UK46_ATT.lock){if(UK46_ATT.asking)return;UK46_ATT.asking=true;   /* two tabs would take the stream from each other every 3 s */
+    navigator.locks.request('glassbox-uk-host',{ifAvailable:true},l=>{UK46_ATT.asking=false;if(!l){setTimeout(uk46Attach,15000);return;}
+      UK46_ATT.lock=true;setTimeout(uk46Attach,0);return new Promise(r=>{UK46_ATT.free=()=>{UK46_ATT.lock=false;UK46_ATT.free=null;r();};});}).catch(()=>{UK46_ATT.asking=false;});
+    return;}
   UK46_ATT.on=true;const base=bridgeBase(),H={'Content-Type':'application/json','X-GlassBox-Token':BRIDGE_TOKEN};const S=new Map();
   const out=(sid,b,end)=>fetch(base+'/uk/host/out',{method:'POST',headers:H,body:JSON.stringify({sid,b64:b?uk46B64(b):'',end:!!end}),signal:deadline(DL_LOCAL)}).catch(()=>{});
   try{
     UK46_ATT.ctl=new AbortController();
     const r=await fetch(base+'/uk/host',{headers:{'X-GlassBox-Token':BRIDGE_TOKEN},signal:UK46_ATT.ctl.signal});
-    if(!r.ok)throw new Error('HTTP '+r.status);
+    if(!r.ok){if(r.status===401)UK46_ATT.deniedTok=BRIDGE_TOKEN;throw new Error('HTTP '+r.status);}
     const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
     for(;;){const {value,done}=await rd.read();if(done||!UK.vm)break;buf+=dec.decode(value,{stream:true});let i;
       while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);let m;try{m=JSON.parse(line);}catch(_){continue;}
@@ -60914,7 +61074,8 @@ async function uk46Attach(){
         else if(m.t==='resize'){const p=S.get(m.sid);if(p)try{p.resize(m.cols,m.rows);}catch(_){}}
         else if(m.t==='close'){const p=S.get(m.sid);if(p)try{p.close();}catch(_){}}}}
   }catch(_){}
-  finally{UK46_ATT.on=false;S.forEach(p=>{try{p.close();}catch(_){}});if(UK.vm)setTimeout(uk46Attach,3000);}
+  finally{UK46_ATT.on=false;S.forEach(p=>{try{p.close();}catch(_){}});const no=UK46_ATT.deniedTok!=null&&UK46_ATT.deniedTok===BRIDGE_TOKEN;
+    if(UK.vm&&!no)setTimeout(uk46Attach,3000);else if(UK46_ATT.free)UK46_ATT.free();}
 }
 const uk46B64=b=>{let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);};
 /* The guest's network: the name `glassbox` is this page, everything else goes out through the relay (or nowhere when the
@@ -61113,6 +61274,542 @@ function renderAs46(){
   const imp=async(fl,src)=>{const list=await as46FromPicked(fl);const r=as46Add(list,src,true);toast(r.n+' skill(s) imported'+(r.skipped?', '+r.skipped+' skipped (no name or description)':'')+' — switched off until a task needs them',4500);renderAs46();};
   $('#as46-dir').onchange=e=>imp(e.target.files,'folder');$('#as46-file').onchange=e=>imp(e.target.files,'file');
   $('#as46-export').onclick=()=>{const s=SKILLS[+$('#as46-pick').value];if(s)as46Export(s);};
+}
+
+/* ═══════════════════ PASS 47 — nothing scrolls sideways on a phone ═══════════════════
+   The stylesheet makes every page fit. overflow-x:hidden still lets focus(), scrollIntoView() and a find-in-page slide a
+   page sideways, which is how Settings ended up shifted left with its text cut off; this puts it back the moment it
+   moves. One passive listener for the whole document; it does nothing on a wide screen. */
+const LAY47_Q='(max-width:760px),(pointer:coarse) and (max-width:1024px)';
+function lay47Phone(){try{return matchMedia(LAY47_Q).matches;}catch(_){return false;}}
+/* `phone` may be given (the self-test checks both cases at any window width); the listener lets the media query decide */
+function lay47Reset(t,phone){
+  if(!(phone!=null?phone:lay47Phone()))return false;
+  if(!t||t===document||t===document.documentElement||t===document.body){if(window.scrollX){window.scrollTo(0,window.scrollY);return true;}return false;}
+  if(t.classList&&t.classList.contains('view')&&t.scrollLeft){t.scrollLeft=0;return true;}
+  return false;
+}
+function initLay47(){
+  if(initLay47.done)return;initLay47.done=true;
+  document.addEventListener('scroll',e=>lay47Reset(e.target),{capture:true,passive:true});
+}
+initLay47();
+
+/* ═══════════════════ PASS 47 — models that run on this device ═══════════════════
+   Two kinds, both rows in every model list and both free:
+     · Gemini Nano, Chrome's built-in model (the Prompt API, `LanguageModel`). Google ships it in desktop Chrome 148+
+       on Windows, macOS, Linux and Chromebook Plus. It is NOT in Chrome for Android or iOS yet (Google's own docs,
+       Oct 2026), and Safari/Firefox do not have it; the Local page says which case you are in rather than pretend.
+     · Your own .gguf file, run by llama.cpp compiled to WebAssembly (wllama, MIT) with WebGPU where the browser has it
+       (Chrome, Edge, Safari 26+ through wllama's compat build) and the CPU otherwise. The file stays in this browser's
+       private storage (OPFS), so it is there after a reload; nothing is uploaded. Models over 4 GB load where the
+       browser has 64-bit WebAssembly memory; a phone's real limit is how much memory the system lets one tab keep.
+   streamChat sends `browser/gemini-nano` to bai47Chat and `gguf/<name>` to gg47Chat; the keyless router may use
+   either as a last resort (a model already loaded, never a download). */
+const BAI47_ID='browser/gemini-nano';
+const BAI47_OPTS={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
+const BAI47={avail:'',progress:0,err:'',ctx:0,checked:0};
+/* PURE. Can this browser have Chrome's built-in model, and if not, why — in words a person can act on. */
+function bai47Support(G,ua){
+  const g=G||(typeof globalThis!=='undefined'?globalThis:{}),u=String(ua!=null?ua:(typeof navigator!=='undefined'?navigator.userAgent:''));
+  const ios=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&typeof navigator!=='undefined'&&navigator.maxTouchPoints>1&&!g.LanguageModel);
+  const android=/Android/.test(u),mobile=ios||android;
+  if(g&&g.LanguageModel&&typeof g.LanguageModel.availability==='function')return{ok:true,why:'',mobile};
+  if(ios)return{ok:false,mobile,why:'Not on iPhone or iPad: every browser there uses Apple\'s engine, and Chrome\'s built-in model is not part of it. Your own .gguf below runs here instead.'};
+  if(android)return{ok:false,mobile,why:'Not on Android yet: Google says it is coming through Android\'s own on-device model, after the desktop launch. Your own .gguf below runs here instead.'};
+  const m=u.match(/Chrome\/(\d+)/),edge=/Edg\//.test(u);
+  if(m&&!edge&&+m[1]<148)return{ok:false,mobile,why:'Needs Chrome 148 or newer (this is Chrome '+m[1]+').'};
+  if(m&&!edge)return{ok:false,mobile,why:'This Chrome does not offer it. It needs Windows 10/11, macOS 13+, Linux or a Chromebook Plus, 22 GB free disk, and a GPU with more than 4 GB of memory (or 16 GB of RAM).'};
+  return{ok:false,mobile,why:'Only in Google Chrome 148+ on a computer (Windows, macOS, Linux, Chromebook Plus).'};
+}
+/* PURE. A GlassBox conversation as the Prompt API wants it: earlier turns as initialPrompts (one system message first),
+   the last user message as the prompt. */
+function bai47Msgs(messages){
+  const txt=m=>typeof m.content==='string'?m.content:Array.isArray(m.content)?m.content.map(x=>x&&(x.text||'')).join(''):'';
+  const ms=(messages||[]).filter(m=>m&&txt(m).trim());
+  const sys=ms.filter(m=>m.role==='system').map(txt).join('\n\n');
+  const rest=ms.filter(m=>m.role!=='system').map(m=>({role:m.role==='assistant'?'assistant':'user',content:txt(m)}));
+  let li=-1;for(let i=rest.length-1;i>=0;i--)if(rest[i].role==='user'){li=i;break;}
+  const last=li>=0?rest[li].content:'Continue.';
+  const initial=(sys?[{role:'system',content:sys}]:[]).concat(li>=0?rest.slice(0,li):rest);
+  return{initial,last};
+}
+/* PURE. Streams send new text; early Chrome builds sent the whole answer so far each time. Either way, the answer. */
+function bai47Chunk(prev,chunk){
+  const p=String(prev||''),c=String(chunk||'');
+  return p.length>8&&c.startsWith(p)?c:p+c;
+}
+async function bai47Check(){
+  const s=bai47Support();BAI47.checked=Date.now();
+  if(!s.ok){BAI47.avail='unavailable';BAI47.err=s.why;dev47Models();return BAI47.avail;}
+  try{BAI47.avail=await LanguageModel.availability(BAI47_OPTS);BAI47.err='';}
+  catch(e){BAI47.avail='unavailable';BAI47.err=String(e&&e.message||e);}
+  dev47Models();return BAI47.avail;
+}
+/* The download needs a tap (Chrome requires user activation), so it only ever starts from the Local page's button. */
+async function bai47Get(){
+  if(!bai47Support().ok)return;
+  try{
+    const s=await LanguageModel.create(Object.assign({},BAI47_OPTS,{monitor(m){m.addEventListener('downloadprogress',e=>{BAI47.progress=e.loaded||0;BAI47.avail='downloading';dev47Render();});}}));
+    BAI47.ctx=s.contextWindow||s.inputQuota||0;try{s.destroy();}catch(_){}
+  }catch(e){BAI47.err=String(e&&e.message||e);}
+  await bai47Check();dev47Render();
+}
+async function bai47Chat(a,onUpdate,signal){
+  const s=bai47Support();if(!s.ok)throw new Error(s.why);
+  if(BAI47.avail!=='available')await bai47Check();
+  if(BAI47.avail==='downloadable'||BAI47.avail==='downloading')throw new Error('Chrome\'s built-in model is not downloaded yet: Local → On this device → Get Chrome\'s model (a one-time download).');
+  if(BAI47.avail!=='available')throw new Error('Chrome\'s built-in model is not available here'+(BAI47.err?': '+BAI47.err:''));
+  const {initial,last}=bai47Msgs(chatWithSystem(a.messages||[],a.system));
+  const acc=accInit();acc.model=BAI47_ID;const t0=performance.now();
+  const open=ini=>LanguageModel.create(Object.assign({},BAI47_OPTS,{initialPrompts:ini},signal?{signal}:{}));
+  let sess;
+  try{sess=await open(initial);}
+  catch(e){if(signal&&signal.aborted)throw e;
+    /* a conversation longer than its context window: keep the instructions, drop the old turns */
+    sess=await open(initial.filter(m=>m.role==='system'));}
+  BAI47.ctx=sess.contextWindow||sess.inputQuota||BAI47.ctx;
+  try{
+    const st=sess.promptStreaming(last,signal?{signal}:{});
+    const rd=st.getReader();
+    for(;;){const {value,done}=await rd.read();if(done)break;
+      if(!acc.ttft)acc.ttft=performance.now()-t0;acc.content=bai47Chunk(acc.content,value);onUpdate&&onUpdate(acc,false);}
+  }finally{try{sess.destroy();}catch(_){}}
+  acc.elapsed=performance.now()-t0;acc.finishReason='stop';acc.cost=0;
+  if(!acc.content.trim())throw new Error('Chrome\'s built-in model returned nothing');
+  onUpdate&&onUpdate(acc,true);return acc;
+}
+
+/* ── your own .gguf ── */
+/* iOS Safari 27 creates a 64-bit WebAssembly.Memory but cannot compile a module that uses one ("Memory64 is not enabled").
+   wllama asks the first question only, skipped its Safari build, and hung. Where the two answers differ, make them agree:
+   a 64-bit memory then fails here as it does where the feature is absent, and wllama loads the build that works. On engines
+   that can compile it (Chrome, Firefox) nothing changes. Checked by compiling a 13-byte module that declares one. */
+function gg47Mem64Agrees(){
+  try{const ok=WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,5,3,1,4,1]));if(ok)return true;
+    const M=WebAssembly.Memory;try{new M({address:'i64',initial:BigInt(1)});}catch(_){return true;}
+    const P=function(d){if(d&&(d.address==='i64'||d.index==='i64'))throw new TypeError('64-bit WebAssembly memory cannot be used in this browser');return new M(d);};
+    P.prototype=M.prototype;WebAssembly.Memory=P;return false;}catch(_){return true;}
+}
+const GG47_MEM64_OK=gg47Mem64Agrees();
+const GG47_VER='3.13.0',GG47_CDN='https://cdn.jsdelivr.net/npm/@wllama/wllama@'+GG47_VER+'/esm/';
+let GG47=Object.assign({ctx:4096,gpu:'auto',models:[]},store.get('gg47',{}));
+const saveGg47=()=>store.set('gg47',GG47);
+const GG={mod:null,w:null,loaded:'',info:null,busy:'',err:'',note:'',mem:{}};
+/* PURE. What a file name says: the model it belongs to (split parts share it), size class, quantisation, mixture of experts. */
+function gg47Name(file){
+  const f=String(file||'').replace(/^.*[\\/]/,'');
+  const sp=f.match(/^(.*?)-(\d{5})-of-(\d{5})\.gguf$/i);
+  const base=(sp?sp[1]:f.replace(/\.gguf$/i,'')).trim();
+  const q=base.match(/(?:^|[-_. ])((?:I?Q\d(?:_[A-Z0-9]+)*)|F16|BF16|F32)(?=$|[-_. ])/i);
+  const pb=base.match(/(?:^|[-_ ])(\d+(?:\.\d+)?)([BM])(?=$|[-_. ])/i);
+  const act=base.match(/[-_]A(\d+(?:\.\d+)?)B(?=$|[-_. ])/i);
+  const paramsB=pb?(+pb[1])/(pb[2].toUpperCase()==='M'?1000:1):null;
+  return{base,part:sp?+sp[2]:1,of:sp?+sp[3]:1,quant:q?q[1].toUpperCase():'',paramsB,activeB:act?+act[1]:null,
+    moe:!!act||/(?:^|[-_ ])(moe|mixtral)(?=$|[-_ ])|(?:^|[-_ ])\d+x\d+(\.\d+)?B/i.test(base)};
+}
+/* PURE. Picked files grouped into models: a split model is complete only when every part is there. */
+function gg47Group(files){
+  const by={};
+  (files||[]).forEach(f=>{const n=gg47Name(f.name),g=by[n.base]||(by[n.base]={name:n.base,parts:[],size:0,of:n.of});g.parts.push({name:f.name,part:n.part});g.size+=f.size||0;g.of=Math.max(g.of,n.of);});
+  return Object.values(by).map(g=>{g.parts.sort((a,b)=>a.part-b.part);const have=new Set(g.parts.map(p=>p.part));
+    let ok=true;for(let i=1;i<=g.of;i++)if(!have.has(i))ok=false;
+    return{name:g.name,parts:g.parts.map(p=>p.name),size:g.size,complete:ok};});
+}
+/* PURE. Will it fit? An honest guess from the file size: weights plus a little for the context, against what this kind
+   of device usually lets one browser tab hold. It never refuses — a person may know their device better. */
+function gg47Fit(bytes,dev){
+  const d=dev||{},GB=1073741824,need=(bytes||0)*1.12+0.35*GB,g=need/GB;
+  const n=x=>Math.round(x*10)/10;
+  if(d.phone){
+    if(g<=2.8)return{level:'ok',note:'should run on a recent phone ('+n(g)+' GB with its context)'};
+    if(g<=4.5)return{level:'tight',note:'needs about '+n(g)+' GB: phones with 8 GB of memory or more, with few apps open'};
+    if(g<=7)return{level:'tight',note:'needs about '+n(g)+' GB: only phones and tablets with 12 GB of memory, with few apps open — the system may close the tab'};
+    return{level:'big',note:'needs about '+n(g)+' GB — more than a phone lets one tab keep. A tablet or computer, or a smaller or mixture-of-experts model'};
+  }
+  const mem=d.memGB||0;
+  if(mem&&mem<8&&g>mem*0.6)return{level:'tight',note:'needs about '+n(g)+' GB; this device reports '+mem+' GB'};
+  if(g<=7)return{level:'ok',note:'needs about '+n(g)+' GB'};
+  if(g<=14)return{level:'tight',note:'needs about '+n(g)+' GB: a computer with 16 GB or more; slow without WebGPU'};
+  return{level:'big',note:'needs about '+n(g)+' GB — beyond what browsers handle well today'};
+}
+/* PURE. The order to try loading in: everything on the GPU, then part of it, then the CPU; a smaller context last. */
+function gg47Tries(gpu,ctx){
+  const c=Math.max(512,+ctx||4096),out=[];
+  if(gpu!=='cpu'){out.push({gpu:null,ctx:c});out.push({gpu:16,ctx:c});}
+  out.push({gpu:0,ctx:c});if(c>2048)out.push({gpu:0,ctx:2048});
+  return out;
+}
+/* PURE. The conversation trimmed to fit: instructions kept, oldest turns dropped, the newest always kept; ~3.5 characters a token. */
+function gg47Fit2(sys,turns,ctx,maxT){
+  const room=Math.max(256,(ctx||4096)-(maxT||512)-64)*3.5;let used=String(sys||'').length;const keep=[];
+  for(let i=(turns||[]).length-1;i>=0;i--){const c=String(turns[i].content||'');if(keep.length&&used+c.length>room)break;used+=c.length;keep.unshift(turns[i]);}
+  while(keep.length>1&&keep[0].role==='assistant')keep.shift();
+  return (sys?[{role:'system',content:sys}]:[]).concat(keep);
+}
+function gg47Dev(){
+  const ua=typeof navigator!=='undefined'?navigator.userAgent:'';
+  const phone=/iPhone|iPod|Android.+Mobile/.test(ua)||(typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (max-width:760px)').matches);
+  return{phone,memGB:(typeof navigator!=='undefined'&&navigator.deviceMemory)||0,webgpu:typeof navigator!=='undefined'&&!!navigator.gpu};
+}
+async function gg47Dir(){const r=await navigator.storage.getDirectory();return r.getDirectoryHandle('gguf47',{create:true});}
+/* Safari can write OPFS files only from a worker (createSyncAccessHandle); Chrome can also from the page (createWritable). */
+const GG47_WRITER='onmessage=async e=>{const {name,file}=e.data;try{const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle("gguf47",{create:true});'+
+  'const h=await d.getFileHandle(name,{create:true});const a=await h.createSyncAccessHandle();a.truncate(0);let off=0;const CH=8<<20;'+
+  'while(off<file.size){const b=new Uint8Array(await file.slice(off,off+CH).arrayBuffer());a.write(b,{at:off});off+=b.length;postMessage({p:off});}'+
+  'a.flush();a.close();postMessage({done:true});}catch(err){postMessage({err:String(err&&err.message||err)});}};';
+function gg47WriteInWorker(file,onP){return new Promise((res,rej)=>{
+  const u=URL.createObjectURL(new Blob([GG47_WRITER],{type:'text/javascript'}));const w=new Worker(u);
+  const end=()=>{try{w.terminate();}catch(_){}URL.revokeObjectURL(u);};
+  w.onmessage=e=>{const d=e.data||{};if(d.p!=null)onP&&onP(d.p);else if(d.done){end();res();}else if(d.err){end();rej(new Error(d.err));}};
+  w.onerror=e=>{end();rej(new Error(e&&e.message||'the file writer stopped'));};
+  w.postMessage({name:file.name,file});});}
+async function gg47Magic(f){try{const b=new Uint8Array(await f.slice(0,4).arrayBuffer());return String.fromCharCode(...b)==='GGUF';}catch(_){return false;}}
+/* Keep picked files: in OPFS when the browser can write there (then they survive a reload), else for this visit. */
+async function gg47Add(fileList){
+  const all=[...(fileList||[])];const files=[];
+  /* split parts may come in several picks: the GGUF magic is only in part 1, so later parts are taken by their name */
+  for(const f of all){const n=gg47Name(f.name);if(/\.gguf$/i.test(f.name)&&(n.part>1||await gg47Magic(f)))files.push(f);}
+  if(!files.length){GG.err=all.length?'That is not a GGUF file (it does not start with "GGUF").':'';dev47Render();return 0;}
+  try{navigator.storage&&navigator.storage.persist&&await navigator.storage.persist();}catch(_){}
+  let room=Infinity;try{const e=await navigator.storage.estimate();if(e&&e.quota)room=e.quota-(e.usage||0);}catch(_){}
+  const groups=gg47Group(files.map(f=>({name:f.name,size:f.size})));
+  for(const g of groups){
+    const parts=g.parts.map(n=>files.find(f=>f.name===n));let stored='session';
+    const prev=(GG47.models||[]).find(m=>m.name===g.name);
+    /* a file already kept under this name with this size is the same file: never rewrite it (Safari's writer truncates first) */
+    const fresh=parts.filter(f=>!(prev&&prev.stored==='opfs'&&prev.parts.includes(f.name)&&(prev.sizes||{})[f.name]===f.size));
+    const need=fresh.reduce((n,f)=>n+f.size,0);const written=[];
+    if((prev&&prev.stored==='opfs'&&!fresh.length)){stored='opfs';}
+    else if(need<room*0.95&&navigator.storage&&navigator.storage.getDirectory&&(!prev||prev.stored==='opfs')){
+      try{const d=await gg47Dir();let done=0;
+        const show=()=>{GG.note='Saving '+g.name+' · '+Math.round(done/g.size*100)+'%';dev47Note();};
+        for(const f of fresh){const h=await d.getFileHandle(f.name,{create:true});written.push(f.name);
+          if(h.createWritable){const w=await h.createWritable();
+            const count=new TransformStream({transform(ch,c){done+=ch.byteLength;show();c.enqueue(ch);}});
+            await f.stream().pipeThrough(count).pipeTo(w);}
+          else{const base=done;await gg47WriteInWorker(f,n=>{done=base+n;show();});}}
+        stored='opfs';GG.note='';room-=need;}
+      catch(e){/* nothing half-written stays behind to eat the quota */
+        try{const d=await gg47Dir();for(const n of written)await d.removeEntry(n).catch(()=>{});}catch(_){}
+        GG.note='Kept for this visit only ('+(e&&e.message||e)+') — pick it again after a reload.';}
+    }else GG.note=prev&&prev.stored!=='opfs'?'Kept for this visit only, like its other parts.':'Not enough room to keep it in this browser, so it is kept for this visit only.';
+    /* merge with the parts already added for this model (a split model can arrive one part per pick) */
+    const names=[...new Set((prev?prev.parts:[]).concat(g.parts))];
+    const sizes=Object.assign({},prev&&prev.sizes||{});parts.forEach(f=>{sizes[f.name]=f.size;});
+    const merged=gg47Group(names.map(n=>({name:n,size:sizes[n]||0})))[0]||g;
+    if(prev&&prev.stored==='opfs'&&stored!=='opfs'){/* the earlier parts were kept but this one could not be: keep the whole model for this visit */
+      try{const d=await gg47Dir();for(const n of prev.parts)if(!GG.mem[g.name]||!GG.mem[g.name].some(f=>f.name===n))(GG.mem[g.name]=GG.mem[g.name]||[]).push(await (await d.getFileHandle(n)).getFile());}catch(_){}}
+    GG.mem[g.name]=(GG.mem[g.name]||[]).filter(f=>!parts.some(x=>x.name===f.name)).concat(parts).sort((a,b)=>gg47Name(a.name).part-gg47Name(b.name).part);
+    GG47.models=(GG47.models||[]).filter(m=>m.name!==g.name).concat([{name:g.name,parts:merged.parts,sizes,size:merged.parts.reduce((n,x)=>n+(sizes[x]||0),0),complete:merged.complete,stored,added:Date.now()}]);
+  }
+  saveGg47();dev47Models();dev47Render();return groups.length;
+}
+async function gg47Remove(name){
+  const m=(GG47.models||[]).find(x=>x.name===name);if(!m)return;
+  if(GG.loaded===name){try{await GG.w.exit();}catch(_){}GG.w=null;GG.loaded='';}
+  if(m.stored==='opfs'){try{const d=await gg47Dir();for(const p of m.parts)await d.removeEntry(p).catch(()=>{});}catch(_){}}
+  delete GG.mem[name];GG47.models=GG47.models.filter(x=>x.name!==name);saveGg47();dev47Models();dev47Render();
+}
+async function gg47Blobs(name){
+  const mm=(GG47.models||[]).find(x=>x.name===name);
+  if(GG.mem[name]&&(!mm||mm.stored!=='opfs'||GG.mem[name].length===mm.parts.length))return GG.mem[name];
+  const m=(GG47.models||[]).find(x=>x.name===name);if(!m)throw new Error('no model named '+name);
+  if(m.stored!=='opfs')throw new Error(name+' was kept for one visit only — add the file again (Local → On this device).');
+  const d=await gg47Dir();const out=[];for(const p of m.parts)out.push(await (await d.getFileHandle(p)).getFile());
+  return out;
+}
+function gg47Has(name){const m=(GG47.models||[]).find(x=>x.name===name);return !!(m&&m.complete!==false&&(m.stored==='opfs'||GG.mem[name]));}
+async function gg47Load(name){
+  if(GG.loaded===name&&GG.w)return GG.w;
+  if(GG.busy)throw new Error(GG.busy+' is still loading');
+  GG.busy=name;GG.err='';GG.note='Loading '+name+'…';dev47Render();
+  try{
+    if(GG.w){try{await GG.w.exit();}catch(_){}GG.w=null;GG.loaded='';}
+    const mod=GG.mod||(GG.mod=await import(GG47_CDN+'index.js'));
+    const blobs=await gg47Blobs(name);let last=null;
+    for(const t of gg47Tries(GG47.gpu,GG47.ctx)){
+      /* wllama reports a failed start in its log and can then wait forever: a logged abort ends the attempt */
+      let fail=null;const died=new Promise((_,rej)=>{fail=rej;});
+      let nogpu=false;const lg=x=>{const m=String(x||'');if(/Failed to get an adapter|WebGPU not available/i.test(m))nogpu=true;if(/Aborted\(/.test(m))fail(new Error(m.slice(0,240)));};
+      const w=new mod.Wllama({default:GG47_CDN+'wasm/wllama.wasm'},{suppressNativeLog:false,logger:{debug(){},log:lg,warn:lg,error:lg}});GG.pending=w;
+      try{GG.note='Loading '+name+(t.gpu===0?' on the CPU':' with WebGPU')+' · context '+t.ctx+'…';dev47Note();
+        await Promise.race([w.loadModel(blobs,Object.assign({n_ctx:t.ctx},t.gpu!=null?{n_gpu_layers:t.gpu}:{})),died]);
+        let gpu=false;try{gpu=!!(w.isSupportWebGPU&&w.isSupportWebGPU())&&t.gpu!==0&&!nogpu;}catch(_){}
+        if(GG.pending!==w)throw new Error('the page is going away');
+        GG.pending=null;GG.w=w;GG.loaded=name;GG.info={gpu,ctx:t.ctx,layers:t.gpu};GG.note='';return w;}
+      catch(e){last=e;try{await w.exit();}catch(_){}if(GG.pending!==w&&GG.pending!==null)break;if(GG.left)break;}
+    }
+    throw last||new Error('could not load '+name);
+  }catch(e){GG.err=String(e&&e.message||e);GG.note='';throw e;}
+  finally{GG.busy='';GG.pending=null;dev47Models();dev47Render();}
+}
+async function gg47Chat(a,onUpdate,signal){
+  const name=String(a.model).slice(5);
+  const w=await gg47Load(name);
+  const acc=accInit();acc.model=a.model;const t0=performance.now();
+  const txt=m=>typeof m.content==='string'?m.content:Array.isArray(m.content)?m.content.map(x=>x&&(x.text||'')).join(''):'';
+  const ms=chatWithSystem(a.messages||[],a.system).filter(m=>m&&(txt(m).trim()||m.role==='assistant'));
+  const sys=ms.filter(m=>m.role==='system').map(txt).join('\n\n');
+  const turns=ms.filter(m=>m.role!=='system').map(m=>({role:m.role==='assistant'?'assistant':'user',content:txt(m)}));
+  const ctx=GG.info&&GG.info.ctx||4096,maxT=Math.min(a.maxTokens||1024,Math.max(256,Math.floor(ctx/2)));
+  const msgs=gg47Fit2(sys,turns,ctx,maxT);
+  const run=async list=>{const it=await w.createChatCompletion({messages:list,stream:true,max_tokens:maxT,temperature:a.temperature!=null?a.temperature:0.7,abortSignal:signal});
+    for await(const ch of it){const d=ch&&ch.choices&&ch.choices[0]&&ch.choices[0].delta||{};
+      if(d.reasoning_content)acc.reasoningPlain+=d.reasoning_content;
+      if(d.content){if(!acc.ttft)acc.ttft=performance.now()-t0;acc.content+=d.content;}
+      onUpdate&&onUpdate(acc,false);}};
+  try{await run(msgs);}
+  catch(e){const m=String(e&&e.message||e);
+    if(signal&&signal.aborted||/abort/i.test(e&&e.name||''))throw e;
+    if(/exceed|context size|too long|kv_cache/i.test(m)&&!acc.content){/* the guess was short: instructions and the last question only */
+      await run(gg47Fit2(sys,turns.slice(-1),ctx,maxT));}
+    else{if(/crash|abort|RuntimeError|unreachable|memory|device.?lost/i.test(m)&&GG.w===w){try{await w.exit();}catch(_){}GG.w=null;GG.loaded='';GG.info=null;GG.err=name+' stopped ('+m.slice(0,160)+') — it will load again on the next message.';try{dev47Models();dev47Render();}catch(_){}}
+      throw e;}}
+  acc.elapsed=performance.now()-t0;acc.finishReason='stop';acc.cost=0;
+  if(!acc.content.trim()&&!acc.reasoningPlain.trim())throw new Error(name+' returned nothing');
+  onUpdate&&onUpdate(acc,true);return acc;
+}
+
+/* The models on this device the keyless router may use: ready now, nothing to download or load. Safe to call at any
+   time (hooks elsewhere call it, possibly before this part of the script has run). */
+function dev47Ready(){try{const o=[];if(BAI47.avail==='available'&&bai47Support().ok)o.push(BAI47_ID);if(GG.loaded&&GG.w)o.push('gguf/'+GG.loaded);return o;}catch(_){return [];}}
+function dev47CanRun(model){try{if(model===BAI47_ID)return BAI47.avail==='available'&&bai47Support().ok;if(/^gguf\//.test(model))return gg47Has(String(model).slice(5));}catch(_){}return false;}
+/* ── the rows in every model list, and the card on the Local page ── */
+function dev47Models(){
+  const rows=[];
+  if(BAI47.avail&&BAI47.avail!=='unavailable')rows.push({id:BAI47_ID,name:'Gemini Nano · Chrome\'s built-in model (on this device)',_device:'chrome',
+    context_length:BAI47.ctx||6144,pricing:{prompt:'0',completion:'0'},top_provider:{max_completion_tokens:null},supported_parameters:['max_tokens']});
+  (GG47.models||[]).filter(m=>m.complete!==false&&gg47Has(m.name)).forEach(m=>{const n=gg47Name(m.name);rows.push({id:'gguf/'+m.name,name:m.name+' · your model, on this device',_device:'gguf',
+    _paramsB:n.paramsB,context_length:+GG47.ctx||4096,pricing:{prompt:'0',completion:'0'},top_provider:{max_completion_tokens:null},supported_parameters:['max_tokens','temperature']});});
+  const same=JSON.stringify(rows.map(r=>r.id+r.context_length))===JSON.stringify((DEV47_MODELS||[]).map(r=>r.id+r.context_length));
+  DEV47_MODELS=rows;if(!same)try{mergeCatalog();}catch(_){}
+}
+const dev47Size=b=>b>=1073741824?(b/1073741824).toFixed(1)+' GB':Math.round(b/1048576)+' MB';
+function dev47Note(){const el=$('#gg47-note');if(el)el.textContent=GG.note||'';}
+function dev47Render(){
+  const host=$('#dev47');if(!host)return;
+  const s=bai47Support(),dev=gg47Dev();
+  const bai=!s.ok?'<span class="muted">'+esc(s.why)+'</span>'
+    :BAI47.avail==='available'?'<b style="color:var(--good)">Ready</b> — pick <i>Gemini Nano</i> in any model list. Small and fast; best for short tasks, summaries and rewrites.'
+    :BAI47.avail==='downloading'?'Downloading… '+Math.round((BAI47.progress||0)*100)+'%'
+    :BAI47.avail==='downloadable'?'Chrome can download it once (a few GB; Chrome needs 22 GB free and removes it if space runs low).'
+    :BAI47.avail==='unavailable'?'<span class="muted">This Chrome says it is unavailable here'+(BAI47.err?': '+esc(BAI47.err):'')+'</span>':'checking…';
+  const rows=(GG47.models||[]).map(m=>{const n=gg47Name(m.name),f=gg47Fit(m.size,dev),on=GG.loaded===m.name,busy=GG.busy===m.name;
+    return `<div class="ds-arow${m.complete===false?' fail':''}"><div><b>${esc(m.name)}</b>
+      <div class="help" style="margin:2px 0 0">${dev47Size(m.size)}${n.quant?' · '+esc(n.quant):''}${n.paramsB?' · '+n.paramsB+'B':''}${n.moe?' · mixture of experts'+(n.activeB?' ('+n.activeB+'B active)':''):''}
+        · ${m.complete===false?'<b>missing parts</b> — add every -0000N-of- file':m.stored==='opfs'?'kept in this browser':'this visit only'}
+        · <span style="color:var(${f.level==='ok'?'--good':f.level==='tight'?'--warn':'--bad'})">${esc(f.note)}</span>${on&&GG.info?' · <b>loaded</b>, '+(GG.info.gpu?'WebGPU':'CPU')+', context '+GG.info.ctx:''}</div></div>
+      <button class="btn small${on?' ghost':''}" data-gg47l="${esc(m.name)}" ${busy||m.complete===false?'disabled':''}>${busy?'Loading…':on?'Unload':'Load now'}</button>
+      <button class="btn ghost small" data-gg47x="${esc(m.name)}" aria-label="Remove ${esc(m.name)}">✕</button></div>`;}).join('');
+  host.innerHTML=`<div class="card"><h3>On this device — no server, no key</h3>
+    <p class="help">Models that run inside this browser. Both kinds join every model list, and nothing you type leaves the device.</p>
+    <div class="ds-arow"><div><b>Gemini Nano — Chrome's built-in model</b><div class="help" style="margin:2px 0 0">${bai}</div></div>
+      ${s.ok&&(BAI47.avail==='downloadable')?'<button class="btn small" id="bai47-get">Get Chrome\'s model</button>':''}</div>
+    <h4 style="margin:14px 0 6px">Your own model (.gguf)</h4>
+    <p class="help">Add a .gguf file — or every part of a split one — from this device. It is kept in the browser's private storage and runs with llama.cpp (wllama) on ${dev.webgpu?'<b>WebGPU</b> (this browser has it)':'the CPU (this browser has no WebGPU, so expect it to be slow)'}.
+      ${dev.phone?'On a phone, 1–4B models at Q4_K_M are the comfortable size (for example Qwen3 4B, Gemma 3n E4B, Llama 3.2 3B). Mixture-of-experts models such as Granite 4.0 Tiny or LFM2 8B-A1B think with only 1B at a time, so they answer fast for their size. A 9B Q4 needs about 6 GB and only fits on phones and tablets with 8–12 GB of memory.'
+        :'A computer with 16 GB handles 7–9B models at Q4_K_M; mixture-of-experts models answer fast for their size.'}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+      <label class="btn small" style="cursor:pointer">＋ Add a .gguf file<input type="file" id="gg47-pick" multiple style="display:none"></label>
+      <label class="field">Context <select id="gg47-ctx">${[2048,4096,8192,16384].map(c=>`<option value="${c}"${+GG47.ctx===c?' selected':''}>${c} tokens</option>`).join('')}</select></label>
+      <label class="field">Run on <select id="gg47-gpu"><option value="auto"${GG47.gpu!=='cpu'?' selected':''}>GPU when possible</option><option value="cpu"${GG47.gpu==='cpu'?' selected':''}>CPU only</option></select></label>
+    </div>
+    <div class="help" id="gg47-note" style="margin-top:6px">${esc(GG.note||'')}</div>
+    ${GG.err?'<div class="diagbox bad" style="margin-top:6px">'+esc(GG.err)+'</div>':''}
+    <div style="display:grid;gap:7px;margin-top:8px">${rows||'<p class="help">No model added yet.</p>'}</div>
+    ${/AppleWebKit/.test(navigator.userAgent)&&!/Chrome\/|Chromium\//.test(navigator.userAgent)?'<p class="help" style="margin-top:8px">Safari (and every browser on iPhone and iPad) runs wllama\'s Safari build. If leaving or reloading the page after a model ran on the GPU ever shows "a problem occurred", set <b>Run on → CPU only</b>.</p>':''}
+    <p class="help" style="margin-top:8px">Larger than 2 GB on an older browser? Split it on a computer with <span class="mono">llama-gguf-split --split-max-size 1G model.gguf model</span> and add all the parts.</p></div>`;
+  const g=$('#bai47-get');if(g)g.onclick=()=>bai47Get();
+  const pk=$('#gg47-pick');if(pk)pk.onchange=async e=>{const fl=e.target.files;if(fl&&fl.length){GG.err='';GG.note='Reading '+fl.length+' file(s)…';dev47Note();await gg47Add(fl);toast((GG47.models||[]).length?'Added — pick it in any model list':'Not added');}};
+  const cx=$('#gg47-ctx');if(cx)cx.onchange=e=>{GG47.ctx=+e.target.value||4096;saveGg47();dev47Models();};
+  const gp=$('#gg47-gpu');if(gp)gp.onchange=e=>{GG47.gpu=e.target.value;saveGg47();};
+  host.querySelectorAll('[data-gg47l]').forEach(b=>b.onclick=async()=>{const n=b.dataset.gg47l;
+    if(GG.loaded===n){try{await GG.w.exit();}catch(_){}GG.w=null;GG.loaded='';GG.info=null;dev47Render();return;}
+    try{await gg47Load(n);toast(n+' is loaded');}catch(e){toast('✗ '+(e&&e.message||e),6000);}});
+  host.querySelectorAll('[data-gg47x]').forEach(b=>b.onclick=()=>gg47Remove(b.dataset.gg47x));
+  if(!BAI47.checked&&s.ok)bai47Check().then(()=>dev47Render());
+}
+/* a page that is going away stops the model first: WebKit could crash reloading a page whose WebGPU worker was still running */
+addEventListener('pagehide',()=>{try{GG.left=true;for(const w of [GG.w,GG.pending])if(w)w.exit();GG.w=null;GG.pending=null;GG.loaded='';GG.info=null;}catch(_){}});
+addEventListener('pageshow',e=>{if(e.persisted){GG.left=false;GG.busy='';try{dev47Models();dev47Render();}catch(_){}}});
+function initDev47(){
+  /* files kept "for this visit only" are gone after a reload: forget them, and sweep storage for files nothing lists */
+  const before=(GG47.models||[]).length;GG47.models=(GG47.models||[]).filter(m=>m.stored==='opfs');if(GG47.models.length!==before)saveGg47();
+  (async()=>{try{if(!navigator.storage||!navigator.storage.getDirectory)return;const d=await gg47Dir();const keep=new Set([].concat(...GG47.models.map(m=>m.parts)));
+    for await(const [n] of d.entries())if(!keep.has(n))await d.removeEntry(n).catch(()=>{});}catch(_){}})();
+  dev47Models();
+  if(bai47Support().ok)bai47Check().catch(()=>{});
+}
+setTimeout(()=>{try{initDev47();}catch(_){}},0);
+
+/* ═══════════════════ PASS 47 — the bridge inside Unkernel's Linux, and sign-in to subscriptions ═══════════════════
+   The bridge (glassbox-bridge.mjs) needs Node and a machine to run on. Unkernel's Linux has both, on any device that runs
+   the tab — a phone included — so "needs the bridge" no longer means "needs a computer". uk47BridgeStart writes the
+   bridge into the guest, starts it with the guest's own node, and registers it as a bridge whose address
+   (UK47_BASE, a name that cannot resolve on any network) the page answers itself: every fetch to it becomes
+   vm.fetch() into the guest's 127.0.0.1. The rest of GlassBox does not know the difference — pairing, MCP over stdio
+   (npx/uvx servers), the proxy, files, CLI subscription models all take the ordinary bridge path.
+   Sign-in: each CLI's own login (device codes where the CLI has one) in a terminal here; GlassBox never sees or keeps
+   the account — the CLI stores it on this Linux's disk. Links and codes the terminal prints show above it as buttons.
+   The relay: unkernel's public Wisp relay only answers pages on unkernel.dev and localhost, so the live site uses
+   Mercury Workshop's public relay (the Wisp protocol's authors), which answers any page. */
+const UK47_HOST='glassbox-linux.invalid',   /* uk47IsBridgeUrl repeats it, so it works before this line runs */
+      UK47_PORT=8791,UK47_BASE='http://'+UK47_HOST+':'+UK47_PORT;
+const UK47_OPEN_RELAY='wss://wisp.mercurywork.shop/';
+let UK47=Object.assign({auto:false},store.get('uk47',{}));
+const saveUk47=()=>store.set('uk47',{auto:!!UK47.auto});
+const UK47R={on:false,state:'off',log:'',proc:null,err:'',links:[],codes:[]};
+/* PURE. The public relay that will answer a page at this origin. */
+function uk47Relay(origin){
+  const o=String(origin||'');
+  if(/^https?:\/\/(localhost|127\.\d+\.\d+\.\d+|\[::1\])(:\d+)?$/i.test(o)||/^https:\/\/([a-z0-9-]+\.)*unkernel\.dev$/i.test(o))return UK46_RELAY;
+  return UK47_OPEN_RELAY;
+}
+/* PURE. Where Linux's disk image comes from. unkernel's mirror now serves only pages on unkernel.dev and localhost (it
+   answers "Origin not allowed" to everyone else, 127.0.0.1 included), so any other http(s) page gets Alpine (4 MB, checked
+   against the release's sha256) from its own site, /unkernel/<version>/. Debian (78 MB) is only on the mirror. */
+function uk47MirrorOk(origin){try{const u=new URL(String(origin));return u.hostname==='localhost'||/(^|\.)unkernel\.dev$/.test(u.hostname);}catch(_){return false;}}
+function uk47DistroUrl(page,file){
+  let u;try{u=new URL(String(page));}catch(_){return UK46_MIRROR+file;}
+  if(file==='alpine.erofs'&&/^https?:$/.test(u.protocol)&&!uk47MirrorOk(u.origin))return u.origin+'/unkernel/v'+UK46_VER+'/alpine.erofs';
+  return UK46_MIRROR+file;
+}
+/* PURE. Is this URL the Linux bridge's address? Only an exact host match — never a look-alike. */
+function uk47IsBridgeUrl(u){try{return new URL(String(u),'http://x/').hostname==='glassbox-linux.invalid';}catch(_){return false;}}
+function uk47On(){try{return !!UK47R.on;}catch(_){return false;}}
+/* PURE. Sign-in links and one-time codes in terminal output (colour codes removed). */
+function uk47FindLinks(text){
+  const t=String(text||'').replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g,'').replace(/\x1b\][^\x07]*(\x07|\x1b\\)/g,'');
+  const urls=[...new Set((t.match(/https:\/\/[^\s"'<>\x00-\x1f]+/g)||[]).map(u=>u.replace(/[).,;:!?\]]+$/,'')).filter(u=>u.length<600))];
+  const codes=[...new Set((t.match(/\b(?:code|Code|CODE)\b[^A-Z0-9\n]{0,24}([A-Z0-9]{4}-[A-Z0-9]{4,5})\b/g)||[]).map(x=>x.match(/([A-Z0-9]{4}-[A-Z0-9]{4,5})/)[1]))];
+  return{urls,codes};
+}
+/* every request to the Linux bridge's address is answered by the guest */
+(function(){
+  if(typeof window==='undefined'||!window.fetch||window.fetch._uk47)return;
+  const f0=window.fetch;
+  const f=function(input,init){
+    const u=typeof input==='string'?input:input&&input.href?input.href:input&&input.url||'';
+    if(u&&u.indexOf(UK47_HOST)>=0&&uk47IsBridgeUrl(u))return uk47Fetch(u,init,input);
+    return f0.apply(this,arguments);
+  };
+  f._uk47=true;window.fetch=f;
+})();
+async function uk47Fetch(u,init,input){
+  if(!UK.vm||!UK47R.on)throw new TypeError('Failed to fetch: the bridge in Linux is not running (Unkernel tab)');
+  const url=new URL(u),i=Object.assign({},init||{});
+  if(input&&typeof input==='object'&&input.method&&!init){i.method=input.method;i.headers=input.headers;try{i.body=await input.clone().text();}catch(_){}}
+  const sig=i.signal;delete i.signal;
+  if(i.body!=null&&typeof i.body!=='string'&&!(i.body instanceof Uint8Array)){try{i.body=new Uint8Array(await new Response(i.body).arrayBuffer());}catch(_){}}
+  const p=UK.vm.fetch('http://127.0.0.1:'+(url.port||UK47_PORT)+url.pathname+url.search,Object.assign(i,sig?{signal:sig}:{}));
+  if(!sig)return p;
+  return new Promise((res,rej)=>{const ab=()=>rej(new DOMException('Aborted','AbortError'));
+    if(sig.aborted)return ab();sig.addEventListener('abort',ab,{once:true});p.then(res,rej);});
+}
+async function uk47Source(){
+  const ok=t=>typeof t==='string'&&/GlassBox bridge/.test(t)&&t.length>20000;
+  if(/^https?:/.test(location.protocol)){try{const r=await fetch(location.origin+'/glassbox-bridge.mjs',{cache:'no-store',signal:deadline(20000)});const t=r.ok?await r.text():'';if(ok(t)){UK47R.src='this site';return t;}}catch(_){}}
+  const r=await fetch('https://raw.githubusercontent.com/CartyChris/glassbox/main/glassbox-bridge.mjs',{cache:'no-store',signal:deadline(30000)});
+  const t=r.ok?await r.text():'';if(!ok(t))throw new Error('could not download the bridge ('+r.status+')');UK47R.src='GitHub';return t;
+}
+async function uk47BridgeStart(){
+  if(UK47R.on||UK47R.state==='starting')return true;
+  UK47R.state='starting';UK47R.err='';UK47R.log='';uk47Render();
+  try{
+    if(!UK.vm)await uk46Boot();
+    if(!UK.vm)throw new Error('Linux could not start'+(UK.err?': '+UK.err:''));
+    const src=await uk47Source();
+    UK.mem.mkdirp('/bin');UK.mem.writeFile('/bin/glassbox-bridge.mjs',src,{mode:0o644});
+    const pr=await UK.vm.spawn('sh',['-lc','cd ~ && exec node /mnt/glassbox/bin/glassbox-bridge.mjs'],{pty:false,user:'user',cwd:'/home/user',env:{GLASSBOX_BRIDGE_PORT:String(UK47_PORT),GLASSBOX_MCP_TIMEOUT_MS:'150000',HOME:'/home/user',TERM:'dumb',NO_COLOR:'1'}});
+    UK47R.proc=pr;const dec=new TextDecoder();
+    const keep=b=>{UK47R.log=(UK47R.log+dec.decode(b,{stream:true}).replace(/\x1b\[[0-9;?]*[A-Za-z]/g,'')).slice(-6000);const el=$('#uk47-blog');if(el)el.textContent=UK47R.log;};
+    try{pr.stdin&&pr.stdin.getWriter().close();}catch(_){}
+    pr.stdout&&pr.stdout.pipeTo(new WritableStream({write:keep})).catch(()=>{});
+    pr.stderr&&pr.stderr.pipeTo(new WritableStream({write:keep})).catch(()=>{});
+    (pr.ended||pr.exited||new Promise(()=>{})).then(()=>{if(UK47R.proc!==pr)return;   /* an older bridge ending must not stop this one */
+      const was=UK47R.on;UK47R.on=false;UK47R.state='off';UK47R.proc=null;
+      if(was&&typeof BRIDGE_ACTIVE!=='undefined'&&uk47IsBridgeUrl(BRIDGE_ACTIVE))probeBridge(true).catch(()=>{});uk47Render();});
+    /* the image's node is a stand-in that fetches the real one the first time (about a minute; kept if "keep changes" is on) */
+    let up=false;for(let i=0;i<480&&!up&&UK47R.proc;i++){await new Promise(r=>setTimeout(r,500));
+      try{const r=await UK.vm.fetch('http://127.0.0.1:'+UK47_PORT+'/whoami',{signal:deadline(3000)});up=r.ok;}catch(_){}
+      if(i%4===0)uk47Render();}
+    if(!up)throw new Error(UK47R.proc?'the bridge did not answer within 4 minutes':'the bridge stopped: '+(UK47R.log.trim().split('\n').pop()||'no output'));
+    UK47R.on=true;UK47R.state='on';uk47Render();
+    const n=await probeBridge(true);
+    if(!BRIDGE_INFO||!uk47IsBridgeUrl(BRIDGE_ACTIVE))throw new Error('the bridge started but GlassBox could not pair with it');
+    toast('Bridge running in Linux — connectors that need it work now'+(n?' · '+n+' subscription model(s)':''),6000);
+    uk47Render();return true;
+  }catch(e){UK47R.err=String(e&&e.message||e);
+    /* a start that failed leaves nothing running: a second Start would otherwise find the port taken by this one */
+    if(!UK47R.on&&UK47R.proc){const p=UK47R.proc;UK47R.proc=null;try{p.kill&&p.kill('SIGTERM');}catch(_){}}
+    UK47R.state=UK47R.on?'on':'error';uk47Render();return false;}
+}
+async function uk47BridgeStop(){
+  const p=UK47R.proc;UK47R.proc=null;UK47R.on=false;UK47R.state='off';
+  try{p&&p.kill&&p.kill('SIGTERM');}catch(_){}
+  if(typeof BRIDGE_ACTIVE!=='undefined'&&uk47IsBridgeUrl(BRIDGE_ACTIVE))await probeBridge(true).catch(()=>{});
+  uk47Render();
+}
+/* ── sign in to subscriptions, through each CLI's own login ── */
+const UK47_LOGIN={
+  claude:{cmd:'claude',say:'type /login and pick your Claude subscription; open the link it shows, sign in, paste the code back'},
+  codex:{cmd:'codex login --device-auth',say:'open the link, sign in with ChatGPT and enter the code it shows'},
+  grok:{cmd:'grok login --device-auth',say:'open the link, sign in with your xAI account and enter the code it shows'},
+  kimi:{cmd:'kimi',say:'type /login and choose Kimi Code OAuth'},
+  qwen:{cmd:'qwen',say:'type /auth and choose Qwen Account'},
+  gemini:{cmd:'NO_BROWSER=true gemini',say:'choose Sign in with Google and paste the code it asks for; if it waits for a browser inside Linux instead, use a free Gemini API key: export GEMINI_API_KEY=…'},
+  opencode:{cmd:'opencode auth login',say:'pick a provider and follow its sign-in'},
+};
+async function uk47SignIn(k){
+  const c=UK46_CLIS[k],L=UK47_LOGIN[k];if(!c||!L)return;
+  if(!UK.vm)await uk46Boot();if(!UK.vm)return;
+  const t=await uk46NewTerm('sh',['-lc',L.cmd+'; echo; echo "— done? this tab is a shell now; '+c.label+' keeps the sign-in on this Linux."; exec sh -l']);
+  if(t){t.name='sign in · '+c.label;uk46Tabs();}
+  toast(c.label+': '+L.say,12000);
+}
+/* a terminal printed something: keep any sign-in link or code where a finger can reach it */
+function uk47Links(t,b){
+  try{t._dec=t._dec||new TextDecoder();t._tail=((t._tail||'')+t._dec.decode(b,{stream:true})).slice(-4000);
+    const f=uk47FindLinks(t._tail);let ch=false;
+    f.urls.forEach(u=>{if(!UK47R.links.includes(u)){UK47R.links=UK47R.links.concat(u).slice(-4);ch=true;}});
+    f.codes.forEach(c=>{if(!UK47R.codes.includes(c)){UK47R.codes=UK47R.codes.concat(c).slice(-3);ch=true;}});
+    if(ch)uk47LinksRender();}catch(_){}
+}
+function uk47LinksRender(){
+  const el=$('#uk47-links');if(!el)return;
+  const short=u=>{try{const x=new URL(u);return x.host+(x.pathname.length>1?x.pathname.slice(0,24)+(x.pathname.length>24?'…':''):'');}catch(_){return u.slice(0,40);}};
+  el.innerHTML=(UK47R.links.length||UK47R.codes.length?'<span class="help" style="margin:0">From the terminal:</span>':'')+
+    UK47R.links.map(u=>`<a class="chip" href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(short(u))}</a>`).join('')+
+    UK47R.codes.map(c=>`<button type="button" class="chip" data-uk47c="${esc(c)}" title="Copy the code">code ${esc(c)} · copy</button>`).join('')+
+    (UK47R.links.length||UK47R.codes.length?'<button type="button" class="chip" data-uk47c="">✕</button>':'');
+  el.querySelectorAll('[data-uk47c]').forEach(b=>b.onclick=async()=>{const c=b.dataset.uk47c;
+    if(!c){UK47R.links=[];UK47R.codes=[];uk47LinksRender();return;}
+    try{await navigator.clipboard.writeText(c);toast('Copied '+c);}catch(_){toast(c,8000);}});
+}
+function uk47Render(){
+  const st=$('#uk47-bstat');if(!st)return;
+  const s=uk46Support();
+  st.innerHTML=!s.ok?esc(s.why)
+    :UK47R.state==='on'?'<span class="localdot"></span><b>The bridge is running in Linux</b>'+(typeof BRIDGE_ACTIVE!=='undefined'&&uk47IsBridgeUrl(BRIDGE_ACTIVE)?' and GlassBox is using it':' — GlassBox is using another bridge')
+    :UK47R.state==='starting'?'Starting the bridge… '+(/installing node/i.test(UK47R.log)&&!/GlassBox bridge/.test(UK47R.log)?'Linux is fetching Node for it, the first time only (about a minute).':'')+' <span class="mono">'+esc((UK47R.log.trim().split('\n').pop()||'').slice(0,120))+'</span>'
+    :UK47R.state==='error'?'<b style="color:var(--bad)">Could not start:</b> '+esc(UK47R.err)
+    :(typeof BRIDGE_INFO!=='undefined'&&BRIDGE_INFO?'A bridge is already connected ('+esc(BRIDGE_KIND||'local')+'). Start this one to use Linux instead.':'Not running.');
+  const b=$('#uk47-bstart');if(b){b.textContent=UK47R.on?'Stop the bridge':'Start the bridge in Linux';b.disabled=!s.ok||UK47R.state==='starting';}
+  const au=$('#uk47-bauto');if(au)au.checked=!!UK47.auto;
+  const lg=$('#uk47-blog');if(lg){lg.textContent=UK47R.log;lg.style.display=UK47R.log?'':'none';}
+  const ac=$('#uk47-acct');if(ac){const have=Object.keys(UK46_CLIS).filter(k=>(UK46.clis||[]).includes(k)&&UK47_LOGIN[k]);
+    ac.innerHTML=have.length?have.map(k=>`<button type="button" class="btn small" data-uk47s="${k}">Sign in · ${esc(UK46_CLIS[k].label)}</button>`).join('')
+      :'<span class="help" style="margin:0">Install a CLI above; its sign-in button appears here.</span>';
+    ac.querySelectorAll('[data-uk47s]').forEach(x=>x.onclick=()=>uk47SignIn(x.dataset.uk47s));}
+  uk47LinksRender();
+}
+function initUk47(){
+  const opt=document.querySelector('#uk46-form [name=distro] option[value=debian]');
+  if(opt&&!opt._uk47&&!uk47MirrorOk(location.origin)){opt._uk47=1;opt.textContent='Debian 13 · 78 MB — only on unkernel.dev or localhost';}
+  const b=$('#uk47-bstart');if(b&&!b._uk47){b._uk47=1;b.onclick=()=>UK47R.on?uk47BridgeStop():uk47BridgeStart();}
+  const au=$('#uk47-bauto');if(au&&!au._uk47){au._uk47=1;au.onchange=()=>{UK47.auto=au.checked;saveUk47();};}
+  uk47Render();
 }
 
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
@@ -64753,7 +65450,7 @@ function renderConnectors(){
       <span class="tag" style="color:${c.tools.length?'var(--good)':'var(--ink3)'}">${esc(c.status)}</span>
     </div>
     ${c.lastError?`<div class="diagbox bad" style="margin-top:8px">${esc(c.lastError)}${
-      c.kind==='mcp-stdio'&&!BRIDGE_INFO?'<br><b>This kind needs the bridge</b> — a browser cannot start a local process. Start it from the Handoff tab.':''}</div>`:''}
+      c.kind==='mcp-stdio'&&!BRIDGE_INFO?'<br><b>This kind needs the bridge</b> — a browser cannot start a local process. Start it on a computer (Handoff tab), or right here: <button type="button" class="btn small" onclick="go(\'unkernel\');uk47BridgeStart()">Start the bridge in Linux</button>':''}</div>`:''}
     ${c.kind==='api'?api41RowHTML(c):''}
     ${c.tools.length?`<details class="dd" style="margin-top:8px"><summary>${c.tools.length} tool(s)</summary>
       <div class="ddb">${c.tools.map(t=>`<div class="mini" style="padding:3px 0">
@@ -76337,7 +77034,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='56527fd216bc4ae2';
+const APP_BUILD='3b5ff2d8e4f0b31a';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -79868,7 +80565,7 @@ function go(view){
   if(view==='metrics')panelGuard(view,()=>renderMetrics());
   if(view==='pane')panelGuard(view,()=>{renderPane();renderPaneLive();});
   if(view==='terminal')panelGuard(view,()=>{renderTerm();cloudRender();});
-  if(view==='unkernel')panelGuard(view,()=>{initUk46();uk46Render();});
+  if(view==='unkernel')panelGuard(view,()=>{initUk46();initUk47();uk46Render();});
   if(view==='assistant')panelGuard(view,()=>renderAsst());
   if(view==='brain')panelGuard(view,()=>{recallRender38();dreamRender38();renderBrainDomains();renderBrainConsole();renderTraces();});
   if(view==='settings')panelGuard(view,()=>renderProjects());
@@ -80247,7 +80944,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,

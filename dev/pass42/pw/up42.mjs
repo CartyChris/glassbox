@@ -2,7 +2,9 @@
 // The model is scripted; gating, installing, the plugin sandbox, theming and undo are real.
 import { chromium, webkit } from 'playwright';
 const [url, eng = 'chromium'] = process.argv.slice(2);
-const b = await (eng === 'webkit' ? webkit : chromium).launch(); const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+const b = await (eng === 'webkit' ? webkit : chromium).launch(); const ctx0 = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  // tests never touch services running on this machine (a real Unsloth Studio on 8888 answers without CORS, which WebKit reports as a page error)
+await ctx0.route(/:(11434|8791|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort()); const p = await ctx0.newPage();
 const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
 await p.addInitScript(() => { try { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); } catch (_) {} });
 await p.goto(url, { waitUntil: 'load' }); await p.waitForFunction(() => window.__gb && document.querySelector('.view.active')); await p.waitForTimeout(800);

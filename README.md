@@ -77,6 +77,31 @@ one reports *why*, because an unexplained warning is noise.
 
 ## What the latest passes added
 
+**Models on your device, the bridge on your phone, sign-in to subscriptions (pass 47).**
+- *Your own .gguf.* Local → On this device → **Add a .gguf file** (or every part of a split one). It is kept in the
+  browser's private storage, so it is still there after a reload, and runs with llama.cpp in the page
+  ([wllama](https://github.com/ngxson/wllama), MIT): WebGPU where the browser has it, the CPU otherwise. It becomes a model in
+  every list, nothing is uploaded, and it works in Safari on iPhone and iPad. GlassBox works around an iOS 27 Safari quirk
+  that made wllama choose a build Safari cannot run. The page says how well a file will fit this device. On a phone,
+  1–4B models at Q4_K_M are comfortable. Mixture-of-experts models (Granite 4.0 Tiny, LFM2 8B-A1B) answer fast for their size.
+  A 9B at Q4 needs about 6 GB and fits only on 8–12 GB devices.
+- *Chrome's built-in model.* Gemini Nano (the Prompt API) is a model in every list where Chrome has it: desktop Chrome
+  148+ on Windows, macOS, Linux and Chromebook Plus. Google has not shipped it in Chrome for Android or iOS, and Safari and
+  Firefox do not have it. The page says which case you are in. With no key and no network, the free router falls back
+  to whichever on-device model is ready.
+- *The bridge, inside Unkernel's Linux.* Unkernel → **Start the bridge in Linux** runs `glassbox-bridge.mjs` in the
+  browser's own Linux. Everything that needs a bridge then works on a phone or tablet: MCP servers over stdio (`npx` and
+  `uvx` servers), the proxy for providers that refuse browsers, and files. The first start fetches Node into Linux
+  (about a minute; kept if "keep changes" is on). Connectors that drive an app on a computer (Unreal, Blender, Godot) still
+  need that computer, because Linux reaches the internet, not your local network.
+- *Sign in with a subscription.* Each CLI in Unkernel (Claude Code, Codex, Gemini, Kimi, OpenCode, Qwen, and now Grok
+  Build) has a **Sign in** button. It runs that CLI's own login: a device code for Codex and Grok, its `/login` for the
+  others. The links and codes it prints appear as buttons. GlassBox never sees or keeps the account.
+- *Linux keeps starting.* unkernel's download mirror now serves only unkernel.dev and localhost pages, so GlassBox serves
+  the Alpine image itself (checked against the release). Debian is still only on the mirror, so on this site choose Alpine.
+- *Nothing scrolls off the screen.* On a phone or tablet no page can be slid sideways and no text is pushed past its edge;
+  wide things (code, tables, chip rows) scroll inside their own box.
+
 **Unkernel — a real Linux in a tab, wired into the rest of GlassBox (pass 46).** The 🖥 Unkernel tab boots Linux 7
 compiled to WebAssembly ([unkernel](https://unkernel.dev), MIT) on your own device in about two seconds: Alpine or Debian, a real
 package manager, the internet (through unkernel's public Wisp relay, your own, or off), a disk that keeps your changes, and
@@ -278,7 +303,10 @@ genuinely cannot do:
 - write handoff files to a folder you choose
 
 It generates a random token at startup, hands it to the first tab that asks, and the token
-dies with the process. Nothing persists.
+dies with the process. Nothing persists. It answers only when addressed as `127.0.0.1` or
+`localhost` — a web page that re-points its own name at your machine (DNS rebinding) is refused.
+If you serve it under another name, list it in `GLASSBOX_HOSTS`. No computer to run it on? Start it
+inside the browser's own Linux instead: Unkernel → **Start the bridge in Linux**.
 
 ---
 

@@ -8,6 +8,8 @@ for (const w of widths.split(',').map(Number)) {
   const phone = w < 600;
   const ctx = await browser.newContext({ viewport: { width: w, height: phone ? 860 : 900 }, hasTouch: phone,
     userAgent: phone ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1' : undefined });
+  // never touch services running on this machine (a real Unsloth Studio on 8888 answers without CORS, which WebKit reports as a page error)
+  await ctx.route(/:(11434|8791|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort());
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message.slice(0, 200)));

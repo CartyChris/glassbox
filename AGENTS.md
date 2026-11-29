@@ -105,5 +105,30 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
     description, the body when it loads one, other files through `read_skill_file`.
   - Check: `node dev/pass46/pw/uk46.mjs <url> chromium` and `… webkit`, with the bridge running (real kernel, real network).
 
+- Pass 47 (dev/pass47): layout (`ds47`, `lay47*`), on-device models (`bai47*`, `gg47*`, `dev47*`), the Linux bridge (`uk47*`).
+  - Phones: `.view` never scrolls sideways (`ds47`; `lay47Reset` puts back a programmatic slide). `.btn,.chip` may wrap there.
+    A grid column is `minmax(auto,1fr)`: one unbroken path widens the page — use `minmax(0,1fr)`. WebKit counts a `<select>`'s
+    longest option and a file input's inner width as page width (`overflow:hidden` on them). Check:
+    `node dev/pass47/pw/hscroll47.mjs <url> webkit 375|390|430` and `… chromium 375`, all PASS (every page, sub-tab, disclosure).
+  - On-device models are `browser/gemini-nano` and `gguf/<name>` rows in `DEV47_MODELS`; `streamChat` routes them, the router
+    uses one only when ready (`dev47Ready`) and last (score −3, and the final hop). Hooks that may run before the module loads
+    use literals and `dev47CanRun`/`uk47On`, never the module's `const`s (TDZ).
+  - wllama is pinned (`GG47_VER`). iOS Safari 27 builds a 64-bit `WebAssembly.Memory` but cannot compile one; `gg47Mem64Agrees`
+    makes the two answers agree so wllama picks its compat build — without it the load hangs on iPhone. A logged `Aborted(`
+    ends a load attempt. Playwright's WebKit crashes navigating away after wllama used WebGPU; the test runs the GPU in a tab it
+    closes. Check: `node dev/pass47/pw/dev47.mjs <url> chromium|webkit` (a real 105 MB GGUF; Nano through a stand-in).
+  - The Linux bridge's address (`glassbox-linux.invalid`) is answered by the page through `vm.fetch`; it is never saved as the
+    user's bridge. unkernel's public relay answers only unkernel.dev and localhost pages; elsewhere `uk47Relay` picks Mercury
+    Workshop's. The image's `node` is a stand-in that downloads Node on first use (≈1–2 min). Check:
+    `node dev/pass47/pw/uk47.mjs <url> chromium|webkit` (as a phone, from the live origin, with a real npx MCP server).
+  - Linux's Alpine image is served by this site (`unkernel/<UK46_VER tag>/alpine.erofs`, `uk47DistroUrl`): unkernel's mirror
+    answers only unkernel.dev and localhost. Bump the image with `UK46_VER` and check its sha256 against the release.
+  - Subscriptions: only the CLIs' own logins (`UK47_LOGIN`). Never reuse another app's OAuth client.
+  - A device model (`browser/`, `gguf/`) is never routed to the cloud router — the person chose it to keep text on the device.
+  - Bridge: outside remote mode only Host 127.0.0.1/localhost/[::1] (+`GLASSBOX_HOSTS`) is answered (DNS rebinding); `/uk/host*`
+    need the token. The Linux bridge's token is never stored as `bridgeToken`.
+  - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
+    WebKit report a page error once the test page pairs with a running bridge and imports its keys).
+
 ## Deploy
 `vercel --prod --yes --scope cloud-ops-game-time` from this folder, then confirm the live `GlassBox.html` hash equals the local one.

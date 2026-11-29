@@ -83,6 +83,16 @@ function trusted(req) {
   return k === 'glassbox' || k === 'none';
 }
 const authed = req => tokenOk(req);
+/* DNS rebinding: a page on any site whose name is re-pointed at 127.0.0.1 reaches this port as its own origin and sends no
+   Origin header, which trusted() reads as "a program on this machine". So outside remote mode only the names that mean this
+   machine are answered (add others with GLASSBOX_HOSTS=name1,name2). */
+const HOSTS_OK = new Set(['127.0.0.1', 'localhost', '[::1]', '::1'].concat((process.env.GLASSBOX_HOSTS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)));
+function hostOk(req) {
+  if (REMOTE) return true;                      // remote mode puts every request behind the token instead
+  const h = String(req.headers.host || '').toLowerCase();
+  if (!h) return true;                          // an HTTP/1.0 tool on this machine; browsers always send Host
+  return HOSTS_OK.has(h.replace(/:\d+$/, '')) || (HOST !== '0.0.0.0' && HOSTS_OK.has(HOST) === false && h.replace(/:\d+$/, '') === HOST);
+}
 /* Remote-mode brute-force brake: 20 failed token checks a minute from one address, then 429 for a minute. */
 const FAILS = new Map();
 function throttled(req) {
@@ -603,9 +613,12 @@ function handoffLaunch(res, body) {
 const ATTACH_KEY = (() => { if (REMOTE || ARGV[0] === 'attach') return '';   /* the client reads the running bridge's key, never makes one */
   try { const d = path.join(os.homedir(), '.glassbox'), f = path.join(d, 'attach-key');
     /* a second bridge on this machine (another port) must not change the key the first one checks: reuse it */
-    try { const old = fs.readFileSync(f, 'utf8').trim(); if (/^[0-9a-f]{48}$/.test(old) && (fs.statSync(f).mode & 0o077) === 0) return old; } catch {}
+    try { const st = fs.lstatSync(f), old = fs.readFileSync(f, 'utf8').trim();
+      if (st.isFile() && (st.mode & 0o077) === 0 && (typeof process.getuid !== 'function' || st.uid === process.getuid()) && /^[0-9a-f]{48}$/.test(old)) return old; } catch {}
     const k = crypto.randomBytes(24).toString('hex');
-    fs.mkdirSync(d, {recursive: true, mode: 0o700}); fs.writeFileSync(f, k + '\n', {mode: 0o600}); return k; } catch { return ''; } })();
+    fs.mkdirSync(d, {recursive: true, mode: 0o700}); try { fs.chmodSync(d, 0o700); } catch {}
+    try { if (fs.lstatSync(f).isSymbolicLink()) fs.unlinkSync(f); } catch {}
+    fs.writeFileSync(f, k + '\n', {mode: 0o600}); fs.chmodSync(f, 0o600); return k; } catch { return ''; } })();
 const UKH = {res: null}, UKS = new Map();
 function attachOk(req) { const g = Buffer.from(String(req.headers['x-attach-key'] || '')), w = Buffer.from(ATTACH_KEY); return !!ATTACH_KEY && g.length === w.length && crypto.timingSafeEqual(g, w); }
 function ukHostSend(o) { if (!UKH.res) return false; try { UKH.res.write(JSON.stringify(o) + '\n'); return true; } catch { return false; } }
@@ -619,6 +632,7 @@ const server = http.createServer((req, res) => {
 
   const url = req.url.split('?')[0];
   const deny = (code, error) => { res.writeHead(code, {'Content-Type': 'application/json'}); return res.end(JSON.stringify({ok: false, error})); };
+  if (!hostOk(req)) return deny(403, 'this bridge answers only as 127.0.0.1 or localhost (set GLASSBOX_HOSTS to add a name)');
 
   /* Remote mode: one gate in front of everything except the minimal /whoami and the pairing-code exchange. */
   if (REMOTE && url !== '/whoami' && url !== '/pair-code') {
@@ -627,7 +641,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (url === '/uk/host' && req.method === 'GET') {
-    if (!trusted(req)) return deny(401, 'only a GlassBox page can host shells');
+    if (!tokenOk(req)) return deny(401, 'only a paired GlassBox page can host shells');
     if (UKH.res) try { UKH.res.end(); } catch {}
     res.writeHead(200, {'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store'}); res.write(JSON.stringify({t: 'hello'}) + '\n');
     UKH.res = res; const ping = setInterval(() => ukHostSend({t: 'ping'}), 15000);
@@ -737,7 +751,7 @@ const server = http.createServer((req, res) => {
         res.writeHead(200, {'Content-Type': 'application/json'}); return res.end('{"ok":true}');
       }
       if (url === '/uk/host/out') {
-        if (!trusted(req)) return deny(401, 'only a GlassBox page can host shells');
+        if (!tokenOk(req)) return deny(401, 'only a paired GlassBox page can host shells');
         const s = UKS.get(String(body.sid || ''));
         if (s) { const b = Buffer.from(String(body.b64 || ''), 'base64'); if (s.out) s.out.write(b); else s.pending.push(b); if (body.end) { try { s.out && s.out.end(); } catch {} UKS.delete(String(body.sid)); } }
         res.writeHead(200, {'Content-Type': 'application/json'}); return res.end('{"ok":true}');
@@ -999,8 +1013,11 @@ function mcpStdio(res, body) {
     try { child.kill(); } catch {}
     reply(obj, code);
   };
+  /* 20 s by default; a bridge in a browser's Linux sets more, since npx/uvx fetch the server through a relay the first time */
+  const wait = Math.max(5000, Math.min(600000, +process.env.GLASSBOX_MCP_TIMEOUT_MS || 20000));
+  res.on('close', () => { if (!done) { done = true; clearTimeout(timer); try { child.kill(); } catch {} } });
   const timer = setTimeout(() => finish({error: {message:
-    `the server did not answer within 20s${err ? ' — it said: ' + err.slice(0, 300) : ''}`}}, 504), 20000);
+    `the server did not answer within ${Math.round(wait / 1000)}s${err ? ' — it said: ' + err.slice(0, 300) : ''}`}}, 504), wait);
 
   const send = o => { try { child.stdin.write(JSON.stringify(o) + '\n'); } catch {} };
   // Handshake first — most servers reject tool calls before initialize.
@@ -1099,12 +1116,16 @@ async function attachMain() {
   let key = ''; try { key = fs.readFileSync(path.join(os.homedir(), '.glassbox', 'attach-key'), 'utf8').trim(); } catch {}
   if (!key) { console.error('Start the bridge first (node glassbox-bridge.mjs), then run this again.'); process.exit(1); }
   const H = {'content-type': 'application/json', 'x-attach-key': key};
-  let base = '';
-  for (const p of PORT_LADDER) { try { const r = await fetch('http://127.0.0.1:' + p + '/whoami', {signal: AbortSignal.timeout(1500)}); if (r.ok) { base = 'http://127.0.0.1:' + p; break; } } catch {} }
-  if (!base) { console.error('No bridge is running on this machine. Start it: node glassbox-bridge.mjs'); process.exit(1); }
+  /* every bridge on this machine that answers (a remote-mode one, or one no GlassBox tab is hosting shells on, says no) */
+  let base = '', o = null, why = '';
+  for (const p of PORT_LADDER) {
+    const b = 'http://127.0.0.1:' + p;
+    try { const w = await fetch(b + '/whoami', {signal: AbortSignal.timeout(1500)}); if (!w.ok) continue; const j = await w.json().catch(() => ({})); if (j.remote) continue; } catch { continue; }
+    const r = await fetch(b + '/uk/open', {method: 'POST', headers: H, body: JSON.stringify({cols: process.stdout.columns || 100, rows: process.stdout.rows || 30, name: process.env.TERM_PROGRAM || 'terminal'})}).then(x => x.json()).catch(e => ({ok: false, error: e.message}));
+    if (r.ok) { base = b; o = r; break; } why = why || r.error;
+  }
+  if (!o) { console.error(why ? '✗ ' + why : 'No bridge is running on this machine. Start it: node glassbox-bridge.mjs'); process.exit(1); }
   const post = (u, b) => fetch(base + u, {method: 'POST', headers: H, body: JSON.stringify(b)}).then(r => r.json()).catch(e => ({ok: false, error: e.message}));
-  const o = await post('/uk/open', {cols: process.stdout.columns || 100, rows: process.stdout.rows || 30, name: process.env.TERM_PROGRAM || 'terminal'});
-  if (!o.ok) { console.error('✗ ' + o.error); process.exit(1); }
   const r = await fetch(base + '/uk/out?sid=' + o.sid, {headers: H});
   if (process.stdin.isTTY) process.stdin.setRawMode(true);
   process.stdin.resume();

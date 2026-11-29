@@ -2,6 +2,8 @@
 import { webkit, chromium } from 'playwright';
 const [url, eng = 'webkit'] = process.argv.slice(2);
 const b = await (eng === 'chromium' ? chromium : webkit).launch(); const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+  // tests never touch services running on this machine (a real Unsloth Studio on 8888 answers without CORS, which WebKit reports as a page error)
+await ctx.route(/:(11434|8791|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort());
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 160)));
 await p.addInitScript(() => { try { if (!localStorage.getItem('gb.onboarding')) localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); } catch (_) {} });
 const boot = async () => { await p.goto(url, { waitUntil: 'load' }); await p.waitForFunction(() => window.__gb && document.querySelector('.view.active')); await p.waitForTimeout(700); };

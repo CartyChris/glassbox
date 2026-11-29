@@ -2,11 +2,23 @@
 // endpoint, MCP, a model answer, the internet, files both ways, skills in place, a CLI as a model, and a Mac terminal attached.
 // usage: node uk46.mjs [url] [engine]   (the bridge should be running for the attach and Kilo parts)
 import { chromium, webkit } from 'playwright';
+
+// /unkernel/<version>/alpine.erofs is served by the site itself (Vercel answers Range requests; python's http.server does not),
+// so the test answers it the way Vercel does, from the copy in the repo
+import fsU from 'node:fs'; import pathU from 'node:path';
+const ukImg = rel => { const here = pathU.dirname(new URL(import.meta.url).pathname); for (const base of ['..', '../../..']) { const f = pathU.resolve(here, base, rel); if (fsU.existsSync(f)) return f; } return null; };
+const serveImage = async ctxX => ctxX.route(/\/unkernel\/v[^/]+\/alpine\.erofs(\?.*)?$/, async r => {
+  const f = ukImg('unkernel/' + r.request().url().match(/\/unkernel\/(v[^/]+)\//)[1] + '/alpine.erofs'); if (!f) return r.fulfill({ status: 404, body: 'no image' });
+  const buf = fsU.readFileSync(f), m = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range || ''), h = { 'accept-ranges': 'bytes', 'access-control-allow-origin': '*', etag: '"img-' + buf.length + '"', 'content-type': 'application/octet-stream' };
+  if (!m) return r.fulfill({ status: 200, body: buf, headers: h });
+  const a = +m[1], b = m[2] ? Math.min(+m[2], buf.length - 1) : buf.length - 1;
+  return r.fulfill({ status: 206, body: buf.subarray(a, b + 1), headers: Object.assign({ 'content-range': 'bytes ' + a + '-' + b + '/' + buf.length }, h) });
+});
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 const [url = 'http://127.0.0.1:8839/GlassBox.html', eng = 'chromium'] = process.argv.slice(2);
 const REPO = process.env.GB_REPO || path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');   // dev/pass46/pw → the repo
-const b = await (eng === 'webkit' ? webkit : chromium).launch(); const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+const b = await (eng === 'webkit' ? webkit : chromium).launch(); const ctxU = await b.newContext({ viewport: { width: 1280, height: 900 } }); await serveImage(ctxU); const p = await ctxU.newPage();
 const errs = []; p.on('pageerror', e => { if (!/access control|Load failed|Failed to fetch/.test(e.message)) errs.push(e.message.slice(0, 160)); });
 await p.addInitScript(() => { try { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); localStorage.setItem('gb.uk46', JSON.stringify({ distro: 'alpine', net: 'relay', persist: false, memoryMiB: 768, clis: [] })); } catch (_) {} });
 await p.goto(url); await p.waitForFunction(() => window.__gb && document.querySelector('.view.active'));

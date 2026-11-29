@@ -1,0 +1,40 @@
+<style id="ds47">
+/* ═══════════════════ PASS 47 — nothing leaves the screen sideways ═══════════════════
+   On a phone (or a touch tablet) a page never scrolls sideways and nothing is pushed past its edge. Long words, links,
+   paths and model ids break; chips, buttons and option lists wrap; rows that hold a label beside its details stack;
+   grids cannot be blown wider than their column by one long line; and anything genuinely wide (a table, a code block,
+   a strip of chips) scrolls inside its own box. pw/hscroll47.mjs opens every page, every sub-tab and every disclosure
+   at 375, 390 and 430 wide and fails if one box or one line of text sticks out. */
+@media (max-width:760px),(pointer:coarse) and (max-width:1024px){
+  html,body{overflow-x:hidden;max-width:100%}
+  .view{overflow-x:hidden;overscroll-behavior-x:none;overflow-wrap:break-word}
+  .view :is(.wrap,.card,.col,.split>*,.grid>*,.row>*){min-width:0;max-width:100%}
+  .view :is(.mono,code,kbd,a,.bx-meta,.help,.muted,small,b,td,th){overflow-wrap:anywhere}
+  .view pre{max-width:100%;overflow-x:auto}
+  .view :is(img,video,canvas,iframe){max-width:100%}
+  /* WebKit counts a <select>'s longest option as width of the page even though the box fits (Ops, Transplant) */
+  .view select{max-width:100%;text-overflow:ellipsis;overflow:hidden}
+  /* a file picker has a fixed inner width ("Choose Files  no files selected") */
+  .view input[type=file]{max-width:100%;min-width:0;overflow:hidden}
+  .view label.chk{flex-wrap:wrap;min-width:0}
+  /* .btn,.chip{white-space:nowrap} is the one rule behind most of it: a long label could only ever grow */
+  .view :is(.chip,.btn){max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .view .chip{text-align:left;height:auto}
+  .view .chip>input{flex:0 0 auto}
+  /* a grid column is minmax(auto,1fr): one unbroken path in a row made the whole column, and the page, wider */
+  .bx-rows{grid-template-columns:minmax(0,1fr)}
+  .bx-row{flex-wrap:wrap}
+  .bx-row>div[style*="flex:1"]{flex:1 1 180px!important}
+  /* Local runtimes: the name was squeezed into a sliver beside a 44-character error and a start command */
+  .ds-arow{flex-wrap:wrap}
+  .ds-arow>div:first-child{flex:1 1 100%!important;min-width:0}
+  .ds-arow>:is(.help,code,.mono){max-width:100%!important}
+  /* library and trigger rows: the item shrinks and wraps its text; the short buttons beside it keep their size */
+  .lx-hit,.lx-meta{min-width:0}
+  .lx-meta b{white-space:normal;overflow-wrap:anywhere}   /* the whole name, wrapped, rather than cut with an ellipsis */
+  .lx-item>.btn{flex:0 0 auto;white-space:nowrap}
+  /* the webOS menu bar was a desktop-width strip; on a phone it takes two lines instead of losing its clock and buttons */
+  .wos-menubar{flex-wrap:wrap;row-gap:2px}
+  .modal{max-height:86dvh;max-width:calc(100vw - 20px)}
+}
+</style>

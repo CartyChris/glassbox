@@ -3,7 +3,9 @@ import { chromium, webkit } from 'playwright'; import fs from 'node:fs';
 const [url, shots] = process.argv.slice(2); if (shots) fs.mkdirSync(shots, { recursive: true });
 const init = () => { try { if (!localStorage.getItem('gb.onboarding')) localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); } catch (_) {} };
 const out = {}, errs = [];
-const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  // tests never touch services running on this machine (a real Unsloth Studio on 8888 answers without CORS, which WebKit reports as a page error)
+await ctx.route(/:(11434|8791|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort()); const p = await ctx.newPage();
 p.on('pageerror', e => errs.push(e.message.slice(0, 200))); await p.addInitScript(init);
 const boot = async pg => { await pg.goto(url, { waitUntil: 'load' }); await pg.waitForFunction(() => window.__gb && document.querySelector('.view.active')); await pg.waitForTimeout(900); };
 await boot(p);
@@ -39,7 +41,7 @@ if (shots) { for (const v of ['home', 'upgrade', 'nod', 'assistant', 'models']) 
   for (const f of ['jet', 'contrast']) { await p.evaluate(f => { UI.fx = f; applyUI(); go('home'); }, f); await p.waitForTimeout(500); await p.screenshot({ path: shots + '/desk-home-' + f + '.png' }); }
   await p.evaluate(() => { UI.fx = 'glass'; applyUI(); document.documentElement.setAttribute('data-theme', 'light'); settings.theme = 'light'; try { applyTheme && applyTheme(); } catch (_) {} go('home'); }); await p.waitForTimeout(500); await p.screenshot({ path: shots + '/desk-home-light.png' }); }
 // phone: tab bar of four hubs and the Classic switch are still there; Home fits
-const ph = await (await webkit.launch()).newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); const pp = await ph.newPage();
+const ph = await (await webkit.launch()).newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); await ph.route(/:(11434|8791|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort()); const pp = await ph.newPage();
 pp.on('pageerror', e => errs.push('phone: ' + e.message.slice(0, 200))); await pp.addInitScript(init); await boot(pp);
 out.phone = await pp.evaluate(async () => { const sleep = ms => new Promise(r => setTimeout(r, ms));
   const o = { landing: currentView(), shell: shellMode36(innerWidth, UI.tabPos), hubs: document.querySelectorAll('#hub39 [data-hub], .hub39 [data-hub], [data-hub39]').length, mode: HUB39.mode, overflow: document.documentElement.scrollWidth > innerWidth + 1 };
