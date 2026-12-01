@@ -130,6 +130,11 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 49 (dev/pass49): the call deadline (`callDeadline`, `callDeadlineMsg`), Upgrade's model (`stx49*`), the ⋯ sheet.
+  - The default deadline is silence (`settings.callTimeout`, reset by every streamed piece) under a ceiling
+    (`settings.callCap`, 30 min); an explicit `opts.timeout` is a total limit. Never wrap a long-running call in a
+    second stopwatch. Work that runs between streamed pieces (hand-offs, queues) calls `opts._alive()`.
+  - Close the ⋯ sheet only with `window.tbClose()`; removing its `on` class leaves the header controls inside it.
 - Pass 48 (dev/pass48): long work (`lr48*`), the honest probe (`ctx48*`), Linux tasks and desktop (`uk48*`), the bridge's Wisp
   relay, interface (`sug48*`, `#gauntBtn`).
   - Every model call passes `lr48Run` (via `streamChat`) except `auto/free` and `unkernel/`: journaled to IndexedDB

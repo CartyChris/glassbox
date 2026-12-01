@@ -2575,7 +2575,7 @@ header.top{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1
 /* Secondary header controls live behind ⋯ on every screen size — six icon buttons in a row is
    exactly the "everything is a peer" problem. They are moved, not cloned, so their handlers work. */
 @media(min-width:641px){
-  header.top>:is(#autoBtn,#projpill,#fsBtn,#popBtn,#themeBtn,#modeBtn,#helpBtn,#spendpill){display:none}
+  header.top>:is(#autoBtn,#projpill,#fsBtn,#popBtn,#themeBtn,#modeBtn,#helpBtn,#spendpill,#gauntBtn){display:none}
   #tb-more{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;
     background:transparent;border:1px solid transparent;color:var(--ink2);cursor:pointer}
   #tb-more:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
@@ -24770,19 +24770,26 @@ function mergeAcc(base,cont,prefix){
    exactly as before. Generous by default because deep research and long builds are legitimately
    slow; this exists to catch infinity, not to police slowness. */
 function callDeadline(signal,secs){
-  const limit=secs!=null?secs:(+settings.callTimeout||240);
-  if(!limit)return{signal,done(){}};                 // 0 disables it, deliberately
+  /* pass 49: the default limit is SILENCE (nothing arriving for that long), with a 30-minute ceiling for a runaway.
+     A caller that passes its own `timeout` keeps a total limit, as before. */
+  const explicit=secs!=null,limit=explicit?secs:(+settings.callTimeout||240);
+  if(!limit)return{signal,limit:0,cap:0,timedOut:false,why:'',got:0,tick(){},done(){}};   // 0 disables it, deliberately
+  const cap=explicit?limit:Math.max(limit,+settings.callCap||1800);
   const ctrl=new AbortController();
-  let timedOut=false;
-  const timer=setTimeout(()=>{timedOut=true;ctrl.abort();},limit*1000);
+  let timedOut=false,why='',got=0,idleT=null;
+  const fire=w=>{if(timedOut)return;timedOut=true;why=w;ctrl.abort();};
+  const arm=()=>{clearTimeout(idleT);if(!explicit)idleT=setTimeout(()=>fire(got?'idle':'silent'),limit*1000);};
+  const capT=setTimeout(()=>fire(explicit?(got?'total':'silent'):'cap'),cap*1000);
+  arm();
   const onParent=()=>ctrl.abort();
   if(signal){
     if(signal.aborted)ctrl.abort();
     else signal.addEventListener('abort',onParent,{once:true});
   }
-  return{signal:ctrl.signal,limit,
-    get timedOut(){return timedOut;},
-    done(){clearTimeout(timer);if(signal)signal.removeEventListener('abort',onParent);}};
+  return{signal:ctrl.signal,limit,cap,
+    get timedOut(){return timedOut;},get why(){return why;},get got(){return got;},
+    tick(n){if(n)got=Math.max(got,n);arm();},
+    done(){clearTimeout(idleT);clearTimeout(capT);if(signal)signal.removeEventListener('abort',onParent);}};
 }
 /* ── The one path every model call takes ────────────────────────────────────
    streamComplete is now fallback-aware, and streamCompleteOnce is the single attempt.
@@ -24925,10 +24932,10 @@ async function streamComplete(opts,onUpdate,signal,label){
       /* Free tiers refuse for allowance, not for the request. Try the next free model (up to three),
          and let the refusing provider cool off so the next call does not start with it. */
       const msg=String(e&&e.message||e);
-      if(!fr||tries>=3||(signal&&signal.aborted)||!/HTTP (401|402|429|503)\b/.test(msg))throw e;
+      if(!fr||tries>=3||(signal&&signal.aborted)||!(/HTTP (401|402|429|503)\b/.test(msg)||(e&&e.stalled==='silent')))throw e;
       /* 429 is per MODEL on OVH (2/min per model per network), so only that model cools; 401/402 mean the
          provider's allowance or account is spent, so the whole provider cools. */
-      const key=/HTTP 429\b/.test(msg)?String(o.model):String(o.model).split('/')[0];
+      const key=/HTTP 429\b/.test(msg)||(e&&e.stalled)?String(o.model):String(o.model).split('/')[0];
       /* For as long as the provider SAID ("retry after 20", "try again in 7.66s"), else the old guesses. */
       FREE_COOL[key]=Date.now()+(freeCoolMs(msg)||(/HTTP 429\b/.test(msg)?90*1000:10*60*1000));
       if(FREE_STICKY[fr._freeFrom]&&FREE_STICKY[fr._freeFrom].model===o.model)delete FREE_STICKY[fr._freeFrom];
@@ -24944,12 +24951,16 @@ async function streamComplete(opts,onUpdate,signal,label){
 async function streamCompleteOnce(opts,onUpdate,signal,label){
   await freeSlot(opts&&opts.model,signal);
   const _dl=callDeadline(signal,opts&&opts.timeout);
+  /* every piece that arrives (answer or reasoning) resets the silence clock; Auto · free's hand-offs call _alive */
+  let last=null;
+  const up=(x,d)=>{if(x)last=x;_dl.tick(x?String(x.content||'').length+String(x.reasoningPlain||x.reasoning||'').length:0);if(onUpdate)return onUpdate(x,d);};
   try{
-    return await streamCompleteInner(opts,onUpdate,_dl.signal,label);
+    return await streamCompleteInner(Object.assign({},opts,{_alive:()=>_dl.tick(0)}),up,_dl.signal,label);
   }catch(e){
     /* An abort reads as a bare "Failed to fetch", which sends people to check their key for a
-       provider that simply never answered. Name what actually happened. */
-    if(_dl.timedOut)throw new Error('no answer within '+_dl.limit+'s — the model accepted the request and never replied');
+       provider that simply never answered. Name what actually happened, and keep what did arrive. */
+    if(_dl.timedOut){const err=new Error(callDeadlineMsg(_dl.why,_dl.limit,_dl.cap,_dl.got));err.stalled=_dl.why;
+      const p=last&&String(last.content||'');if(p)err.partial=p;throw err;}
     throw e;
   }finally{_dl.done();}
 }
@@ -25703,7 +25714,7 @@ function parseFiles(text){
     for(let i=1;i<parts.length;i+=2){
       const name=(parts[i]||'').trim().replace(/^['"`]|['"`]$/g,'');
       let body=(parts[i+1]||'');
-      body=body.replace(/^\s*```[a-zA-Z0-9]*\s*\n/,'').replace(/\n\s*```\s*$/,'');
+      body=body.replace(/^\s*```[a-zA-Z0-9]*\s*\n/,'').replace(/\n\s*```\s*$/,'').replace(/\n?[ \t]*[=\-]{2,}\s*END(?:\s+FILE)?\s*[=\-]{2,}\s*$/i,'');
       if(name)files[name]=body.replace(/^\n+/,'').replace(/\s+$/,'')+'\n';
     }
     if(Object.keys(files).length)return files;
@@ -35320,6 +35331,29 @@ function gauntletCases(g){
     antiWhat:'and a result measured by the pass-48 probe still counts',
     anti:()=>g.ctx48Known({measured:6000,firstBad:12000,v:48}).measured,antiExpect:v=>v===6000});
 
+  add({id:'deadline-says-what-happened',sub:'model calls',uses:['callDeadlineMsg','callDeadline'],
+    what:'a call cut off by the deadline says what happened: never replied, stopped mid-answer after N characters, or hit the ceiling; the default limit is silence, with a ceiling above it',
+    run:()=>{const a=g.callDeadlineMsg('silent',240,1800,0),b=g.callDeadlineMsg('idle',240,1800,5120),c=g.callDeadlineMsg('cap',240,1800,90000);
+      const d=g.callDeadline(null);const r=[/never replied/.test(a),/stopped mid-answer/.test(b)&&/5120 characters/.test(b),/30 minutes/.test(c),d.cap>=d.limit*2,typeof d.tick].join('|');d.done();return r;},
+    expect:v=>v==='true|true|true|true|function',
+    antiWhat:'and a feature that set its own limit keeps a total limit (no silence clock)',
+    anti:()=>{const d=g.callDeadline(null,20);const r=d.cap===20&&d.limit===20;d.done();return r;},antiExpect:v=>v===true});
+  add({id:'upgrade-model-follows-top-right',sub:'studio',uses:['stx49Model','stx49Models'],
+    what:'Upgrade with AI uses the top-right model unless a model is chosen for it; "several at once" asks each mixture member',
+    run:()=>{const keep=g.STX49.model,kp=settings.primaryModel;
+      try{settings.primaryModel='case/top-right';g.STX49.model='';const a=g.stx49Model();
+        g.STX49.model='case/chosen';const b=g.stx49Model();g.STX49.model='mix';const c=g.stx49Models().length>=1;
+        return [a,b,c].join('|');}finally{g.STX49.model=keep;settings.primaryModel=kp;}},
+    expect:v=>v==='case/top-right|case/chosen|true',
+    antiWhat:'and the choice is kept separately from the top-right model',
+    anti:()=>{const keep=g.STX49.model;try{g.STX49.model='case/chosen';return primaryModel()!=='case/chosen';}finally{g.STX49.model=keep;}},antiExpect:v=>v===true});
+  add({id:'files-drop-end-marker',sub:'studio',uses:['parseFiles'],
+    what:'a closing ===END=== after a ===FILE=== block is not written into the file',
+    run:()=>{const f=g.parseFiles('===FILE: index.html===\n<p>hi</p>\n===END===\n===FILE: a.js===\nx=1\n');return JSON.stringify(f);},
+    expect:v=>v==='{"index.html":"<p>hi</p>\\n","a.js":"x=1\\n"}',
+    antiWhat:'and text that merely mentions END stays',
+    anti:()=>g.parseFiles('===FILE: n.txt===\nTHE END\n')['n.txt'],antiExpect:v=>v==='THE END\n'});
+
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -41886,6 +41920,10 @@ const GAUNTLET_SABOTAGE=[
   {id:'search-links-wrapped',export:'web48ParseResults',why:'results point at duckduckgo.com/l/ redirects instead of the pages',broken:()=>(md,n)=>{const o=[];String(md).replace(/^##\s+\[(.+?)\]\((\S+?)\)\s*$/gm,(x,t,u)=>{o.push({title:t,url:u,snippet:''});});return o.slice(0,n||8);}},
   {id:'page-cut-silently',export:'web48Slice',why:'a long page is cut at one part with nothing saying more exists',broken:()=>(t,s,p)=>String(t).slice(+s||0,(+s||0)+(p||12000))},
   {id:'old-probe-shrinks-window',export:'ctx48Known',why:'the old probe\'s "lost at 2000" keeps a 32k model at 2k',broken:()=>r=>Object.assign({},r||{})},
+
+  {id:'deadline-blames-silence',export:'callDeadlineMsg',why:'a model cut off mid-answer is said to have never replied',broken:()=>(w,l)=>'no answer within '+l+'s — the model accepted the request and never replied'},
+  {id:'deadline-is-a-stopwatch',export:'callDeadline',why:'the 240 s limit is total time again and kills models while they write',broken:()=>(sig,secs)=>{const l=secs!=null?secs:240;return{signal:sig,limit:l,cap:l,timedOut:false,why:'',got:0,tick(){},done(){}};}},
+  {id:'upgrade-ignores-top-right',export:'stx49Model',why:'Upgrade with AI uses the build setting, not the model chosen at the top right',broken:()=>()=>settings.buildModel},
 
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
@@ -60777,6 +60815,7 @@ async function kl45Run(a,onUpdate,signal,label){
   const tried=[],hops=[];let partial='',avoid='',lastErr=null,waited=0;
   const canContinue=!task.json&&!task.tools;
   for(let hop=0;hop<KL45_MAX_HOPS;hop++){
+    try{if(a._alive)a._alive();}catch(_){}   /* pass 49: a hand-off is progress, not silence */
     const now=Date.now();
     const order=kl45Order(task,kl45Cands().filter(x=>!tried.includes(x)),KL45H,now,avoid);
     /* skip a model whose provider has no free slot this minute, unless nothing else is left */
@@ -62636,9 +62675,111 @@ function sug48Hidden(surface,text,action){try{return !!(SUGGEST.dismissed&&SUGGE
 function sug48Hide(s){SUGGEST.dismissed=Object.assign({},SUGGEST.dismissed||{});SUGGEST.dismissed[sug48Key(s.surface,s.text,s.action)]=Date.now();saveSuggest();}
 document.addEventListener('click',e=>{
   const t=e.target;if(!t||!t.closest)return;
-  if(t.closest('#gauntBtn')){e.preventDefault();try{const sh=document.getElementById('tb-sheet');if(sh)sh.classList.remove('on');}catch(_){}gauntletQuickRun();return;}
+  if(t.closest('#gauntBtn')){e.preventDefault();try{if(typeof window.tbClose==='function')window.tbClose();}catch(_){}gauntletQuickRun();return;}
   const ts=t.closest('#toast');if(ts&&ts.classList.contains('show')){ts.classList.remove('show');clearTimeout(toast._t);}
 });
+
+/* ═══════════════════ PASS 49 — a deadline that measures silence; Upgrade picks its model ═══════════════════
+   "no answer within 240s — the model accepted the request and never replied" came up all over GlassBox. The deadline
+   on every call was a 240-second STOPWATCH: a model streaming a long answer (Upgrade with AI rewrites a whole app;
+   a free model writes about 20 tokens a second) was killed at 240 s while it was still writing, its text was thrown
+   away, and the message said it never replied. Auto · free's hand-offs ran inside the same 240 s.
+   Now the default limit is SILENCE: 240 s with nothing arriving (no first word, or nothing more after some words).
+   A ceiling (30 min, Settings) stops a runaway. A feature that set its own `timeout` keeps a total limit. */
+/* PURE. What to tell the person, by how the deadline fired. */
+function callDeadlineMsg(why,limit,cap,got){
+  if(why==='idle')return 'the model stopped mid-answer: nothing more for '+limit+'s after '+got+' characters';
+  if(why==='cap')return 'still writing after '+Math.round(cap/60)+' minutes, so it was stopped at the ceiling';
+  if(why==='total')return 'took longer than this feature allows ('+limit+'s)';
+  return 'no answer within '+limit+'s — the model accepted the request and never replied';
+}
+
+/* ── Upgrade with AI: which model writes the upgrade ──
+   '' follows the top-right model (the default), 'mix' asks your Mixture-of-Agents members for one candidate each, and
+   anything else is one model you chose. */
+const STX49=Object.assign({model:''},store.get('stx49',{}));
+const saveStx49=()=>store.set('stx49',STX49);
+function stx49Model(){return STX49.model&&STX49.model!=='mix'?STX49.model:(primaryModel()||settings.buildModel);}
+function stx49Models(){
+  if(STX49.model!=='mix')return[stx49Model()];
+  const ms=[...new Set(moaProposers().map(m=>m&&m.model).filter(Boolean))];
+  return ms.length?ms:[stx49Model()];
+}
+function stx49Label(){
+  if(STX49.model==='mix'){const n=stx49Models().length;return 'Several at once: '+n+' model'+(n===1?'':'s')+', one candidate each';}
+  if(!STX49.model){const t=$('#primarytext');return 'Top-right model · '+((t&&t.textContent)||String(primaryModel()||'').split('/').pop()||'choose');}
+  return STX49.model.split('/').pop();
+}
+function stx49Paint(){
+  const t=$('#stx-modeltext');if(t)t.textContent=stx49Label();
+  const tp=$('#stx-model-top'),mx=$('#stx-model-mix');
+  if(tp)tp.classList.toggle('on',!STX49.model);if(mx)mx.classList.toggle('on',STX49.model==='mix');
+}
+function stx49Bind(){
+  const pill=$('#stx-model');if(!pill)return;
+  const open=e=>{if(e)e.stopPropagation();if(e&&e.target&&e.target.closest&&e.target.closest('.menu'))return;
+    modelMenu(pill,{current:stx49Model(),onPick:id=>{STX49.model=id;saveStx49();stx49Paint();}});};
+  pill.onclick=open;pill.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(e);}};
+  const tp=$('#stx-model-top');if(tp)tp.onclick=()=>{STX49.model='';saveStx49();stx49Paint();};
+  const mx=$('#stx-model-mix');if(mx)mx.onclick=()=>{
+    if(STX49.model==='mix'){STX49.model='';saveStx49();stx49Paint();return;}
+    STX49.model='mix';saveStx49();stx49Paint();
+    if(!moaMembers(MOA.proposers).length)toast('No Mixture-of-Agents members are set, so it uses your Architect and Builder models. Choose members in Council → Mixture of Agents.',6000);};
+  stx49Paint();
+}
+/* Several candidates: buttons above the card switch which one is shown. */
+function stx49Switcher(host){
+  const cs=STX.cands||[];if(cs.length<2||!host)return;
+  const card=host.querySelector('.card');if(!card)return;
+  const row=document.createElement('div');row.className='row stx49-sw';row.style.cssText='gap:6px;flex-wrap:wrap;margin:0 0 8px';
+  row.innerHTML='<span class="mini muted">'+cs.length+' candidates:</span>'+cs.map((c,i)=>{const d=c.before?Math.round((c.after-c.before)/c.before*100):0;
+    return '<button class="btn small'+(c===STX.cand?'':' ghost')+'" data-stx49="'+i+'">'+esc(String(c.model).split('/').pop())+' · '+(d>=0?'+':'')+d+'%</button>';}).join('');
+  card.insertBefore(row,card.firstChild);
+  row.querySelectorAll('[data-stx49]').forEach(b=>b.onclick=()=>{STX.cand=cs[+b.dataset.stx49];renderStxCandidate();});
+}
+async function stxUpgrade(){
+  /* While it works the button is Stop. */
+  if(STX.busy){if(STX.ctl)STX.ctl.abort();return;}
+  const preset=STX_PRESETS.find(x=>x.id===STX.preset)||STX_PRESETS[0];
+  const extra=$('#stx-prompt').value.trim();
+  const instruction=[preset.p,extra].filter(Boolean).join('\n\n');
+  if(!instruction)return toast('Say what to change',2200);
+  const useErr=$('#stx-witherr')&&$('#stx-witherr').checked&&previewErrors.length;
+  const models=stx49Models();
+  STX.busy=true;STX.ctl=new AbortController();
+  const b=$('#stx-go');b.disabled=false;b.textContent='■ Stop';
+  const prog={},status=()=>{const s=$('#stx-status');if(!s)return;
+    s.textContent=models.map(m=>(models.length>1?m.split('/').pop()+': ':'Writing: ')+(prog[m]==null?'waiting for the first words…':prog[m]===-1?'failed':prog[m].toLocaleString()+' characters')).join(' · ');};
+  status();
+  const messages=[{role:'system',content:
+      'You upgrade an existing web app. Return the COMPLETE corrected files using the '+
+      '===FILE: name=== format, one block per file. Never return a diff, never return partial '+
+      'files, never drop a file you were given. Preserve every existing feature unless the '+
+      'instruction explicitly says to remove it.'+skillBlockFor('factory')},
+    {role:'user',content:'INSTRUCTION:\n'+instruction+
+      (useErr?'\n\nRUNTIME ERRORS CURRENTLY THROWN:\n'+previewErrors.join('\n'):'')+
+      '\n\nCURRENT FILES:\n'+filesToText(WS.files)}];
+  const before=Object.values(WS.files).join('').length;
+  try{
+    const res=await pooled(models,async m=>{
+      try{
+        const acc=await streamComplete({model:m,maxTokens:16000,messages},x=>{prog[m]=String(x&&x.content||'').length;status();},STX.ctl.signal,'studio-upgrade');
+        const files=parseFiles(acc.content);
+        if(!Object.keys(files).length)throw new Error('the model returned nothing parseable');
+        return{files,model:acc.freeModel||m,before,after:Object.values(files).join('').length,ts:nowISO()};
+      }catch(e){prog[m]=-1;status();return{error:e,model:m};}
+    });
+    const ok=res.filter(r=>r.files),bad=res.filter(r=>r.error);
+    if(!ok.length){const e=bad[0].error;
+      throw new Error((STX.ctl.signal.aborted?'Stopped.':String(e&&e.message||e))+(e&&e.partial?' ('+e.partial.length.toLocaleString()+' characters arrived first)':''));}
+    STX.cands=ok;STX.cand=ok[0];
+    renderStxCandidate();
+    const s=$('#stx-status');if(s)s.textContent=bad.length?ok.length+' of '+res.length+' models made a candidate; '+bad.map(r=>r.model.split('/').pop()+': '+String(r.error&&r.error.message||r.error).slice(0,90)).join(' · '):'';
+  }catch(e){
+    const st2=$('#stx-status');if(st2)st2.innerHTML=`<span style="color:var(--bad)">${esc(e.message)}</span>`;
+  }
+  STX.busy=false;STX.ctl=null;b.disabled=false;b.textContent='✦ Upgrade';
+}
 
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
    A ChatGPT/Codex-shaped surface over everything already in this app. It is deliberately a
@@ -67249,7 +67390,7 @@ function initForge(){
      same path and cannot drift out of sync with the setting. */
   window.immersiveSet=function(on){
     UI.immersive=!!on;saveUI();applyUI();
-    if(!on){const s=$('#tb-sheet');if(s)s.classList.remove('on');}
+    if(!on&&typeof window.tbClose==='function')window.tbClose();
     return UI.immersive;
   };
   const io=$('#immersive-out');
@@ -67285,7 +67426,9 @@ function initForge(){
       if(sheet.classList.contains('on')){sheet.classList.remove('on');return;}
       /* Move the real controls in, rather than cloning: a clone would not carry their
          handlers and every button in the sheet would be dead. */
-      sheet.innerHTML='';
+      /* pass 49: controls left in a sheet that was closed without being put back go home first. Clearing the sheet
+         here destroyed them, and every later open showed an empty box. */
+      [...sheet.children].forEach(el=>{el.classList.remove('tb-extra-moved');head.insertBefore(el,b);});
       const phone=document.documentElement.getAttribute('data-onerow')==='1';
       [...head.children].forEach(el=>{
         if(el===b||el.classList.contains('brand'))return;
@@ -67308,6 +67451,7 @@ function initForge(){
     sheet.classList.remove('on');
     const b=$('#tb-more');if(b)head.appendChild(b);
   };
+  window.tbClose=tbRestore;   /* pass 49: the one way to close the ⋯ sheet — it puts the controls back */
   document.addEventListener('click',e=>{
     const sheet=$('#tb-sheet');
     if(!sheet||!sheet.classList.contains('on'))return;
@@ -77869,7 +78013,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='641f4bfc99500abd';
+const APP_BUILD='de227cf599ddee71';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -78483,39 +78627,7 @@ function stxReplaceAll(){
   ta.dispatchEvent(new Event('input',{bubbles:true}));
   toast('Replaced '+n,2000);
 }
-async function stxUpgrade(){
-  if(STX.busy)return;
-  const preset=STX_PRESETS.find(x=>x.id===STX.preset)||STX_PRESETS[0];
-  const extra=$('#stx-prompt').value.trim();
-  const instruction=[preset.p,extra].filter(Boolean).join('\n\n');
-  if(!instruction)return toast('Say what to change',2200);
-  const useErr=$('#stx-witherr')&&$('#stx-witherr').checked&&previewErrors.length;
-  STX.busy=true;
-  const b=$('#stx-go');b.disabled=true;b.textContent='Working…';
-  const st=$('#stx-status');if(st)st.textContent='Generating a candidate…';
-  try{
-    const model=(pickers.relayBuild?pickers.relayBuild.get():null)||settings.buildModel;
-    const acc=await streamComplete({model,maxTokens:16000,
-      messages:[{role:'system',content:
-        'You upgrade an existing web app. Return the COMPLETE corrected files using the '+
-        '===FILE: name=== format, one block per file. Never return a diff, never return partial '+
-        'files, never drop a file you were given. Preserve every existing feature unless the '+
-        'instruction explicitly says to remove it.'+skillBlockFor('factory')},
-        {role:'user',content:'INSTRUCTION:\n'+instruction+
-          (useErr?'\n\nRUNTIME ERRORS CURRENTLY THROWN:\n'+previewErrors.join('\n'):'')+
-          '\n\nCURRENT FILES:\n'+filesToText(WS.files)}]},null,null,'studio-upgrade');
-    const files=parseFiles(acc.content);
-    if(!Object.keys(files).length)throw new Error('the model returned nothing parseable');
-    const before=Object.values(WS.files).join('').length;
-    const after=Object.values(files).join('').length;
-    STX.cand={files,model,before,after,ts:nowISO()};
-    renderStxCandidate();
-    if(st)st.textContent='';
-  }catch(e){
-    const st2=$('#stx-status');if(st2)st2.innerHTML=`<span style="color:var(--bad)">${esc(e.message)}</span>`;
-  }
-  STX.busy=false;b.disabled=false;b.textContent='✦ Upgrade';
-}
+/* pass 49: stxUpgrade lives in fix49.js (model picker, progress, Stop, several candidates) */
 function stxComposeFrom(files){
   /* Same inlining composePreview does, but against a candidate set rather than the workspace,
      so the preview is of the candidate and not of what is currently saved. */
@@ -78552,14 +78664,15 @@ function renderStxCandidate(){
     <div id="stx-diffout"></div>
   </div>`;
   const fr=$('#stx-frame');if(fr)fr.srcdoc=stxComposeFrom(c.files);
+  stx49Switcher(host);
   const ap=$('#stx-apply');
   if(ap)ap.onclick=()=>{
     WS.files=c.files;WS.entry=pickEntry(c.files);WS.active=WS.entry;
-    wsSave();STX.cand=null;renderStudio();runPreview();renderStxCandidate();
+    wsSave();STX.cand=null;STX.cands=null;renderStudio();runPreview();renderStxCandidate();
     toast('Applied — the previous version is still in History',3000);
   };
-  const dc=$('#stx-discard');if(dc)dc.onclick=()=>{STX.cand=null;renderStxCandidate();};
-  const rt=$('#stx-retry');if(rt)rt.onclick=()=>{STX.cand=null;renderStxCandidate();stxUpgrade();};
+  const dc=$('#stx-discard');if(dc)dc.onclick=()=>{STX.cand=null;STX.cands=null;renderStxCandidate();};
+  const rt=$('#stx-retry');if(rt)rt.onclick=()=>{STX.cand=null;STX.cands=null;renderStxCandidate();stxUpgrade();};
   const df=$('#stx-diff');
   if(df)df.onclick=()=>{
     const o=$('#stx-diffout');
@@ -78597,6 +78710,12 @@ function renderStudioX(){
       <h3>✦ Upgrade with AI</h3>
       <p class="help">Generates a candidate and shows it beside your app. Nothing is overwritten
         until you press Apply.</p>
+      <div class="row stx49-model" style="gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 8px">
+        <span class="mini muted">Model</span>
+        <div class="keypill mp" id="stx-model" role="button" tabindex="0" style="cursor:pointer;position:relative;max-width:100%" title="Which model writes the upgrade">🎯 <span id="stx-modeltext"></span> ▾</div>
+        <button type="button" class="chip" id="stx-model-top" title="Use the model chosen at the top right">Top-right</button>
+        <button type="button" class="chip" id="stx-model-mix" title="Each of your Mixture-of-Agents members writes a candidate; you pick one">Several at once</button>
+      </div>
       <select id="stx-preset" aria-label="Upgrade preset">${STX_PRESETS.map(x=>
         `<option value="${x.id}"${STX.preset===x.id?' selected':''}>${esc(x.label)}</option>`).join('')}</select>
       <textarea id="stx-prompt" rows="2" style="margin-top:8px"
@@ -78623,6 +78742,7 @@ function renderStudioX(){
     if(f&&f.requestFullscreen)f.requestFullscreen();else toast('Fullscreen unavailable here',2000);};
   const tw=$('#stx-towebos');if(tw)tw.onclick=()=>{wosInstallFromStudio();};
   const go2=$('#stx-go');if(go2)go2.onclick=stxUpgrade;
+  stx49Bind();
   stxApplyDevice();renderStxCandidate();
 }
 
@@ -81781,7 +81901,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,

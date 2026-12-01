@@ -77,6 +77,16 @@ one reports *why*, because an unexplained warning is noise.
 
 ## What the latest passes added
 
+**Slow models finish, Upgrade picks its model (pass 49).**
+- *No more "never replied" for models that were replying.* The limit on every model call now counts silence, not total
+  time, so a model still writing a long answer (an upgrade, a big build) is allowed to finish. When a call really is cut
+  off, the message says whether the model never answered or stopped partway, and what arrived is kept. Auto · free moves
+  on to another free model when one never answers.
+- *Upgrade with AI picks its model.* It uses the top-right model unless you choose another. **Several at once** asks
+  each of your mixture members for a full candidate, and you choose one. It shows progress while it writes, and it can be
+  stopped.
+- *The ⋯ menu always opens with its controls*, including after running the health check-up from it.
+
 **Long work on any model, Linux everywhere, a health check one click away (pass 48).**
 - *Nothing a model writes is lost.* Every character a model writes or reasons is saved as it arrives. An answer cut off by
   a stall, an error, a reload or a closed tab is kept under Local → Interrupted work, and **Continue** picks it up from that

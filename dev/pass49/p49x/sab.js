@@ -1,0 +1,3 @@
+  {id:'deadline-blames-silence',export:'callDeadlineMsg',why:'a model cut off mid-answer is said to have never replied',broken:()=>(w,l)=>'no answer within '+l+'s — the model accepted the request and never replied'},
+  {id:'deadline-is-a-stopwatch',export:'callDeadline',why:'the 240 s limit is total time again and kills models while they write',broken:()=>(sig,secs)=>{const l=secs!=null?secs:240;return{signal:sig,limit:l,cap:l,timedOut:false,why:'',got:0,tick(){},done(){}};}},
+  {id:'upgrade-ignores-top-right',export:'stx49Model',why:'Upgrade with AI uses the build setting, not the model chosen at the top right',broken:()=>()=>settings.buildModel},

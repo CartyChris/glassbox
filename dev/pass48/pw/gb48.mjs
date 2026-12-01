@@ -150,9 +150,10 @@ if (want('g8')) {
   const r = await p.evaluate(async () => { const more = [...document.querySelectorAll('header.top button')].find(x => /More controls/.test(x.title || '')); if (more) more.click(); await new Promise(r => setTimeout(r, 300));
     const sheet = document.getElementById('tb-sheet'), ids = sheet ? [...sheet.children].map(x => x.id) : [...document.querySelector('header.top').children].map(x => x.id);
     const btn = document.getElementById('gauntBtn'); const label = btn && btn.getAttribute('data-l36'), title = btn && btn.title;
+    const inSheet = !!sheet && sheet.contains(btn);   // read before the click: since pass 49 the click closes the sheet and puts the controls back
     btn.click(); await new Promise(r => setTimeout(r, 2500)); const modal = (document.querySelector('.modal') || {}).textContent || '';
-    return { inSheet: !!sheet && sheet.contains(btn), order: ids.slice(Math.max(0, ids.indexOf('projpill')), ids.indexOf('projpill') + 3), label, title, modal: modal.slice(0, 80) }; });
-  results.g8 = { pass: r.inSheet && r.order.join(',') === 'projpill,gauntBtn,fsBtn' && r.label === 'Run the gauntlet' && r.title === 'System health check-up' && /Gauntlet|GREEN|RED|cases/i.test(r.modal) && !errs.length, r, errs };
+    return { inSheet, back: !!document.querySelector('header.top > #gauntBtn'), order: ids.slice(Math.max(0, ids.indexOf('projpill')), ids.indexOf('projpill') + 3), label, title, modal: modal.slice(0, 80) }; });
+  results.g8 = { pass: r.inSheet && r.back && r.order.join(',') === 'projpill,gauntBtn,fsBtn' && r.label === 'Run the gauntlet' && r.title === 'System health check-up' && /Gauntlet|GREEN|RED|cases/i.test(r.modal) && !errs.length, r, errs };
   await b.close();
 }
 // ── G9: one suggestion dismissed, the rest stay; clicking acts; they can come back; a toast can be clicked away
