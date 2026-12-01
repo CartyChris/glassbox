@@ -11,6 +11,7 @@ const srv = http.createServer((q, r) => { r.setHeader('Access-Control-Allow-Orig
       r.write('data: ' + JSON.stringify({ choices: [{ delta: { content: words[i % words.length] } }] }) + '\n\n'); i++; } }, 10); }); });
 await new Promise(res => srv.listen(8899, '127.0.0.1', res));
 const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+if (process.env.GB48_LNA) await ctx.grantPermissions(['local-network-access']).catch(() => {});
 await ctx.route(/:(8791|11434|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort());
 const p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.THROTTLE || 4 });
 await p.addInitScript(() => { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); });

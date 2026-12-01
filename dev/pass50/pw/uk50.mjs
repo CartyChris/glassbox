@@ -15,6 +15,7 @@ import path from 'node:path';
 const [base = 'http://127.0.0.1:8840', which = 'all', eng = 'chromium'] = process.argv.slice(2);
 const REPO = process.env.GB_REPO || path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
 const want = g => which === 'all' || which === g;
+const APP = /^https:/.test(base) ? base + '/' : base + '/GlassBox.html';   // the live site serves GlassBox.html as a download
 const results = {};
 // a fake OpenAI-compatible model: echoes how many user turns it saw and the last one, a word at a time
 const srv = http.createServer((q, r) => { r.setHeader('Access-Control-Allow-Origin', '*'); r.setHeader('Access-Control-Allow-Headers', '*'); r.setHeader('Access-Control-Allow-Methods', '*');
@@ -97,7 +98,7 @@ if (want('L1')) {
   await b.close();
 }
 if (want('L2')) {
-  const { b, p, errs } = await boot(base + '/GlassBox.html', { persist: false });
+  const { b, p, errs } = await boot(APP, { persist: false });
   const o = { iso: await p.evaluate(() => crossOriginIsolated) };
   await p.evaluate(() => { go('unkernel'); uk46Render(); });
   o.offer = await p.evaluate(() => { const a = document.getElementById('uk50-iso'); return a ? { href: a.getAttribute('href'), text: a.textContent } : null; });
@@ -120,7 +121,7 @@ if (want('L3')) {
   await b.close();
 }
 if (want('S1')) {
-  const { b, p, errs } = await boot(base + '/GlassBox.html', { persist: false, net: 'off' });
+  const { b, p, errs } = await boot(APP, { persist: false, net: 'off' });
   const o = {}; let dialogs = 0; p.on('dialog', d => { dialogs++; d.dismiss(); });
   await p.evaluate(() => go('settings')); await p.waitForTimeout(400);
   o.start = await p.evaluate(() => __gb.safe50Level(__gb.safe50Now()));
@@ -142,7 +143,7 @@ if (want('S1')) {
   await b.close();
 }
 if (want('H1')) {
-  const { b, p, errs } = await boot(base + '/GlassBox.html', { bridge: true, persist: false });
+  const { b, p, errs } = await boot(APP, { bridge: true, persist: false });
   const o = {};
   o.paired = await p.waitForFunction(() => typeof UK48_GB !== 'undefined' && UK48_GB.on, null, { timeout: 30000 }).then(() => true, () => false);
   const cli = (args, input) => new Promise(res => { const c = spawn('node', ['glassbox-bridge.mjs', ...args], { cwd: REPO }); let out = '', err = ''; const t0 = Date.now(), stamps = [];

@@ -59,5 +59,18 @@ Local, on the shipped build, served by `glassbox-serve.py` (127.0.0.1:8840, /lin
 - **Tried and reverted during this run:** `content-visibility:hidden` for inactive sections. steady44 caught a probe
   polling in the background, and layout counted emoji in hidden sections.
 
-## Live
-(appended after the push)
+## Live (https://glassbox-jet.vercel.app, after the push of 4d149f9)
+- The live `/` and `/linux` equal the repo's index.html byte for byte (sha256 b5ceea1f…); `APP_BUILD` 4d90c4656674dbe6.
+- `/linux` sends `cross-origin-opener-policy: same-origin` and `cross-origin-embedder-policy: credentialless`.
+- uk50 L1 PASS live (GB48_LNA=1):
+  - 4 cores, `nproc` 4, via nc; four loops 1.45 s against 1.51 s for one;
+  - status, tabs, piped ask, chat, put, error exits, the Studio mount, the internet through the open relay, the terminal;
+  - the disk kept across power-off, and the second tab unsaved;
+  - the desktop frame credentialless, isolated, `cpus=4`.
+- uk50 L2 PASS, S1 PASS and H1 PASS live (H1 with a fresh bridge on this Mac, through the live page); L3 PASS live on WebKit.
+- menu49 PASS live (Chromium 1280).
+- stream50 live (6,000 tokens, 4× CPU): 1 long task (58 ms), p95 7 ms, 32 checks with 0 mismatches, final equal.
+- Test fixes made for the live run:
+  - uk50 opens `/` on the live origin, which serves `/GlassBox.html` as a download;
+  - stream50 and perf50 can grant local network access (GB48_LNA);
+  - WebKit has no such permission, so L3 runs without it.

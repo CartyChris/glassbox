@@ -13,6 +13,7 @@ const srv = http.createServer((q, r) => { r.setHeader('Access-Control-Allow-Orig
     r.write('data: ' + JSON.stringify({ choices: [{ delta: { content: 'PERF-ANSWER ' } }] }) + '\n\n'); setTimeout(() => { r.write('data: [DONE]\n\n'); r.end(); }, 50); }); });
 await new Promise(res => srv.listen(8898, '127.0.0.1', res));
 const b = await (eng === 'webkit' ? webkit : chromium).launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+if (process.env.GB48_LNA) await ctx.grantPermissions(['local-network-access']).catch(() => {});
 await ctx.route(/:(8791|11434|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort());
 const p = await ctx.newPage();
 const TH = +process.env.THROTTLE || 1; let cdp = null;
