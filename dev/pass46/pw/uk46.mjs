@@ -53,7 +53,7 @@ if (o.boot.state === 'on') {
 }
 o.errs = errs;
 console.log(JSON.stringify(o, null, 1));
-const ok = o.boot.state === 'on' && /Linux/.test(o.uname) && /"id"/.test(o.tabs) && /auto\/free/.test(o.models) && /glassbox_open/.test(o.mcp) && /OK/i.test(o.ask) &&
+const ok = o.boot.state === 'on' && /Linux/.test(o.uname) && /"id"|\bhome\s+Home/.test(o.tabs) && /auto\/free/.test(o.models) && /glassbox_open/.test(o.mcp) && /OK/i.test(o.ask) &&
   /Index of|alpine/i.test(o.net) && o.fileIn === 'made-in-linux' && /stand-in claude was asked: hello from GlassBox/.test(o.cliModel) && o.picker.some(x => /unkernel\/claude/.test(x)) && o.attach === 'ok' && !errs.length;
 console.log((ok ? 'PASS' : 'FAIL') + ' unkernel (' + eng + '): Linux boots in the page; glassbox command, OpenAI endpoint, MCP and models answer from inside; internet; files both ways; a CLI is a model; a Mac terminal attaches');
 await b.close();

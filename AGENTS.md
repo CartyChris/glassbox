@@ -130,6 +130,24 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 50 (dev/pass50): Linux on several cores (`uk50*`, `/linux`), the data disk, safety levels (`safe50*`), the glassbox
+  command (`p50x/glassbox.sh` → `uk46Script`, `uk50Api`) and the bridge's `/gb/http` + host CLI.
+  - Several cores need a cross-origin isolated page: `/linux` (vercel.json and glassbox-serve.py send COOP same-origin + COEP
+    credentialless). Never isolate the main page; it embeds other sites. In worker mode unkernel takes only specs for disks
+    and the network, so `glassbox` on several cores is the host command `gb-http` behind the guest's busybox nc (Alpine) or
+    perl (Debian) on 127.0.0.1:80, plus a hosts line that the 1-core boot removes again.
+  - The Linux disk is `{kind:'data',template:'bundled',name:'glassbox-unkernel'}` under the Web Lock `glassbox-unkernel-disk`;
+    `openDataDisk()` needs a template (calling it without one throws, which hid the missing disk from pass 46 to 49).
+  - A credentialless iframe of a COEP page is itself isolated: that is how the unkernel.dev desktop gets several cores in /linux.
+  - Safety levels only set existing switches (`trustSet42`, `TRI`, `NET`, `EVO41`, `S1CFG`, `APP42`, `UK46.net`) plus
+    `SAFE50S.shell`; Locked down remembers the Linux network it turned off and Balanced/Full trust restore it.
+  - Performance: measure with `dev/pass50/pw/perf50.mjs` (THROTTLE=6, PROFILE=1) and `stream50.mjs` before and after.
+    - Never read layout (clientHeight, scrollHeight, getBoundingClientRect) between DOM writes in a loop; read everything first.
+    - A streaming message must keep its existing nodes (`mdTail42`; stream50 checks it against a full render).
+    - Inactive sections stay `display:none`: code reads `getClientRects()`/`offsetParent` as "visible", so
+      `content-visibility:hidden` (tried) made hidden panels poll.
+  - `glassbox` sends prompts and files as raw text/plain bodies; never build JSON in sh. `/gb/http` on the bridge needs the
+    attach key and writes the page's raw HTTP reply straight to the socket.
 - Pass 49 (dev/pass49): the call deadline (`callDeadline`, `callDeadlineMsg`), Upgrade's model (`stx49*`), the ⋯ sheet.
   - The default deadline is silence (`settings.callTimeout`, reset by every streamed piece) under a ceiling
     (`settings.callCap`, 30 min); an explicit `opts.timeout` is a total limit. Never wrap a long-running call in a

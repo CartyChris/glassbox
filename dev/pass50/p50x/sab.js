@@ -1,0 +1,6 @@
+  {id:'cores-ignore-isolation',export:'uk50Cores',why:'Linux asks for several cores in a page that cannot start CPU threads',broken:()=>(w,hc)=>Math.max(1,Math.min(4,Math.floor((+hc||2)/2)))},
+  {id:'iso-page-missing',export:'uk50IsoUrl',why:'the offer to open Linux on several cores points nowhere',broken:()=>()=>''},
+  {id:'locked-shell-runs-free',export:'safe50ShellAsk',why:'Locked down lets a model run shell commands without asking',broken:()=>(c,p,a)=>p==='none'?false:(uk48Risky(c)&&!a)},
+  {id:'level-always-balanced',export:'safe50Level',why:'the safety level always reads Balanced, so a custom mix is hidden',broken:()=>()=>'balanced'},
+  {id:'chat-forgets-turns',export:'uk50Keep',why:'glassbox chat forgets earlier turns',broken:()=>(m,sid)=>{if(sid)m.set(sid,[]);return m;}},
+  {id:'stream-rebuilds-everything',export:'mdTail42',why:'every streamed frame replaces the whole answer again, so long answers stutter',broken:()=>(box,nb)=>{box.replaceChildren(...nb.childNodes);}},

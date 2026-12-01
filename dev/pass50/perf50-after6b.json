@@ -1,0 +1,1161 @@
+{
+ "readyMs": 1211,
+ "boot": {
+  "dcl": 738,
+  "load": 788,
+  "longTasks": 8,
+  "longSum": 1000,
+  "longest": 299,
+  "heapMB": 18,
+  "nodes": 15613
+ },
+ "tabs": {
+  "home": [
+   {
+    "sync": 4,
+    "frame": 17,
+    "err": ""
+   },
+   {
+    "sync": 6,
+    "frame": 40,
+    "err": ""
+   }
+  ],
+  "assistant": [
+   {
+    "sync": 25,
+    "frame": 43,
+    "err": ""
+   },
+   {
+    "sync": 21,
+    "frame": 42,
+    "err": ""
+   }
+  ],
+  "lab": [
+   {
+    "sync": 3,
+    "frame": 41,
+    "err": ""
+   },
+   {
+    "sync": 4,
+    "frame": 29,
+    "err": ""
+   }
+  ],
+  "relay": [
+   {
+    "sync": 27,
+    "frame": 55,
+    "err": ""
+   },
+   {
+    "sync": 4,
+    "frame": 32,
+    "err": ""
+   }
+  ],
+  "pane": [
+   {
+    "sync": 41,
+    "frame": 60,
+    "err": ""
+   },
+   {
+    "sync": 20,
+    "frame": 37,
+    "err": ""
+   }
+  ],
+  "council": [
+   {
+    "sync": 4,
+    "frame": 37,
+    "err": ""
+   },
+   {
+    "sync": 4,
+    "frame": 33,
+    "err": ""
+   }
+  ],
+  "compare": [
+   {
+    "sync": 6,
+    "frame": 27,
+    "err": ""
+   },
+   {
+    "sync": 4,
+    "frame": 32,
+    "err": ""
+   }
+  ],
+  "transplant": [
+   {
+    "sync": 5,
+    "frame": 21,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 22,
+    "err": ""
+   }
+  ],
+  "history": [
+   {
+    "sync": 4,
+    "frame": 23,
+    "err": ""
+   },
+   {
+    "sync": 3,
+    "frame": 28,
+    "err": ""
+   }
+  ],
+  "genui": [
+   {
+    "sync": 9,
+    "frame": 43,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 45,
+    "err": ""
+   }
+  ],
+  "tutor": [
+   {
+    "sync": 4,
+    "frame": 32,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 34,
+    "err": ""
+   }
+  ],
+  "creations": [
+   {
+    "sync": 6,
+    "frame": 19,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 22,
+    "err": ""
+   }
+  ],
+  "gen": [
+   {
+    "sync": 14,
+    "frame": 33,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 30,
+    "err": ""
+   }
+  ],
+  "design": [
+   {
+    "sync": 14,
+    "frame": 69,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 46,
+    "err": ""
+   }
+  ],
+  "office": [
+   {
+    "sync": 11,
+    "frame": 68,
+    "err": ""
+   },
+   {
+    "sync": 6,
+    "frame": 54,
+    "err": ""
+   }
+  ],
+  "spline": [
+   {
+    "sync": 5,
+    "frame": 30,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 27,
+    "err": ""
+   }
+  ],
+  "three": [
+   {
+    "sync": 53,
+    "frame": 103,
+    "err": ""
+   },
+   {
+    "sync": 31,
+    "frame": 87,
+    "err": ""
+   }
+  ],
+  "studio": [
+   {
+    "sync": 28,
+    "frame": 52,
+    "err": ""
+   },
+   {
+    "sync": 6,
+    "frame": 31,
+    "err": ""
+   }
+  ],
+  "artifacts": [
+   {
+    "sync": 6,
+    "frame": 33,
+    "err": ""
+   },
+   {
+    "sync": 6,
+    "frame": 28,
+    "err": ""
+   }
+  ],
+  "library": [
+   {
+    "sync": 64,
+    "frame": 129,
+    "err": ""
+   },
+   {
+    "sync": 16,
+    "frame": 112,
+    "err": ""
+   }
+  ],
+  "unkernel": [
+   {
+    "sync": 48,
+    "frame": 69,
+    "err": ""
+   },
+   {
+    "sync": 6,
+    "frame": 41,
+    "err": ""
+   }
+  ],
+  "linuxdesk": [
+   {
+    "sync": 22,
+    "frame": 33,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 34,
+    "err": ""
+   }
+  ],
+  "forge": [
+   {
+    "sync": 26,
+    "frame": 47,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 38,
+    "err": ""
+   }
+  ],
+  "factory": [
+   {
+    "sync": 20,
+    "frame": 32,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 33,
+    "err": ""
+   }
+  ],
+  "handoff": [
+   {
+    "sync": 17,
+    "frame": 28,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 37,
+    "err": ""
+   }
+  ],
+  "specs": [
+   {
+    "sync": 4,
+    "frame": 27,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 32,
+    "err": ""
+   }
+  ],
+  "harnesshub": [
+   {
+    "sync": 13,
+    "frame": 75,
+    "err": ""
+   },
+   {
+    "sync": 12,
+    "frame": 76,
+    "err": ""
+   }
+  ],
+  "launch": [
+   {
+    "sync": 21,
+    "frame": 54,
+    "err": ""
+   },
+   {
+    "sync": 10,
+    "frame": 45,
+    "err": ""
+   }
+  ],
+  "webos": [
+   {
+    "sync": 15,
+    "frame": 65,
+    "err": ""
+   },
+   {
+    "sync": 23,
+    "frame": 48,
+    "err": ""
+   }
+  ],
+  "connect": [
+   {
+    "sync": 14,
+    "frame": 84,
+    "err": ""
+   },
+   {
+    "sync": 6,
+    "frame": 79,
+    "err": ""
+   }
+  ],
+  "modelhub": [
+   {
+    "sync": 169,
+    "frame": 289,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 102,
+    "err": ""
+   }
+  ],
+  "metrics": [
+   {
+    "sync": 35,
+    "frame": 60,
+    "err": ""
+   },
+   {
+    "sync": 6,
+    "frame": 44,
+    "err": ""
+   }
+  ],
+  "viz": [
+   {
+    "sync": 14,
+    "frame": 26,
+    "err": ""
+   },
+   {
+    "sync": 4,
+    "frame": 37,
+    "err": ""
+   }
+  ],
+  "local": [
+   {
+    "sync": 24,
+    "frame": 136,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 149,
+    "err": ""
+   }
+  ],
+  "graphs": [
+   {
+    "sync": 65,
+    "frame": 90,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 66,
+    "err": ""
+   }
+  ],
+  "models": [
+   {
+    "sync": 20,
+    "frame": 93,
+    "err": ""
+   },
+   {
+    "sync": 19,
+    "frame": 80,
+    "err": ""
+   }
+  ],
+  "evolve": [
+   {
+    "sync": 16,
+    "frame": 64,
+    "err": ""
+   },
+   {
+    "sync": 18,
+    "frame": 64,
+    "err": ""
+   }
+  ],
+  "playbooks": [
+   {
+    "sync": 9,
+    "frame": 43,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 41,
+    "err": ""
+   }
+  ],
+  "learn": [
+   {
+    "sync": 6,
+    "frame": 36,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 31,
+    "err": ""
+   }
+  ],
+  "nod": [
+   {
+    "sync": 5,
+    "frame": 42,
+    "err": ""
+   },
+   {
+    "sync": 6,
+    "frame": 35,
+    "err": ""
+   }
+  ],
+  "vo": [
+   {
+    "sync": 45,
+    "frame": 84,
+    "err": ""
+   },
+   {
+    "sync": 26,
+    "frame": 65,
+    "err": ""
+   }
+  ],
+  "bots": [
+   {
+    "sync": 24,
+    "frame": 42,
+    "err": ""
+   },
+   {
+    "sync": 15,
+    "frame": 32,
+    "err": ""
+   }
+  ],
+  "study": [
+   {
+    "sync": 14,
+    "frame": 24,
+    "err": ""
+   },
+   {
+    "sync": 6,
+    "frame": 36,
+    "err": ""
+   }
+  ],
+  "mission": [
+   {
+    "sync": 18,
+    "frame": 34,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 28,
+    "err": ""
+   }
+  ],
+  "awards": [
+   {
+    "sync": 30,
+    "frame": 138,
+    "err": ""
+   },
+   {
+    "sync": 26,
+    "frame": 129,
+    "err": ""
+   }
+  ],
+  "jev": [
+   {
+    "sync": 11,
+    "frame": 122,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 62,
+    "err": ""
+   }
+  ],
+  "systemone": [
+   {
+    "sync": 9,
+    "frame": 85,
+    "err": ""
+   },
+   {
+    "sync": 10,
+    "frame": 79,
+    "err": ""
+   }
+  ],
+  "router": [
+   {
+    "sync": 10,
+    "frame": 50,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 48,
+    "err": ""
+   }
+  ],
+  "hlab": [
+   {
+    "sync": 12,
+    "frame": 45,
+    "err": ""
+   },
+   {
+    "sync": 12,
+    "frame": 45,
+    "err": ""
+   }
+  ],
+  "frameworks": [
+   {
+    "sync": 8,
+    "frame": 49,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 48,
+    "err": ""
+   }
+  ],
+  "hsq": [
+   {
+    "sync": 7,
+    "frame": 45,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 44,
+    "err": ""
+   }
+  ],
+  "ops": [
+   {
+    "sync": 57,
+    "frame": 82,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 67,
+    "err": ""
+   }
+  ],
+  "terminal": [
+   {
+    "sync": 31,
+    "frame": 61,
+    "err": ""
+   },
+   {
+    "sync": 6,
+    "frame": 46,
+    "err": ""
+   }
+  ],
+  "brain": [
+   {
+    "sync": 35,
+    "frame": 68,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 52,
+    "err": ""
+   }
+  ],
+  "guards": [
+   {
+    "sync": 29,
+    "frame": 44,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 40,
+    "err": ""
+   }
+  ],
+  "reverse": [
+   {
+    "sync": 18,
+    "frame": 29,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 26,
+    "err": ""
+   }
+  ],
+  "devices": [
+   {
+    "sync": 17,
+    "frame": 29,
+    "err": ""
+   },
+   {
+    "sync": 4,
+    "frame": 27,
+    "err": ""
+   }
+  ],
+  "analysis": [
+   {
+    "sync": 6,
+    "frame": 35,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 40,
+    "err": ""
+   }
+  ],
+  "rea": [
+   {
+    "sync": 7,
+    "frame": 41,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 41,
+    "err": ""
+   }
+  ],
+  "evidence": [
+   {
+    "sync": 6,
+    "frame": 43,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 33,
+    "err": ""
+   }
+  ],
+  "upgrade": [
+   {
+    "sync": 7,
+    "frame": 29,
+    "err": ""
+   },
+   {
+    "sync": 5,
+    "frame": 26,
+    "err": ""
+   }
+  ],
+  "customise": [
+   {
+    "sync": 111,
+    "frame": 163,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 104,
+    "err": ""
+   }
+  ],
+  "help": [
+   {
+    "sync": 10,
+    "frame": 53,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 50,
+    "err": ""
+   }
+  ],
+  "settings": [
+   {
+    "sync": 102,
+    "frame": 207,
+    "err": ""
+   },
+   {
+    "sync": 105,
+    "frame": 263,
+    "err": ""
+   }
+  ]
+ },
+ "slowFirst": [
+  {
+   "id": "modelhub",
+   "first": 289,
+   "firstSync": 169,
+   "again": 102,
+   "err": ""
+  },
+  {
+   "id": "settings",
+   "first": 207,
+   "firstSync": 102,
+   "again": 263,
+   "err": ""
+  },
+  {
+   "id": "customise",
+   "first": 163,
+   "firstSync": 111,
+   "again": 104,
+   "err": ""
+  },
+  {
+   "id": "awards",
+   "first": 138,
+   "firstSync": 30,
+   "again": 129,
+   "err": ""
+  },
+  {
+   "id": "local",
+   "first": 136,
+   "firstSync": 24,
+   "again": 149,
+   "err": ""
+  },
+  {
+   "id": "library",
+   "first": 129,
+   "firstSync": 64,
+   "again": 112,
+   "err": ""
+  },
+  {
+   "id": "jev",
+   "first": 122,
+   "firstSync": 11,
+   "again": 62,
+   "err": ""
+  },
+  {
+   "id": "three",
+   "first": 103,
+   "firstSync": 53,
+   "again": 87,
+   "err": ""
+  },
+  {
+   "id": "models",
+   "first": 93,
+   "firstSync": 20,
+   "again": 80,
+   "err": ""
+  },
+  {
+   "id": "graphs",
+   "first": 90,
+   "firstSync": 65,
+   "again": 66,
+   "err": ""
+  },
+  {
+   "id": "systemone",
+   "first": 85,
+   "firstSync": 9,
+   "again": 79,
+   "err": ""
+  },
+  {
+   "id": "connect",
+   "first": 84,
+   "firstSync": 14,
+   "again": 79,
+   "err": ""
+  },
+  {
+   "id": "vo",
+   "first": 84,
+   "firstSync": 45,
+   "again": 65,
+   "err": ""
+  },
+  {
+   "id": "ops",
+   "first": 82,
+   "firstSync": 57,
+   "again": 67,
+   "err": ""
+  },
+  {
+   "id": "harnesshub",
+   "first": 75,
+   "firstSync": 13,
+   "again": 76,
+   "err": ""
+  }
+ ],
+ "slowAgain": [
+  {
+   "id": "settings",
+   "first": 207,
+   "firstSync": 102,
+   "again": 263,
+   "err": ""
+  },
+  {
+   "id": "local",
+   "first": 136,
+   "firstSync": 24,
+   "again": 149,
+   "err": ""
+  },
+  {
+   "id": "awards",
+   "first": 138,
+   "firstSync": 30,
+   "again": 129,
+   "err": ""
+  },
+  {
+   "id": "library",
+   "first": 129,
+   "firstSync": 64,
+   "again": 112,
+   "err": ""
+  },
+  {
+   "id": "customise",
+   "first": 163,
+   "firstSync": 111,
+   "again": 104,
+   "err": ""
+  },
+  {
+   "id": "modelhub",
+   "first": 289,
+   "firstSync": 169,
+   "again": 102,
+   "err": ""
+  },
+  {
+   "id": "three",
+   "first": 103,
+   "firstSync": 53,
+   "again": 87,
+   "err": ""
+  },
+  {
+   "id": "models",
+   "first": 93,
+   "firstSync": 20,
+   "again": 80,
+   "err": ""
+  },
+  {
+   "id": "connect",
+   "first": 84,
+   "firstSync": 14,
+   "again": 79,
+   "err": ""
+  },
+  {
+   "id": "systemone",
+   "first": 85,
+   "firstSync": 9,
+   "again": 79,
+   "err": ""
+  }
+ ],
+ "sum": {
+  "first": 3930,
+  "again": 3354,
+  "n": 64,
+  "over100first": 8,
+  "over50again": 18,
+  "medianAgain": 41
+ },
+ "clicks": [
+  {
+   "n": "pointerup",
+   "d": 104,
+   "p": 1,
+   "t": 21401
+  },
+  {
+   "n": "click",
+   "d": 104,
+   "p": 24,
+   "t": 21401
+  },
+  {
+   "n": "pointerup",
+   "d": 32,
+   "p": 0,
+   "t": 21832
+  },
+  {
+   "n": "click",
+   "d": 32,
+   "p": 18,
+   "t": 21832
+  },
+  {
+   "n": "pointerup",
+   "d": 24,
+   "p": 0,
+   "t": 22199
+  },
+  {
+   "n": "click",
+   "d": 24,
+   "p": 6,
+   "t": 22199
+  },
+  {
+   "n": "pointerup",
+   "d": 32,
+   "p": 0,
+   "t": 22549
+  },
+  {
+   "n": "click",
+   "d": 32,
+   "p": 8,
+   "t": 22549
+  },
+  {
+   "n": "pointerup",
+   "d": 128,
+   "p": 1,
+   "t": 22882
+  },
+  {
+   "n": "click",
+   "d": 128,
+   "p": 107,
+   "t": 22882
+  },
+  {
+   "n": "pointerup",
+   "d": 72,
+   "p": 0,
+   "t": 23314
+  },
+  {
+   "n": "click",
+   "d": 72,
+   "p": 49,
+   "t": 23314
+  },
+  {
+   "n": "pointerup",
+   "d": 64,
+   "p": 0,
+   "t": 23734
+  },
+  {
+   "n": "click",
+   "d": 64,
+   "p": 41,
+   "t": 23734
+  },
+  {
+   "n": "pointerup",
+   "d": 56,
+   "p": 1,
+   "t": 24132
+  },
+  {
+   "n": "click",
+   "d": 56,
+   "p": 37,
+   "t": 24132
+  },
+  {
+   "n": "pointerup",
+   "d": 48,
+   "p": 0,
+   "t": 24498
+  },
+  {
+   "n": "click",
+   "d": 48,
+   "p": 32,
+   "t": 24498
+  },
+  {
+   "n": "pointerup",
+   "d": 48,
+   "p": 0,
+   "t": 24849
+  },
+  {
+   "n": "click",
+   "d": 48,
+   "p": 32,
+   "t": 24849
+  },
+  {
+   "n": "pointerup",
+   "d": 40,
+   "p": 0,
+   "t": 25215
+  },
+  {
+   "n": "click",
+   "d": 40,
+   "p": 27,
+   "t": 25215
+  },
+  {
+   "n": "pointerup",
+   "d": 64,
+   "p": 1,
+   "t": 25581
+  },
+  {
+   "n": "click",
+   "d": 64,
+   "p": 7,
+   "t": 25581
+  },
+  {
+   "n": "pointerup",
+   "d": 48,
+   "p": 1,
+   "t": 25949
+  },
+  {
+   "n": "click",
+   "d": 48,
+   "p": 30,
+   "t": 25949
+  },
+  {
+   "n": "pointerup",
+   "d": 56,
+   "p": 0,
+   "t": 26319
+  },
+  {
+   "n": "click",
+   "d": 56,
+   "p": 36,
+   "t": 26319
+  }
+ ],
+ "inpLike": 128,
+ "clickedTabs": [
+  "vo",
+  "bots",
+  "study",
+  "mission",
+  "awards",
+  "jev",
+  "systemone",
+  "router",
+  "hlab",
+  "frameworks",
+  "hsq",
+  "ops",
+  "terminal",
+  "brain"
+ ],
+ "prompt": {
+  "syncClick": 14,
+  "leaves": 20,
+  "shown": 105
+ }
+}

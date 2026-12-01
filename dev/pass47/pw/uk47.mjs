@@ -64,6 +64,6 @@ console.log(JSON.stringify(o, null, 1));
 const ok = !o.crash && o.relay === 'wss://wisp.mercurywork.shop/' && !o.bridgeBefore && o.started && o.state.kind === 'local' && /glassbox-linux\.invalid/.test(o.state.active) && !/invalid/.test(o.state.saved || '') &&
   /echo_from_linux/.test(o.stdio || '') && /"latest"/.test(o.proxy || '') && !/^ERR/.test(o.proxy || 'ERR') && /[A-Za-z]{4,}/.test(o.internet) &&
   o.links.some(x => /auth\.example\.com/.test(x)) && o.links.some(x => /ABCD-EFGH/.test(x)) && o.grok && !o.afterStop.on && !/glassbox-linux/.test(o.afterStop.active || '') &&
-  /"id"/.test(o.offlineTool) && !errs.length;
+  /"id"|\bhome\s+Home/.test(o.offlineTool) && !errs.length;
 console.log((ok ? 'PASS' : 'FAIL') + ' bridge in Linux (' + eng + ', as a phone, from the live origin): starts and pairs, an MCP server over stdio answers, the proxy works, internet through the open relay, sign-in links and codes become buttons, the glassbox command works offline; npx MCP server: ' + (o.npx || 'not run'));
 await b.close();

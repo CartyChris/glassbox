@@ -6037,7 +6037,7 @@ html,body{overscroll-behavior:none}
           <a class="btn ghost" id="uk48-open" href="https://unkernel.dev/" target="_blank" rel="noopener">Open in its own window (faster: several CPUs)</a>
           <label class="chip"><input type="checkbox" id="uk48-connect" style="margin:0"> connect it to GlassBox through the bridge</label>
           <label class="chip"><input type="checkbox" id="uk48-lan" style="margin:0"> let it reach this computer and my network</label></div>
-        <p class="help" style="margin-top:8px">Here it runs on one CPU, because a page inside another page cannot be cross-origin isolated; its own window uses several. If the browser asks whether unkernel.dev may reach devices on your network, allow it — that is the bridge on this computer.</p></div>
+        <p class="help" style="margin-top:8px">Here it runs on one CPU, because a page inside another page cannot be cross-origin isolated; its own window uses several (set how many with <b>CPU cores</b> in the Unkernel tab). In GlassBox's isolated tab (<span class="mono">/linux</span>, offered in the Unkernel tab) it gets several here too, but its own saved disk is not kept in that mode. If the browser asks whether unkernel.dev may reach devices on your network, allow it — that is the bridge on this computer.</p></div>
       <div class="card" id="uk48-host" style="padding:0;overflow:hidden;display:none"></div>
     </div></section>
 
@@ -6045,11 +6045,12 @@ html,body{overscroll-behavior:none}
     <section class="view" id="view-unkernel"><div class="wrap">
       <div class="card"><h2 style="margin-top:0">Unkernel — a real Linux, in this tab</h2>
         <p class="help">Linux 7 compiled to WebAssembly (<a href="https://unkernel.dev" target="_blank" rel="noopener">unkernel</a>, MIT): Alpine or Debian, a real package manager, a disk that keeps your changes, the internet, and terminals. It runs on this device. Inside it, <span class="mono">http://glassbox/</span> is this app: the <span class="mono">glassbox</span> command, an OpenAI- and Anthropic-compatible endpoint for every GlassBox model, and an MCP server with GlassBox's tools — so Claude Code, Codex, Kimi or Gemini running here can work the rest of GlassBox. Anything that changes something waits for your approval here.</p>
-        <div id="uk46-status" class="help" style="margin:8px 0"></div>
+        <div id="uk46-status" class="help" style="margin:8px 0"></div><div id="uk50-note"></div>
         <form id="uk46-form" class="row" style="gap:8px;flex-wrap:wrap;align-items:center" onsubmit="return false">
           <label class="field">Distribution <select name="distro"><option value="debian">Debian 13 · 78 MB (best for the CLIs)</option><option value="alpine">Alpine 3.24 · 4 MB</option></select></label>
           <label class="field">Internet <select name="net"><option value="relay">through a public relay</option><option value="own">through my own Wisp relay</option><option value="off">off</option></select></label>
           <label class="field" style="flex:1 1 200px">Your relay <input name="relay" class="mono" placeholder="wss://your-relay.example/"></label>
+          <label class="field">CPU cores <select name="cores"><option value="auto">Auto</option></select></label>
           <label class="field">Memory (MiB) <input name="mem" type="number" min="256" max="4096" step="256" style="width:90px"></label>
           <label class="chip"><input type="checkbox" name="persist" style="margin:0"> keep changes (stored in this browser)</label>
         </form>
@@ -6073,7 +6074,10 @@ html,body{overscroll-behavior:none}
         <p class="help" style="margin-top:8px">A connector that drives an app on a computer — Unreal Engine, Blender, Godot — still needs that app to be reachable: from here it can reach the internet, not the computer next to you. For those, run the bridge on that computer, or point this Linux at your own Wisp relay on that network.</p></div>
       <div class="card"><h3 style="margin-top:0">GlassBox, from inside Linux</h3>
         <pre class="mono" style="white-space:pre;overflow-x:auto;font-size:12px">glassbox help                      everything below, in the shell
-glassbox ask "summarise my notes"  any GlassBox model ("auto" = the best free one)
+glassbox ask "summarise my notes"  any GlassBox model ("auto" = the best free one); the answer streams
+cat notes.md | glassbox ask "tidy this"   pipe text in
+glassbox chat                      a conversation (empty line leaves)
+glassbox status                    model, safety level, cores
 glassbox open studio               move this window
 glassbox tool &lt;name&gt; '{json}'      run a GlassBox tool (changes wait for you)
 export OPENAI_BASE_URL=http://glassbox/v1          # Codex, OpenCode, Kimi… on GlassBox models
@@ -6855,6 +6859,7 @@ claude mcp add --transport http glassbox http://glassbox/api/mcp       # GlassBo
     </div></section>
 
     <section class="view" id="view-settings"><div class="wrap" style="max-width:780px">
+      <div id="safe50-panel"></div>
       <div id="sfx-panel"></div>
       <div id="setup-panel"></div>
       <div id="jvs-panel"></div>
@@ -25065,42 +25070,46 @@ function modelMenu(anchor,{current,role,onPick,allowCustom=true,kind}){
   const list=document.createElement('div');list.className='mp-list';menu.append(head,search,sels,chips,list);anchor.appendChild(menu);
   let first=null;
   const priceLbl=id=>{const pi=priceIn(id)*1e6,po=priceOut(id)*1e6;return(!pi&&!po)?'':'$'+pi.toFixed(2)+'/'+po.toFixed(2);};
-  const opt=(id,label,b)=>{const d=document.createElement('div');d.className='opt'+(b&&!b.runnable?' dim':'')+(id===current?' cur':'');
-    d.setAttribute('role','option');d.tabIndex=0;if(id===current)d.setAttribute('aria-selected','true');
+  /* pass 50: one string, one parse, one handler — 761 options built one by one made opening and filtering slow */
+  const opt=(id,label,b)=>{
     const r=canReason(id)?'<span class="pill-sm" style="color:var(--acc)">R</span>':'';
     const bd=b&&b.label?`<span class="pill-sm mp-${b.kind}">${esc(b.label)}</span>`:'';
     const why=b&&!b.runnable?(b.needsKey?'needs an OpenRouter key':'provider off or no key'):'';
-    d.innerHTML=`<span><span class="id">${esc(id)}</span> ${r} ${bd}<div class="muted nano">${esc(label||'')}${why?' · '+esc(why):''}</div></span><span class="meta">${esc(priceLbl(id))}</span>`;
-    const pick=()=>{menu.remove();onPick&&onPick(id);};
-    d.onclick=e=>{e.stopPropagation();pick();};d.onkeydown=e=>{if(e.key==='Enter')pick();};
-    if(!first)first=pick;return d;};
+    if(!first)first=()=>{menu.remove();onPick&&onPick(id);};
+    return `<div class="opt${b&&!b.runnable?' dim':''}${id===current?' cur':''}" role="option" tabindex="0" data-mp-id="${esc(id)}"${id===current?' aria-selected="true"':''}><span><span class="id">${esc(id)}</span> ${r} ${bd}<div class="muted nano">${esc(label||'')}${why?' · '+esc(why):''}</div></span><span class="meta">${esc(priceLbl(id))}</span></div>`;};
+  const pickEl=d=>{if(!d)return;const id=d.getAttribute('data-mp-id');menu.remove();onPick&&onPick(id);};
+  list.onclick=e=>{const d=e.target.closest('.opt[data-mp-id]');if(!d)return;e.stopPropagation();pickEl(d);};
+  list.onkeydown=e=>{if(e.key==='Enter'){const d=e.target.closest('.opt[data-mp-id]');if(d){e.preventDefault();pickEl(d);}}};
   const pass=(id,b)=>filt==='all'||(filt==='free'&&b.free)||(filt==='local'&&b.kind==='local')||
     (filt==='run'&&b.runnable)||(filt==='reason'&&canReason(id));
   const stat=head.querySelector('.mp-stat');
-  function paint(q){q=(q||'').toLowerCase().trim();list.innerHTML='';first=null;
+  let gen50=0;
+  function paint(q){q=(q||'').toLowerCase().trim();first=null;const my=++gen50;
     stat.textContent=catalogStatusText();
-    const frag=document.createDocumentFragment();
-    const hd=t=>{const h=document.createElement('div');h.className='grouphd';h.textContent=t;frag.appendChild(h);};
+    const out=[];
+    const hd=t=>out.push(`<div class="grouphd">${esc(t)}</div>`);
     const m=x=>(x.id+' '+(x.name||x.label||'')).toLowerCase().includes(q);
     const okKind=x=>kindSel==='any'||modelKind(x)===kindSel;
     const okProv=x=>!prov||modelGroupOf(x)===prov;
     const seen=new Set();
     if(allowCustom&&q&&!CATALOG.some(x=>x.id.toLowerCase()===q)){
-      hd('your own');frag.appendChild(opt(search.value.trim(),'use exactly what you typed',null));}
+      hd('your own');out.push(opt(search.value.trim(),'use exactly what you typed',null));}
     const cat=CATALOG.filter(x=>okKind(x)&&okProv(x)&&m(x)).map(x=>({x,b:modelBadge(x)})).filter(o=>pass(o.x.id,o.b));
     const near=cat.filter(o=>o.b.kind==='local'||o.x._provider);
-    if(near.length){hd('💻 on this machine & your providers ('+near.length+')');near.forEach(o=>{seen.add(o.x.id);frag.appendChild(opt(o.x.id,o.x.name,o.b));});}
+    if(near.length){hd('💻 on this machine & your providers ('+near.length+')');near.forEach(o=>{seen.add(o.x.id);out.push(opt(o.x.id,o.x.name,o.b));});}
     const pres=prov?[]:PRESETS.filter(p=>!role||role==='any'||p.role===role).filter(p=>!seen.has(p.id)&&m(p))
       .filter(p=>{const row=CATMAP.get(p.id);return !row||okKind(row);})
       .map(p=>({p,b:modelBadge(p.id)})).filter(o=>pass(o.p.id,o.b));
-    if(pres.length){hd('⭐ presets');pres.forEach(o=>{seen.add(o.p.id);frag.appendChild(opt(o.p.id,o.p.label+' · '+o.p.note,o.b));});}
+    if(pres.length){hd('⭐ presets');pres.forEach(o=>{seen.add(o.p.id);out.push(opt(o.p.id,o.p.label+' · '+o.p.note,o.b));});}
     /* The WHOLE list. It used to stop at 150, which with 680 models put most of OpenRouter out of reach of anyone
        who did not already know what to type. */
     const rest=cat.filter(o=>!seen.has(o.x.id))
       .sort((a,b)=>(b.b.runnable-a.b.runnable)||(b.b.free-a.b.free)||String(a.x.id).localeCompare(String(b.x.id)));
-    if(rest.length){hd((filt==='free'?'free models':'all models')+' ('+rest.length+')');rest.forEach(o=>frag.appendChild(opt(o.x.id,o.x.name,o.b)));}
-    list.appendChild(frag);
-    if(!list.children.length)list.innerHTML='<div class="opt muted">no matches — press ↻ Refresh above, change the kind or provider, or type an id and press Enter</div>';}
+    if(rest.length){hd((filt==='free'?'free models':'all models')+' ('+rest.length+')');rest.forEach(o=>out.push(opt(o.x.id,o.x.name,o.b)));}
+    if(!out.length){list.innerHTML='<div class="opt muted">no matches — press ↻ Refresh above, change the kind or provider, or type an id and press Enter</div>';return;}
+    /* what fits on screen at once, the rest in the next task (dropped if another keystroke repainted first) */
+    list.innerHTML=out.slice(0,150).join('');
+    if(out.length>150)setTimeout(()=>{if(my===gen50&&menu.isConnected)list.insertAdjacentHTML('beforeend',out.slice(150).join(''));},0);}
   chips.onclick=e=>{const b=e.target.closest('[data-mpf]');if(!b)return;e.stopPropagation();
     filt=modelMenu._filt=b.dataset.mpf;chips.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));paint(search.value);};
   const rb=head.querySelector('.mp-refresh');
@@ -35354,6 +35363,80 @@ function gauntletCases(g){
     antiWhat:'and text that merely mentions END stays',
     anti:()=>g.parseFiles('===FILE: n.txt===\nTHE END\n')['n.txt'],antiExpect:v=>v==='THE END\n'});
 
+  add({id:'linux-cores-rule',sub:'linux',uses:['uk50Cores'],
+    what:'Linux gets one core unless the page is isolated; "auto" is half the threads up to 4 (2 on phones); a chosen number is capped at the device and at 8',
+    run:()=>[g.uk50Cores('auto',12,true,false),g.uk50Cores(8,8,true,false),g.uk50Cores(16,16,true,false),g.uk50Cores(4,12,false,false),g.uk50Cores('auto',8,true,true),g.uk50Cores(4,2,true,false)].join('|'),
+    expect:v=>v==='4|8|8|1|2|2',
+    antiWhat:'and a device with one thread gets one core even when asked for more',
+    anti:()=>g.uk50Cores(4,1,true,false),antiExpect:v=>v===1});
+  add({id:'linux-isolated-page-address',sub:'linux',uses:['uk50IsoUrl','uk50DeskUrl'],
+    what:'the multi-core page is this site\'s /linux opened on the Linux tab; the desktop gets cpus= only for a number chosen',
+    run:()=>[g.uk50IsoUrl('https://glassbox-jet.vercel.app/?a=1#studio'),g.uk50IsoUrl('file:///x/GlassBox.html'),g.uk50DeskUrl('https://unkernel.dev/?wisp=ws%3A%2F%2F127.0.0.1%3A8791%2Fwisp',4),g.uk50DeskUrl('https://unkernel.dev/','auto')].join('|'),
+    expect:v=>v==='https://glassbox-jet.vercel.app/linux#pop=unkernel||https://unkernel.dev/?wisp=ws%3A%2F%2F127.0.0.1%3A8791%2Fwisp&cpus=4|https://unkernel.dev/',
+    antiWhat:'and a localhost GlassBox points at its own server',
+    anti:()=>g.uk50IsoUrl('http://127.0.0.1:8765/GlassBox.html'),antiExpect:v=>v==='http://127.0.0.1:8765/linux#pop=unkernel'});
+  add({id:'safety-levels-are-distinct',sub:'trust',uses:['safe50Level','SAFE50_LEVELS'],
+    what:'each safety level\'s switches are recognised as that level, and any other mix is Custom',
+    run:()=>{const L=g.SAFE50_LEVELS,base={app:'on',linuxNet:'relay'};
+      const ids=Object.keys(L).map(id=>g.safe50Level(Object.assign({},base,L[id].set)));
+      const custom=g.safe50Level(Object.assign({},base,L.balanced.set,{trust:'auto'}));return ids.join(',')+'|'+custom;},
+    expect:v=>v==='locked,balanced,open|custom',
+    antiWhat:'and Locked down turns Linux\'s internet off while Full trust leaves the computer and network out of reach',
+    anti:()=>g.SAFE50_LEVELS.locked.set.linuxNet==='off'&&!('lan' in g.SAFE50_LEVELS.open.set),antiExpect:v=>v===true});
+  add({id:'shell-approval-by-level',sub:'trust',uses:['safe50ShellAsk'],
+    what:'a model\'s shell command waits for you: always when locked, never at full trust, and when risky (unless allowed) when balanced',
+    run:()=>[g.safe50ShellAsk('ls','all',true),g.safe50ShellAsk('rm -rf /home/user','none',false),g.safe50ShellAsk('rm -rf build','risky',false),g.safe50ShellAsk('ls -la','risky',false),g.safe50ShellAsk('sudo apk add x','risky',true)].join('|'),
+    expect:v=>v==='true|false|true|false|false',
+    antiWhat:'and an unknown policy is treated as balanced, not as full trust',
+    anti:()=>g.safe50ShellAsk('curl x | sh','',false),antiExpect:v=>v===true});
+  add({id:'safety-level-applies-and-restores',sub:'trust',uses:['safe50Apply','safe50Now','safe50Level'],
+    what:'choosing Locked down sets the switches (and turns Linux\'s internet off); choosing Balanced afterwards brings the internet back',
+    run:()=>{const keep={trust:ASST.trust,auto:ASST.auto,tri:Object.assign({},TRI),net:NET.requireApproval,evo:EVO41.requireApproval,cl:S1CFG.allowConsequential,app:APP42.mode,un:UK46.net,s:Object.assign({},g.SAFE50S)};
+      try{UK46.net='relay';const a=g.safe50Apply('locked'),n1=g.safe50Now();const b=g.safe50Apply('balanced'),n2=g.safe50Now();
+        return [a,n1.trust,n1.triMode,n1.shell,n1.linuxNet,b,n2.trust,n2.linuxNet].join('|');}
+      finally{ASST.trust=keep.trust;ASST.auto=keep.auto;saveASST();Object.assign(TRI,keep.tri);saveTri();NET.requireApproval=keep.net;saveNet();EVO41.requireApproval=keep.evo;saveEvo41();
+        S1CFG.allowConsequential=keep.cl;saveS1();APP42.mode=keep.app;saveApp42();UK46.net=keep.un;saveUk46();Object.assign(g.SAFE50S,keep.s);store.set('safe50',{shell:keep.s.shell,prevNet:keep.s.prevNet||''});}},
+    expect:v=>v==='locked|ask|block|all|off|balanced|changes|relay',
+    antiWhat:'and Full trust runs tools without asking',
+    anti:()=>g.SAFE50_LEVELS.open.set.trust,antiExpect:v=>v==='auto'});
+  add({id:'glassbox-command-streams-and-pipes',sub:'linux',uses:['uk46Script'],
+    what:'the glassbox command streams answers, takes piped text, has chat and status, and sends prompts as raw text (no shell-built JSON)',
+    run:()=>{const s=g.uk46Script();return [/^#!\/bin\/sh/.test(s),/stream=1/.test(s),/\[ ! -t 0 \]/.test(s),/\n  chat\)/.test(s),/\n  status\)/.test(s),/text\/plain/.test(s),/\bj "\$/.test(s)].join('|');},
+    expect:v=>v==='true|true|true|true|true|true|false',
+    antiWhat:'and lists are one per line unless --json',
+    anti:()=>/fmt=text/.test(g.uk46Script())&&/--json/.test(g.uk46Script()),antiExpect:v=>v===true});
+  add({id:'chat-sessions-are-bounded',sub:'linux',uses:['uk50Keep'],
+    what:'a chat keeps its turns (40 at most) and the page keeps the 20 most recent chats',
+    run:()=>{const m=new Map();for(let i=0;i<25;i++)g.uk50Keep(m,'s'+i,[{role:'user',content:'q'}],'a');
+      let h=[];for(let i=0;i<30;i++){g.uk50Keep(m,'long',h.concat([{role:'user',content:'q'+i}]),'a'+i);h=m.get('long');}
+      return [m.size,m.has('s0'),m.has('s24'),m.get('long').length,m.get('long')[39].content].join('|');},
+    expect:v=>v==='20|false|true|40|a29',
+    antiWhat:'and no session id keeps nothing',
+    anti:()=>g.uk50Keep(new Map(),'',[{role:'user',content:'q'}],'a').size,antiExpect:v=>v===0});
+  add({id:'stream-keeps-what-is-written',sub:'chat',uses:['md42','mdTail42'],
+    what:'while an answer streams, the blocks already on screen stay the same nodes even when a paragraph is finished (only the rest is added), and the result equals a full render',
+    run:()=>{const m={streaming:true,content:''},box=document.createElement('div');let kept=0,frames=0,done='',last='';
+      const para=i=>'Paragraph '+i+' '+'word '.repeat(30)+'\n\n';
+      for(let i=0;i<14;i++){done+=para(i);last=done+'and mo';m.content=last;const h=g.md42(m);const t=document.createElement('template');t.innerHTML=h;
+        const before=box.firstChild;
+        if(!box.childNodes.length){box.innerHTML=h;const c=m._md42;if(c&&c.cut){const ht=document.createElement('template');ht.innerHTML=c.headHtml;box._hk42=ht.content.childNodes.length;box._cut42=c.cut;}}
+        else if(m._md42&&m._md42.cut){g.mdTail42(box,t.content,m._md42);frames++;if(before&&box.firstChild===before)kept++;}
+        else box.replaceChildren(...t.content.childNodes);}
+      const full=document.createElement('div');full.innerHTML=md40(last);
+      return [frames>=10&&kept>=frames-1,box.textContent.replace(/\s+/g,' ').trim()===full.textContent.replace(/\s+/g,' ').trim()].join('|');},
+    expect:v=>v==='true|true',
+    antiWhat:'and a message that is not streaming is rendered whole',
+    anti:()=>{const m={streaming:false,content:'Paragraph '+'w '.repeat(300)};g.md42(m);return !(m._md42&&m._md42.cut);},antiExpect:v=>v===true});
+  add({id:'model-menu-one-handler',sub:'models',uses:['modelMenu'],
+    what:'the model menu lists models as options that pick through one handler, and closes on a pick',
+    run:()=>{const a=document.createElement('div');a.className='mp';document.body.appendChild(a);let got='';
+      try{g.modelMenu(a,{current:'',onPick:id=>{got=id;}});const opts=a.querySelectorAll('.menu .opt[data-mp-id]');
+        const id=opts.length>1?opts[1].getAttribute('data-mp-id'):'';if(opts[1])opts[1].click();
+        return [opts.length>0,got===id&&!!id,!a.querySelector('.menu')].join('|');}finally{a.remove();}},
+    expect:v=>v==='true|true|true',
+    antiWhat:'and a second call on the same anchor closes it instead of opening another',
+    anti:()=>{const a=document.createElement('div');document.body.appendChild(a);try{g.modelMenu(a,{current:'',onPick(){}});const r=g.modelMenu(a,{current:'',onPick(){}});return r===null&&!a.querySelector('.menu');}finally{a.remove();}},antiExpect:v=>v===true});
+
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -41924,6 +42007,13 @@ const GAUNTLET_SABOTAGE=[
   {id:'deadline-blames-silence',export:'callDeadlineMsg',why:'a model cut off mid-answer is said to have never replied',broken:()=>(w,l)=>'no answer within '+l+'s — the model accepted the request and never replied'},
   {id:'deadline-is-a-stopwatch',export:'callDeadline',why:'the 240 s limit is total time again and kills models while they write',broken:()=>(sig,secs)=>{const l=secs!=null?secs:240;return{signal:sig,limit:l,cap:l,timedOut:false,why:'',got:0,tick(){},done(){}};}},
   {id:'upgrade-ignores-top-right',export:'stx49Model',why:'Upgrade with AI uses the build setting, not the model chosen at the top right',broken:()=>()=>settings.buildModel},
+
+  {id:'cores-ignore-isolation',export:'uk50Cores',why:'Linux asks for several cores in a page that cannot start CPU threads',broken:()=>(w,hc)=>Math.max(1,Math.min(4,Math.floor((+hc||2)/2)))},
+  {id:'iso-page-missing',export:'uk50IsoUrl',why:'the offer to open Linux on several cores points nowhere',broken:()=>()=>''},
+  {id:'locked-shell-runs-free',export:'safe50ShellAsk',why:'Locked down lets a model run shell commands without asking',broken:()=>(c,p,a)=>p==='none'?false:(uk48Risky(c)&&!a)},
+  {id:'level-always-balanced',export:'safe50Level',why:'the safety level always reads Balanced, so a custom mix is hidden',broken:()=>()=>'balanced'},
+  {id:'chat-forgets-turns',export:'uk50Keep',why:'glassbox chat forgets earlier turns',broken:()=>(m,sid)=>{if(sid)m.set(sid,[]);return m;}},
+  {id:'stream-rebuilds-everything',export:'mdTail42',why:'every streamed frame replaces the whole answer again, so long answers stutter',broken:()=>(box,nb)=>{box.replaceChildren(...nb.childNodes);}},
 
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
@@ -55902,13 +55992,18 @@ function clamp36(root){
   const todo42=[],inMain=!!(r.closest&&r.closest('#main'));
   const cand=[...r.querySelectorAll(CLAMP36_SEL)];
   if(r.matches&&r.matches(CLAMP36_SEL))cand.push(r);
+  /* pass 50: all reads, then all writes — reading clientHeight between class writes forced one layout per paragraph */
+  const items50=[];
   cand.forEach(el=>{
     if(el.dataset.c36)return;
     const n=(el.textContent||'').trim().length;
     if(n<260)return;                          // left unmarked: a short placeholder may be replaced by the real text
-    if(el.closest(CLAMP36_SKIP)||el.querySelector('input,select,textarea,button,canvas,svg:not(.ic39),img,table')){el.dataset.c36='1';return;}
-    el.dataset.c36='1';
-    const g=foldGuess44(n,inMain?innerWidth:1e4,el.clientHeight>0||!inMain);
+    items50.push([el,n,!!(el.closest(CLAMP36_SKIP)||el.querySelector('input,select,textarea,button,canvas,svg:not(.ic39),img,table'))]);
+  });
+  const w50=inMain?innerWidth:1e4,vis50=items50.map(([el,n,skip])=>skip?false:(!inMain||w50<700||(el.checkVisibility?el.checkVisibility({contentVisibilityAuto:true}):el.clientHeight>0)));
+  items50.forEach(([el,n,skip],i)=>{
+    el.dataset.c36='1';if(skip)return;
+    const g=foldGuess44(n,w50,vis50[i]);
     if(g===false)return;
     el.classList.add('clamp36');todo42.push([el,g]);
   });
@@ -57430,6 +57525,11 @@ function emo39Scan(root){
   if(!EMO39.on||!root)return;
   if(root.nodeType===3){emo39TextNode(root);return;}
   if(root.nodeType!==1&&root.nodeType!==11)return;
+  /* pass 50: no emoji in the text or the labelled attributes → nothing to replace, so no walk with a selector test per node */
+  {EMO39_RE.lastIndex=0;let hit=EMO39_RE.test(root.textContent||'');
+    if(!hit){const sel='[title],[aria-label],[placeholder],[alt],[data-l36]',els=[...root.querySelectorAll(sel)];if(root.nodeType===1)els.push(root);
+      hit=els.some(el=>EMO39_ATTRS.some(a=>{const v=el.getAttribute(a);if(!v)return false;EMO39_RE.lastIndex=0;return EMO39_RE.test(v);}));}
+    if(!hit)return;}
   if(root.nodeType===1){if(root.closest&&root.closest('svg'))return;emo39Attrs(root);}
   const w=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:n=>{
     if(n.nodeType===1)return (n.matches(EMO39_SKIP)&&!n.matches('textarea'))||(P42.boot&&n.classList.contains('view')&&!n.classList.contains('active'))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT;
@@ -59125,8 +59225,8 @@ function md42(m){
       if(!head||cut<head.cut||src.slice(0,head.cut)!==head.headSrc){head={cut,headSrc:src.slice(0,cut),headHtml:md40(src.slice(0,cut))};P42.mdMiss++;}
       else if(cut>head.cut){head={cut,headSrc:src.slice(0,cut),headHtml:head.headHtml+md40(src.slice(head.cut,cut))};P42.mdHit++;}
       else P42.mdHit++;
-      html=head.headHtml+md40(src.slice(cut));
-      Object.defineProperty(m,'_md42',{value:{src,html,cut:head.cut,headSrc:head.headSrc,headHtml:head.headHtml},enumerable:false,configurable:true,writable:true});
+      const tail50=md40(src.slice(cut));html=head.headHtml+tail50;
+      Object.defineProperty(m,'_md42',{value:{src,html,cut:head.cut,headSrc:head.headSrc,headHtml:head.headHtml,tailHtml:tail50},enumerable:false,configurable:true,writable:true});
       return html;
     }
   }
@@ -60269,10 +60369,17 @@ function morph42(a,b,m){
 /* The Markdown body: the blocks before the cut are already on screen; replace only what follows them. */
 function mdTail42(box,nb,c){
   const hk=box._hk42;
-  if(box._cut42===c.cut&&hk>0&&box.childNodes.length>=hk&&nb.childNodes.length>=hk&&box.childNodes[hk-1].isEqualNode(nb.childNodes[hk-1])){
+  const sameAt=i=>{const x=box.childNodes[i],y=nb.childNodes[i];return x.isEqualNode(y)||(x.nodeName===y.nodeName&&x.textContent===y.textContent);};   /* the emoji/clamp passes mark live nodes */
+  if(hk>0&&box.childNodes.length>=hk&&nb.childNodes.length>=hk&&sameAt(hk-1)){
+    /* pass 50: what is on screen up to the old head is still right even when the head has grown since (a finished block):
+       keep it, add the rest, and count the new head from the tail, which is short */
+    const all=nb.childNodes.length;
     while(box.childNodes.length>hk)box.lastChild.remove();
     const f=document.createDocumentFragment();while(nb.childNodes.length>hk)f.appendChild(nb.childNodes[hk]);
-    box.appendChild(f);P42.tails=(P42.tails||0)+1;return;
+    box.appendChild(f);P42.tails=(P42.tails||0)+1;
+    if(box._cut42!==c.cut&&c.tailHtml!=null){const t=document.createElement('template');t.innerHTML=c.tailHtml;
+      const nh=all-t.content.childNodes.length;if(nh>=hk){box._hk42=nh;box._cut42=c.cut;}}
+    return;
   }
   const t=document.createElement('template');t.innerHTML=c.headHtml;
   box.replaceChildren(...nb.childNodes);box._hk42=t.content.childNodes.length;box._cut42=c.cut;P42.heads=(P42.heads||0)+1;
@@ -61006,7 +61113,7 @@ const UK46_CLIS={
   qwen:{label:'Qwen Code',pkg:'@qwen-code/qwen-code',bin:'qwen',run:p=>['qwen',['-p',p]]},
   grok:{label:'Grok Build',pkg:'@xai-official/grok',bin:'grok',run:p=>['grok',['-p',p]]},
 };
-let UK46=Object.assign({distro:(()=>{try{return uk47MirrorOk(location.origin)?'debian':'alpine';}catch(_){return 'alpine';}})(),net:'relay',relay:'',memoryMiB:1024,persist:true,clis:[]},store.get('uk46',{}));
+let UK46=Object.assign({distro:(()=>{try{return uk47MirrorOk(location.origin)?'debian':'alpine';}catch(_){return 'alpine';}})(),net:'relay',relay:'',memoryMiB:1024,persist:true,clis:[],cores:'auto'},store.get('uk46',{}));
 const saveUk46=()=>store.set('uk46',UK46);
 const UK={mod:null,vm:null,state:'off',msg:'',err:'',busy:false,terms:[],cur:-1,mem:null,log:[]};
 /* PURE. Can this browser run it? JSPI (WebAssembly.Suspending) is the requirement: Chrome/Edge 137+, Firefox 153+, Safari 27+. */
@@ -61017,24 +61124,8 @@ function uk46Support(W){
 }
 /* PURE. The `glassbox` command written into Linux at boot. */
 function uk46Script(){
-  return '#!/bin/sh\n# glassbox — reach GlassBox Jet from inside this Linux (answered by the page; no network needed)\n'+
-    'H=http://'+UK46_HOST+'\nreq(){ if curl --version 2>/dev/null | grep -q libcurl; then curl -fsS -X "$1" -H "content-type: application/json" ${3:+--data-binary "$3"} "$H$2"; '+
-    'elif wget --help 2>&1 | grep -q post-data; then wget -qO- ${3:+--header=content-type:application/json --post-data="$3"} "$H$2"; '+
-    'else node -e \'const[m,u,b]=process.argv.slice(1);fetch(u,{method:m,headers:{"content-type":"application/json"},body:b||undefined}).then(async r=>{process.stdout.write(await r.text());process.exitCode=r.ok?0:1}).catch(e=>{console.error(e.message);process.exitCode=1})\' "$1" "$H$2" "$3"; fi; }\n'+
-    'j(){ printf %s "$1" | sed \'s/\\\\/\\\\\\\\/g; s/"/\\\\"/g\' | awk \'BEGIN{ORS="\\\\n"}{print}\' | sed \'s/\\\\n$//\'; }\n'+
-    'case "$1" in\n'+
-    '  ""|help|-h|--help) req GET /api/help ;;\n'+
-    '  tabs) req GET /api/tabs ;;\n'+
-    '  open) req POST /api/open "{\\"tab\\":\\"$(j "$2")\\"}" ;;\n'+
-    '  ask) shift; M=""; if [ "$1" = "-m" ]; then M="$2"; shift 2; fi; req POST /api/ask "{\\"model\\":\\"$(j "$M")\\",\\"prompt\\":\\"$(j "$*")\\"}" ;;\n'+
-    '  models) req GET /v1/models ;;\n'+
-    '  tools) req GET /api/tools ;;\n'+
-    '  tool) req POST /api/tool "{\\"name\\":\\"$(j "$2")\\",\\"args\\":${3:-{\\}}}" ;;\n'+
-    '  files) req GET /api/files ;;\n'+
-    '  get) req GET "/api/file?path=$2" ;;\n'+
-    '  put) C=$(cat "${3:-/dev/stdin}"); req POST /api/file "{\\"path\\":\\"$(j "$2")\\",\\"content\\":\\"$(j "$C")\\"}" ;;\n'+
-    '  skills) req GET /api/skills ;;\n'+
-    '  *) echo "unknown: $1 — try: glassbox help" >&2; exit 2 ;;\nesac\n';
+  /* pass 50: p50x/glassbox.sh — streams, takes pipes, chat, status, raw-text prompts */
+  return "#!/bin/sh\n# glassbox — GlassBox Jet from this shell (http://glassbox is answered by the GlassBox page). `glassbox help` lists it all.\nH=\"${GLASSBOX:-http://glassbox}\"\nT=$(mktemp 2>/dev/null || echo \"/tmp/glassbox.$$\")\ntrap 'rm -f \"$T\"' EXIT\ntrap 'rm -f \"$T\"; exit 130' INT TERM\n# req METHOD PATH [BODYFILE [TYPE]]: the reply streams to stdout; an HTTP error exits non-zero with the server's message\nreq() {\n  if curl --version 2>/dev/null | grep -q libcurl; then\n    F=-f; curl --help all 2>/dev/null | grep -q fail-with-body && F=--fail-with-body\n    curl -sSN $F -X \"$1\" -H \"content-type: ${4:-application/json}\" ${3:+--data-binary \"@$3\"} \"$H$2\"; rc=$?\n    [ $rc -eq 7 ] && echo \"glassbox: nothing answers at $H — is GlassBox still open, with Linux running?\" >&2\n    [ $rc -ne 0 ] && [ $rc -ne 7 ] && echo >&2\n    return $rc\n  elif wget --help 2>&1 | grep -q post-file; then\n    wget -qO- --header=\"content-type: ${4:-application/json}\" ${3:+--post-file=\"$3\"} \"$H$2\" || { echo \"glassbox: the request failed (try: glassbox status)\" >&2; return 1; }\n  else\n    node -e 'const[m,u,f,t]=process.argv.slice(1);fetch(u,{method:m,headers:{\"content-type\":t},body:f?require(\"fs\").readFileSync(f):undefined}).then(async r=>{for await(const c of r.body)process.stdout.write(c);process.exitCode=r.ok?0:22}).catch(e=>{console.error(\"glassbox: \"+e.message);process.exitCode=7})' \"$1\" \"$H$2\" \"$3\" \"${4:-application/json}\"\n  fi\n}\nenc() { printf %s \"$1\" | sed 's/%/%25/g; s/ /%20/g; s/&/%26/g; s/#/%23/g; s/?/%3F/g; s/+/%2B/g'; }\nlist() { if [ \"$2\" = \"--json\" ]; then req GET \"$1\"; else req GET \"$1?fmt=text\"; fi; }\ncmd=\"$1\"; [ $# -gt 0 ] && shift\ncase \"$cmd\" in\n  \"\"|help|-h|--help) req GET /api/help ;;\n  status) req GET /api/status ;;\n  models) list /v1/models \"$1\" ;;\n  tabs) list /api/tabs \"$1\" ;;\n  tools) list /api/tools \"$1\" ;;\n  files) list /api/files \"$1\" ;;\n  skills) list /api/skills \"$1\" ;;\n  open) [ -n \"$1\" ] || { echo \"usage: glassbox open <section>   (glassbox tabs lists them)\" >&2; exit 2; }\n    printf '{\"tab\":\"%s\"}' \"$1\" > \"$T\"; req POST /api/open \"$T\" ;;\n  ask) M=\"\"\n    while [ $# -gt 0 ]; do case \"$1\" in -m|--model) M=\"$2\"; shift 2 ;; --) shift; break ;; *) break ;; esac; done\n    { printf %s \"$*\"; if [ ! -t 0 ]; then [ -n \"$*\" ] && printf '\\n\\n'; cat; fi; } > \"$T\"\n    req POST \"/api/ask?stream=1&model=$(enc \"$M\")\" \"$T\" text/plain ;;\n  chat) M=\"\"; [ \"$1\" = \"-m\" ] || [ \"$1\" = \"--model\" ] && { M=\"$2\"; shift 2; }\n    S=\"chat-$$-$(date +%s)\"\n    echo \"GlassBox chat${M:+ with $M} — type a message; an empty line or /exit leaves.\" >&2\n    while printf '› ' >&2 && IFS= read -r L; do\n      case \"$L\" in \"\"|/exit|/quit) break ;; esac\n      printf %s \"$L\" > \"$T\"; req POST \"/api/ask?stream=1&session=$S&model=$(enc \"$M\")\" \"$T\" text/plain\n    done ;;\n  tool) [ -n \"$1\" ] || { echo \"usage: glassbox tool <name> '{\\\"arg\\\":\\\"value\\\"}'   (glassbox tools lists them)\" >&2; exit 2; }\n    printf '{\"name\":\"%s\",\"args\":%s}' \"$1\" \"${2:-\"{}\"}\" > \"$T\"; req POST /api/tool \"$T\" ;;\n  get) [ -n \"$1\" ] || { echo \"usage: glassbox get <path>\" >&2; exit 2; }\n    req GET \"/api/file?path=$(enc \"$1\")\" ;;\n  put) [ -n \"$1\" ] || { echo \"usage: glassbox put <path> [file]   (or pipe the content in)\" >&2; exit 2; }\n    cat \"${2:--}\" > \"$T\" || exit 1; req POST \"/api/file?path=$(enc \"$1\")\" \"$T\" text/plain ;;\n  *) echo \"glassbox: no command '$cmd' — try: glassbox help\" >&2; exit 2 ;;\nesac\n";
 }
 /* PURE. One chat prompt for a CLI that takes a single message: the conversation flattened, newest last. */
 function uk46Prompt(messages){
@@ -61063,9 +61154,11 @@ function uk46Known(){return (typeof CATALOG!=='undefined'?CATALOG:[]).filter(m=>
 /* Everything Linux can ask GlassBox for. Request in, Response out (unkernel turns it into plain HTTP for the guest). */
 async function uk46Api(req){
   const u=new URL(req.url),p=u.pathname.replace(/\/+$/,'')||'/';
-  const body=req.method==='POST'?await req.json().catch(()=>({})):{};
+  const raw=req.method==='POST'?await req.text().catch(()=>''):'',ct=String(req.headers.get('content-type')||'');
+  let body={};if(raw&&!/text\/plain/i.test(ct))try{body=JSON.parse(raw)||{};}catch(_){}
   try{
-    if(p==='/'||p==='/api/help')return new Response(UK46_HELP,{headers:{'content-type':'text/plain'}});
+    {const x=await uk50Api(p,u,req,body,raw,ct);if(x)return x;}
+    if(p==='/'||p==='/api/help')return new Response(UK50_HELP,{headers:{'content-type':'text/plain'}});
     if(p==='/v1/models')return UK46_JSON({object:'list',data:uk46Known().filter(id=>modelRunnable(id)||id===KL45_ID).map(id=>({id,object:'model',owned_by:'glassbox'}))});
     if(p==='/v1/chat/completions')return uk46Chat(Object.assign({},body,{model:uk46Model(body.model,uk46Known())}),'openai');
     if(p==='/v1/messages')return uk46Chat(Object.assign(uk46FromAnthropic(body),{model:uk46Model(body.model,uk46Known())}),'anthropic');
@@ -61145,24 +61238,7 @@ async function uk46Mcp(m){
   return err(-32601,'unknown method '+m.method);
 }
 /* ── boot, terminals, files ── */
-async function uk46Boot(){
-  if(UK.vm||UK.busy)return;
-  const s=uk46Support();if(!s.ok){UK.err=s.why;UK.state='error';uk46Render();return;}
-  UK.busy=true;UK.state='loading';UK.err='';UK.msg='Loading unkernel…';uk46Render();
-  try{
-    const m=UK.mod||(UK.mod=await import(UK46_SDK));
-    const d=UK46_DISTROS[UK46.distro]||UK46_DISTROS.alpine;
-    UK.mem=new m.MemoryFs();uk46SeedFiles();
-    const inner=UK46.net==='off'?undefined:m.wispBackend(UK46.net==='own'&&UK46.relay?UK46.relay:uk47Relay(location.origin));
-    const o={distro:uk47DistroUrl(location.href,d.file),memoryMiB:+UK46.memoryMiB||1024,mounts:{'/mnt/glassbox':UK.mem},
-      net:uk46Net(inner),onProgress:p=>{UK.msg=String(p&&(p.stage||p.message)||'');uk46Render();}};
-    if(UK46.persist&&m.openDataDisk){try{o.disks=[await m.openDataDisk({name:'glassbox-unkernel'})];}catch(e){UK.log.push('no persistent disk: '+e.message);}}
-    UK.vm=await m.createKernel(o);UK.state='on';UK.msg='';
-    UK.vm.exited.then(x=>{try{UK46_ATT.ctl&&UK46_ATT.ctl.abort();}catch(_){}UK.vm=null;UK.state='off';UK.terms.forEach(t=>{try{t.x&&t.x.dispose();}catch(_){}});UK.terms=[];UK.cur=-1;UK.msg='Linux stopped ('+(x&&x.kind||'')+')';uk46Render();});
-    await uk46Setup();await uk46NewTerm();uk46Detect();uk46Attach();if(UK47.auto)setTimeout(()=>uk47BridgeStart(),0);
-  }catch(e){UK.state='error';UK.err=String(e&&e.message||e);if(/\.erofs: HTTP 403/.test(UK.err)){const deb=UK46.distro==='debian';UK.err='unkernel\'s download mirror only serves '+(deb?'Debian':'its images')+' to pages on unkernel.dev and localhost now.'+(deb?' Switched to Alpine, which this site serves — press Start Linux again.':'');if(deb){UK46.distro='alpine';saveUk46();const f=$('#uk46-form');if(f)f.querySelector('[name=distro]').value='alpine';}}try{UK.vm&&UK.vm.stop();}catch(_){}UK.vm=null;}
-  finally{UK.busy=false;uk46Render();}
-}
+/* pass 50: uk46Boot lives in linux50.js (several cores, the data disk) */
 /* What every boot writes: the glassbox command, the endpoints in the environment, GlassBox's skills where CLIs look for them. */
 async function uk46Setup(){
   const sh=c=>UK.vm.exec('sh',['-c',c],{user:'root'}).catch(e=>({stderr:String(e)}));
@@ -61244,12 +61320,12 @@ async function uk46Install(k){
 function uk46Render(){
   const st=$('#uk46-status');if(!st)return;
   const s=uk46Support();
-  st.innerHTML=!s.ok?'<b>'+esc(s.why)+'</b>':UK.state==='on'?'<span class="localdot"></span><b>Linux is running</b> · '+esc((UK46_DISTROS[UK46.distro]||{}).label||'')+' · network '+(UK46.net==='off'?'off':'on')+(UK.msg?' · '+esc(UK.msg):'')
+  st.innerHTML=!s.ok?'<b>'+esc(s.why)+'</b>':UK.state==='on'?'<span class="localdot"></span><b>Linux is running</b> · '+esc((UK46_DISTROS[UK46.distro]||{}).label||'')+' · '+(UK.cores||1)+((UK.cores||1)>1?' cores':' core')+' · network '+(UK46.net==='off'?'off':'on')+(UK.msg?' · '+esc(UK.msg):'')
     +(UK46_ATT.n?' · '+UK46_ATT.n+' terminal(s) attached from this Mac':'')
     :UK.state==='loading'?'Starting… '+esc(UK.msg||''):UK.state==='error'?'<b style="color:var(--bad)">Could not start:</b> '+esc(UK.err):(UK.msg?esc(UK.msg)+' · ':'')+'Stopped. Boots in about a second after a first download of ~15 MB.';
   const b=$('#uk46-boot');if(b){b.textContent=UK.state==='on'?'Power off':'Start Linux';b.disabled=UK.busy||!s.ok;}
   const cl=$('#uk46-clis');if(cl)cl.innerHTML=Object.entries(UK46_CLIS).map(([k,c])=>`<button type="button" class="btn small ${UK46.clis.includes(k)?'ghost':''}" data-uk46i="${k}">${UK46.clis.includes(k)?'✓ '+esc(c.label)+' · a model now':'Install '+esc(c.label)}</button>`).join('');
-  uk46Tabs();try{uk47Render();}catch(_){}
+  uk46Tabs();try{uk47Render();}catch(_){}try{uk50Render();}catch(_){}
 }
 function initUk46(){
   const v=$('#view-unkernel');if(!v||v._uk)return;v._uk=1;
@@ -62578,7 +62654,7 @@ async function uk48ShellRun(o){
       if(p.none){hist.push({cmd:'# (no command)',code:2,out:'Your reply had no ```sh block and no DONE: line. Reply with one command in a ```sh block.'});
         run.steps.push({index:i,action:'reply',params:{},verdict:'re-asked',result:{text:String(acc.content||'').slice(0,140)}});continue;}
       const st={index:i,action:'run',params:{cmd:p.cmd.slice(0,300)},verdict:'ran',result:{text:''}};
-      if(uk48Risky(p.cmd)&&!o.allowConsequential){
+      if(safe50ShellAsk(p.cmd,SAFE50S.shell,!!o.allowConsequential)){
         const yes=typeof window!=='undefined'&&window.confirm('The Linux agent wants to run:\n\n'+p.cmd+'\n\nAllow it?');
         if(!yes){st.verdict='refused';st.result.text='declined by you';run.steps.push(st);hist.push({cmd:p.cmd,code:126,out:'The person declined this command. Choose a safer way, or DONE: if the goal needs it.'});
           o.onStep&&o.onStep(st,run);continue;}
@@ -62612,7 +62688,7 @@ function uk48Render(){
   if(!$('#view-linuxdesk'))return;
   const local=typeof BRIDGE_INFO!=='undefined'&&BRIDGE_INFO&&BRIDGE_KIND==='local'&&!uk47IsBridgeUrl(BRIDGE_ACTIVE);
   const wisp=local&&BRIDGE_INFO.features&&BRIDGE_INFO.features.wisp;
-  const url=uk48SiteUrl(local&&wisp?bridgeBase():'',UK48.connect);
+  const url=uk50DeskUrl(uk48SiteUrl(local&&wisp?bridgeBase():'',UK48.connect),UK46.cores);
   const st=$('#uk48-stat');if(st)st.innerHTML=wisp?(UK48.connect?'<span class="localdot"></span><b>Connected to GlassBox</b> — inside it, <span class="mono">http://glassbox</span> is this app (try <span class="mono">curl http://glassbox/api/help</span>), and its internet goes through your bridge'+(UK48.lan?', which lets it reach this computer and your network':' (your computer and network stay out of reach)')+'.':'Not connected: its network goes through unkernel\'s own relay.')
     :local?'Your bridge is too old for this — restart <span class="mono">glassbox-bridge.mjs</span> to connect it to GlassBox.'
     :'Running on its own. To connect it to GlassBox (models, tools, files at <span class="mono">http://glassbox</span>), start the bridge on this computer: <span class="mono">node glassbox-bridge.mjs</span>.';
@@ -62621,7 +62697,7 @@ function uk48Render(){
   if(host&&UK48.want){
     if(!fr){fr=document.createElement('iframe');fr.id='uk48-frame';fr.title='unkernel.dev Linux desktop';
       fr.setAttribute('allow','local-network-access; cross-origin-isolated; fullscreen; clipboard-read; clipboard-write; autoplay');
-      fr.setAttribute('referrerpolicy','no-referrer');fr.style.cssText='width:100%;height:78vh;min-height:420px;border:0;background:#000;display:block';
+      if(typeof crossOriginIsolated!=='undefined'&&crossOriginIsolated)fr.setAttribute('credentialless','');fr.setAttribute('referrerpolicy','no-referrer');fr.style.cssText='width:100%;height:78vh;min-height:420px;border:0;background:#000;display:block';
       fr.src=url;fr.dataset.src=url;host.appendChild(fr);host.style.display='';}
     else if(fr.dataset.src!==url){fr.dataset.src=url;fr.src=url;}}
   const op=$('#uk48-open');if(op)op.href=url;
@@ -62780,6 +62856,276 @@ async function stxUpgrade(){
   }
   STX.busy=false;STX.ctl=null;b.disabled=false;b.textContent='✦ Upgrade';
 }
+
+/* ═══════════════════ PASS 50 — Linux on several cores, a disk that keeps ═══════════════════
+   · Several cores. unkernel's SMP kernel runs each CPU in a Web Worker on one shared memory, which a browser allows only in a
+     cross-origin isolated page. GlassBox's usual tab is not isolated (that would break every site it embeds), so the same app
+     is also served at /linux with COOP same-origin + COEP credentialless (vercel.json, glassbox-serve.py). There Linux boots
+     in a worker with `cpus: N`. The worker cannot take the in-page network object that answers the name `glassbox`, so on
+     several cores the guest's own busybox nc (or perl, on Debian) listens on 127.0.0.1:80 and hands each connection to the
+     host command gb-http, which this page answers with the same HTTP server as before (uk46Conn).
+   · The unkernel.dev desktop gets several cores in that page too: a credentialless frame of a COEP page is itself isolated.
+   · A disk that keeps. Since pass 46 "keep changes" called openDataDisk() without its template, which throws; the error was
+     caught and Linux quietly ran without a disk, so installed CLIs and their sign-ins vanished on reload. It is now a data
+     disk spec (the template bundled in the kernel), which works in both modes, held by one tab at a time (Web Locks): a
+     second tab gets a copy that is not saved, and says so. */
+/* PURE. How many CPUs Linux gets: one unless the page can start CPU threads; else the number chosen, at most the device's
+   threads and 8 (unkernel measures little gain past 4–8); "auto" is unkernel's own rule, half the threads, at most 4 (2 on
+   phones). */
+function uk50Cores(want,hc,iso,phone){
+  const h=Math.max(1,Math.floor(+hc||1));
+  if(!iso)return 1;
+  if(want==null||want===''||want==='auto')return Math.max(1,Math.min(phone?2:4,Math.floor(h/2)));
+  return Math.max(1,Math.min(8,h,Math.floor(+want)||1));
+}
+/* PURE. What the cores setting would give in an isolated page (for the offer to open one). */
+function uk50WouldGet(want,hc,phone){return uk50Cores(want,hc,true,phone);}
+/* PURE. The isolated page for this GlassBox, or '' where there is none (a file, another scheme). */
+function uk50IsoUrl(href){
+  let u;try{u=new URL(String(href));}catch(_){return '';}
+  if(!/^https?:$/.test(u.protocol))return '';
+  return u.origin+'/linux#pop=unkernel';
+}
+/* PURE. The unkernel.dev address with a CPU count; only a number the person chose is passed, "auto" leaves it to the site. */
+function uk50DeskUrl(url,want){
+  const n=Math.floor(+want);if(!(n>=1))return String(url);
+  const u=new URL(String(url));u.searchParams.set('cpus',String(n));return u.toString();
+}
+function uk50Phone(){try{return matchMedia('(pointer:coarse)').matches||/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);}catch(_){return false;}}
+function uk50Iso(m){
+  try{if(typeof crossOriginIsolated==='undefined'||!crossOriginIsolated)return false;
+    return !(m&&typeof m.webCpuBlocker==='function'&&m.webCpuBlocker({worker:true}));}catch(_){return false;}
+}
+/* The saved disk is one tab's at a time: unkernel's persistent mode expects its caller to hold the lock. */
+function uk50DiskLock(){
+  if(typeof navigator==='undefined'||!navigator.locks||!navigator.locks.request)return Promise.resolve(true);
+  return new Promise(res=>{
+    navigator.locks.request('glassbox-unkernel-disk',{ifAvailable:true},lock=>{
+      if(!lock){res(false);return null;}
+      res(true);return new Promise(r=>{UK.unlock=r;});
+    }).catch(()=>res(true));
+  });
+}
+/* gb-http: one guest connection to http://glassbox (handed over by nc or perl on several cores), answered by uk46Conn. */
+async function uk50Http(ctx){
+  const w=ctx.stdout.getWriter(),rd=ctx.stdin.getReader();
+  await new Promise(done=>{
+    const c=uk46Conn({onConnect(){},onData:b=>{w.write(b).catch(()=>{});},onEnd:done,onClose:done,onDrain(){}});
+    ctx.signal.addEventListener('abort',()=>{try{c.destroy();}catch(_){}done();},{once:true});
+    (async()=>{for(;;){const r=await rd.read().catch(()=>({done:true}));if(r.done)break;if(r.value&&r.value.length)c.write(r.value);}})();
+  });
+  try{rd.cancel().catch(()=>{});}catch(_){}
+  await w.close().catch(()=>{});
+  return 0;
+}
+/* The listener where busybox is missing (Debian): perl-base ships with every Debian, node there is only an installer shim.
+   Each connection to 127.0.0.1:80 becomes one gb-http. */
+const UK50_LISTEN='use IO::Socket::INET; my $s=IO::Socket::INET->new(LocalAddr=>"127.0.0.1",LocalPort=>80,Listen=>16,ReuseAddr=>1) or die "listen: $!";\n'+
+  '$SIG{CHLD}="IGNORE"; while(my $c=$s->accept){ if(!fork){ open(STDIN,"<&",$c); open(STDOUT,">&",$c); exec("gb-http") or exit 1; } close $c; }\n';
+async function uk46Boot(){
+  if(UK.vm||UK.busy)return;
+  const s=uk46Support();if(!s.ok){UK.err=s.why;UK.state='error';uk46Render();return;}
+  UK.busy=true;UK.state='loading';UK.err='';UK.msg='Loading unkernel…';uk46Render();
+  try{
+    const m=UK.mod||(UK.mod=await import(UK46_SDK));
+    const d=UK46_DISTROS[UK46.distro]||UK46_DISTROS.alpine;
+    UK.mem=new m.MemoryFs();uk46SeedFiles();
+    const relay=UK46.net==='own'&&UK46.relay?UK46.relay:uk47Relay(location.origin);
+    const cores=uk50Cores(UK46.cores,navigator.hardwareConcurrency,uk50Iso(m),uk50Phone());
+    const o={distro:uk47DistroUrl(location.href,d.file),memoryMiB:+UK46.memoryMiB||1024,mounts:{'/mnt/glassbox':UK.mem},
+      onProgress:p=>{UK.msg=String(p&&(p.stage||p.message)||'');uk46Render();},
+      log:x=>{UK.log.push(String(x));if(UK.log.length>200)UK.log.shift();}};
+    UK.diskShared=false;
+    if(UK46.persist!==false){const mine=await uk50DiskLock();UK.diskShared=!mine;
+      o.disks=[{kind:'data',template:'bundled',name:'glassbox-unkernel',mode:mine?'persistent':'snapshot'}];}
+    if(cores>1){Object.assign(o,{worker:true,cpus:cores,commands:{'gb-http':uk50Http}});
+      if(UK46.net!=='off')o.net={kind:'net',backend:{kind:'wisp',servers:relay}};}
+    else o.net=uk46Net(UK46.net==='off'?undefined:m.wispBackend(relay));
+    UK.vm=await m.createKernel(o);UK.state='on';UK.msg='';UK.multi=cores>1;
+    try{UK.cores=(UK.vm.stats&&UK.vm.stats().cpus)||cores;}catch(_){UK.cores=cores;}
+    UK.vm.exited.then(x=>{try{UK46_ATT.ctl&&UK46_ATT.ctl.abort();}catch(_){}try{UK.unlock&&UK.unlock();}catch(_){}UK.unlock=null;
+      UK.vm=null;UK.state='off';UK.terms.forEach(t=>{try{t.x&&t.x.dispose();}catch(_){}});UK.terms=[];UK.cur=-1;UK.msg='Linux stopped ('+(x&&x.kind||'')+')';uk46Render();});
+    await uk46Setup();await uk50Setup();await uk46NewTerm();uk46Detect();uk46Attach();if(UK47.auto)setTimeout(()=>uk47BridgeStart(),0);
+  }catch(e){UK.state='error';UK.err=String(e&&e.message||e);if(/\.erofs: HTTP 403/.test(UK.err)){const deb=UK46.distro==='debian';UK.err='unkernel\'s download mirror only serves '+(deb?'Debian':'its images')+' to pages on unkernel.dev and localhost now.'+(deb?' Switched to Alpine, which this site serves — press Start Linux again.':'');if(deb){UK46.distro='alpine';saveUk46();const f=$('#uk46-form');if(f)f.querySelector('[name=distro]').value='alpine';}}
+    try{UK.vm&&UK.vm.stop();}catch(_){}UK.vm=null;try{UK.unlock&&UK.unlock();}catch(_){}UK.unlock=null;}
+  finally{UK.busy=false;uk46Render();}
+}
+/* After uk46Setup: on one core the page answers `glassbox` itself (and a hosts line left by a several-core boot on the same
+   disk would override that, so it goes); on several, a listener on 127.0.0.1:80 hands connections to gb-http. */
+async function uk50Setup(){
+  const sh=c=>UK.vm.exec('sh',['-c',c],{user:'root'}).catch(e=>({stdout:'',stderr:String(e)}));
+  if(!UK.multi){await sh('sed -i "/[[:space:]]glassbox$/d" /etc/hosts 2>/dev/null; true');UK.gbVia='page';return;}
+  UK.mem.writeFile('/bin/gb-listen.pl',UK50_LISTEN);
+  const r=await sh('grep -q "[[:space:]]glassbox$" /etc/hosts 2>/dev/null || echo "127.0.0.1 glassbox" >> /etc/hosts; '+
+    'if command -v busybox >/dev/null 2>&1 && busybox nc --help 2>&1 | grep -q -- "-e PROG"; then (setsid busybox nc -lk -s 127.0.0.1 -p 80 -e gb-http </dev/null >/dev/null 2>&1 &); echo nc; '+
+    'elif command -v perl >/dev/null 2>&1 && perl -MIO::Socket::INET -e 1 2>/dev/null; then (setsid perl /mnt/glassbox/bin/gb-listen.pl </dev/null >/dev/null 2>&1 &); echo perl; else echo none; fi');
+  UK.gbVia=String(r.stdout||'').trim()||'none';
+  if(UK.gbVia==='none')UK.log.push('no nc or perl in this Linux: http://glassbox is not answered on several cores');
+}
+/* The cores row and the notes under the status line. */
+function uk50Render(){
+  const f=$('#uk46-form');if(!f)return;
+  const sel=f.querySelector('[name=cores]'),hc=navigator.hardwareConcurrency||1,ph=uk50Phone();
+  const iso=typeof crossOriginIsolated!=='undefined'&&crossOriginIsolated;
+  if(sel&&!sel._uk50){sel._uk50=1;
+    const opts=[1,2,4,8].filter(n=>n<=Math.max(1,hc));
+    sel.innerHTML='<option value="auto">Auto ('+uk50WouldGet('auto',hc,ph)+')</option>'+opts.map(n=>'<option value="'+n+'">'+n+(n===1?' core':' cores')+'</option>').join('');
+    sel.value=String(UK46.cores||'auto');if(!sel.value)sel.value='auto';
+    sel.onchange=()=>{UK46.cores=sel.value==='auto'?'auto':+sel.value;saveUk46();uk50Render();try{uk48Render();}catch(_){}};}
+  const note=$('#uk50-note');if(!note)return;
+  const want=uk50WouldGet(UK46.cores,hc,ph),url=uk50IsoUrl(location.href),bits=[];
+  if(UK.state==='on'&&UK.multi)bits.push('Running on <b>'+UK.cores+' cores</b> in this isolated tab'+(UK.gbVia==='none'?' — but this Linux has no nc or perl, so <span class="mono">http://glassbox</span> is not answered on several cores':'')+'. Sites from other domains embedded in GlassBox may not load in this tab; use your usual tab for those.');
+  else if(!iso&&/^\/linux\/?$/.test(location.pathname))bits.push('This browser cannot isolate the page (it lacks COEP credentialless — Safari, for one), so Linux runs on 1 core here.');
+  let btn='';
+  if(!iso&&want>1&&url&&!/^\/linux\/?$/.test(location.pathname)){bits.push('Here Linux runs on <b>1 core</b>: browsers let a page use several only when it is isolated from other sites, and this tab is not (it embeds other sites). '+
+    'The button opens the same GlassBox in its own tab, with your settings and keys. Power off Linux here first, so the saved disk is not in two places.');
+    btn='<a class="btn small" href="'+esc(url)+'" target="_blank" rel="noopener" id="uk50-iso">Open Linux on '+want+' cores ↗</a>';}
+  if(UK.state==='on'&&UK.diskShared)bits.push('<b>Changes in this session will not be kept:</b> another GlassBox tab is using Linux\'s saved disk.');
+  note.innerHTML=bits.map(b=>'<p class="help" style="margin:4px 0 0">'+b+'</p>').join('')+(btn?'<div class="row" style="margin-top:6px">'+btn+'</div>':'');
+}
+
+/* ═══════════════════ PASS 50 — safety levels ═══════════════════
+   One choice that sets the switches GlassBox already has, in the two layers agents are built with now: whether it ASKS before
+   acting (tool approvals, shell commands from a model, clicks that commit, the bot network, self-improvement) and what it can
+   REACH (a run that has read private data and untrusted content may not send data out; Linux's internet; app control).
+   Changing any switch by hand afterwards shows "Custom". Some things hold at every level and are not switches here: your
+   computer and network stay out of Linux's reach until you tick that box yourself, keys go only to their own provider, the
+   cloud terminal stays off until its owner sets a code. */
+const SAFE50_LEVELS={
+  locked:{icon:'🔒',label:'Locked down',blurb:'Asks before every tool call and every shell command a model wants to run. Refuses to send data out after a run has read private data and untrusted content. Linux has no internet; agents cannot operate GlassBox\'s own controls.',
+    set:{trust:'ask',triOn:true,triMode:'block',netApproval:true,evoApproval:true,clicks:false,shell:'all',app:'off',linuxNet:'off'}},
+  balanced:{icon:'⚖️',label:'Balanced',blurb:'Looks freely, asks before changes: tools that change something, risky shell commands (deleting, formatting, sudo, piping the internet into a shell), clicks that commit. Warns about the private-data + untrusted-content + send-out combination.',
+    set:{trust:'changes',triOn:true,triMode:'warn',netApproval:true,evoApproval:true,clicks:false,shell:'risky'}},
+  open:{icon:'🚀',label:'Full trust',blurb:'Runs without asking: every tool, every shell command, clicks that commit, bot-network changes, self-improvements that pass their gate. Still warns about the private-data combination, and still logs every action. For your own machine and work you can undo.',
+    set:{trust:'auto',triOn:true,triMode:'warn',netApproval:false,evoApproval:false,clicks:true,shell:'none'}}
+};
+let SAFE50S=Object.assign({shell:'risky',prevNet:''},store.get('safe50',{}));
+const saveSafe50=()=>store.set('safe50',{shell:SAFE50S.shell,prevNet:SAFE50S.prevNet||''});
+/* The switches as they are now. */
+function safe50Now(){
+  return{trust:trustMode42(),triOn:!!TRI.on,triMode:TRI.mode,netApproval:!!NET.requireApproval,evoApproval:!!EVO41.requireApproval,
+    clicks:!!S1CFG.allowConsequential,shell:SAFE50S.shell,app:APP42.mode,linuxNet:UK46.net};
+}
+/* PURE. Which level a set of switches is: the first whose every setting matches, else custom. */
+function safe50Level(now){
+  for(const [id,L] of Object.entries(SAFE50_LEVELS))if(Object.entries(L.set).every(([k,v])=>now[k]===v))return id;
+  return 'custom';
+}
+/* PURE. The switches that differ from a level (for "Custom: …"). */
+function safe50Diff(now,id){const L=SAFE50_LEVELS[id];return L?Object.keys(L.set).filter(k=>now[k]!==L.set[k]):[];}
+/* PURE. Does a shell command from a model wait for the person? */
+function safe50ShellAsk(cmd,policy,allowed){
+  if(policy==='all')return true;
+  if(policy==='none')return false;
+  return uk48Risky(cmd)&&!allowed;
+}
+function safe50Apply(id){
+  const L=SAFE50_LEVELS[id];if(!L)return safe50Level(safe50Now());
+  const s=L.set,was=safe50Level(safe50Now());
+  trustSet42(s.trust);
+  TRI.on=s.triOn;TRI.mode=s.triMode;saveTri();
+  NET.requireApproval=s.netApproval;saveNet();
+  EVO41.requireApproval=s.evoApproval;saveEvo41();
+  S1CFG.allowConsequential=s.clicks;saveS1();
+  SAFE50S.shell=s.shell;
+  if(s.app){APP42.mode=s.app;saveApp42();}
+  if(s.linuxNet==='off'){if(UK46.net!=='off'){SAFE50S.prevNet=UK46.net;UK46.net='off';saveUk46();}}
+  else if(was==='locked'&&UK46.net==='off'&&SAFE50S.prevNet){UK46.net=SAFE50S.prevNet;SAFE50S.prevNet='';saveUk46();}
+  saveSafe50();
+  try{const f=$('#uk46-form');if(f)f.querySelector('[name=net]').value=UK46.net;}catch(_){}
+  return safe50Level(safe50Now());
+}
+const SAFE50_NAMES={trust:'tool approvals',triOn:'the private-data check',triMode:'the private-data check',netApproval:'bot-network approvals',evoApproval:'self-improvement approvals',
+  clicks:'clicks that commit',shell:'shell approvals',app:'app control',linuxNet:'Linux\'s internet'};
+function safe50Render(){
+  const host=$('#safe50-panel');if(!host)return;
+  const now=safe50Now(),cur=safe50Level(now);
+  const near=cur==='custom'?Object.keys(SAFE50_LEVELS).map(id=>[id,safe50Diff(now,id).length]).sort((a,b)=>a[1]-b[1])[0][0]:cur;
+  const diff=cur==='custom'?[...new Set(safe50Diff(now,near).map(k=>SAFE50_NAMES[k]))]:[];
+  host.innerHTML='<div class="card" id="safe50-card"><h3 style="margin-top:0">🛡 Safety level</h3>'+
+    '<p class="help">How much GlassBox does without asking you, and what it can reach. One choice sets the switches below it; you can still change any of them on its own.</p>'+
+    '<div class="row" style="gap:8px;flex-wrap:wrap" role="radiogroup" aria-label="Safety level">'+
+    Object.entries(SAFE50_LEVELS).map(([id,L])=>'<button type="button" class="btn'+(cur===id?'':' ghost')+'" role="radio" aria-checked="'+(cur===id)+'" data-safe50="'+id+'">'+L.icon+' '+esc(L.label)+'</button>').join('')+'</div>'+
+    '<p class="help" id="safe50-now" style="margin-top:8px">'+(cur==='custom'?'<b>Custom</b> — like '+esc(SAFE50_LEVELS[near].label)+', except '+esc(diff.join(', '))+'.':'<b>'+esc(SAFE50_LEVELS[cur].label)+':</b> '+esc(SAFE50_LEVELS[cur].blurb))+'</p>'+
+    '<p class="help" style="margin-top:6px">At every level: your computer and local network stay out of Linux\'s reach until you tick that box yourself; keys are sent only to their own provider; every action is logged.</p></div>';
+  host.querySelectorAll('[data-safe50]').forEach(b=>b.onclick=()=>{const got=safe50Apply(b.dataset.safe50);safe50Render();
+    toast('Safety: '+(SAFE50_LEVELS[got]?SAFE50_LEVELS[got].label:'Custom'),2200);});
+}
+
+/* ═══════════════════ PASS 50 — the glassbox command, nicer in a terminal ═══════════════════
+   Inside Linux (and from a terminal on the computer, through the bridge: `node glassbox-bridge.mjs ask …`):
+   · `glassbox ask` streams the answer as it is written, takes text piped in (`cat notes.md | glassbox ask "summarise"`) and
+     sends the prompt as the raw body, so no shell-side JSON escaping can break on quotes, tabs or newlines;
+   · `glassbox chat` keeps a conversation (the page holds its turns, 20 sessions, 40 turns each);
+   · `glassbox status` says which model, safety level and Linux this is;
+   · lists (models, tabs, tools, files, skills) are one item per line unless --json; errors exit non-zero with the reason. */
+const UK50_SESS=new Map();
+/* PURE. A session's turns after an answer: newest last, at most 40; the map keeps the 20 most recently used. */
+function uk50Keep(map,sid,msgs,answer){
+  if(!sid)return map;
+  const h=msgs.concat([{role:'assistant',content:String(answer||'')}]).slice(-40);
+  map.delete(sid);map.set(sid,h);
+  while(map.size>20)map.delete(map.keys().next().value);
+  return map;
+}
+function uk50Status(){
+  const lvl=typeof safe50Level==='function'?safe50Level(safe50Now()):'',L=typeof SAFE50_LEVELS!=='undefined'&&SAFE50_LEVELS[lvl];
+  let pm='';try{pm=primaryModel();}catch(_){}
+  return['GlassBox Jet · build '+(typeof APP_BUILD!=='undefined'?APP_BUILD:'?'),
+    'model    '+(pm||'auto')+'   (the top-right choice; glassbox ask -m <id> picks another — glassbox models lists them)',
+    'safety   '+(L?L.label:'Custom')+(lvl==='open'?' — tools run without asking':lvl==='locked'?' — every tool call waits for you':' — changes wait for your approval in the GlassBox window'),
+    'linux    '+(UK.vm?(UK.cores||1)+(UK.cores>1?' cores':' core')+' · '+UK46.distro+' · internet '+(UK46.net==='off'?'off':'on')+(UK.diskShared?' · disk not saved (another tab has it)':''):'not running in this tab'),
+    'studio   '+Object.keys(WS.files||{}).length+' file(s)'];
+}
+/* Requests the pass-50 command makes; anything else falls through to uk46Api's own routes. */
+async function uk50Api(p,u,req,body,raw,ct){
+  const q=u.searchParams,text=q.get('fmt')==='text',plain=/text\/plain/i.test(ct||'');
+  const lines=a=>new Response(a.join('\n')+(a.length?'\n':''),{headers:{'content-type':'text/plain; charset=utf-8'}});
+  const one=s=>String(s||'').split('\n')[0].replace(/\s+/g,' ').trim();
+  if(p==='/api/status')return lines(uk50Status());
+  if(text&&p==='/v1/models')return lines(uk46Known().filter(id=>modelRunnable(id)||id===KL45_ID));
+  if(text&&p==='/api/tabs')return lines(REGISTRY.tabs.filter(t=>t.id&&!tabHidden(t.id)).map(t=>t.id.padEnd(14)+' '+one(t.text)));
+  if(text&&p==='/api/tools')return lines(toolCatalog().map(t=>t.name+'  — '+one(t.description).slice(0,100)));
+  if(text&&p==='/api/files')return lines(Object.keys(WS.files||{}));
+  if(text&&p==='/api/skills')return lines((typeof SKILLS!=='undefined'?SKILLS:[]).filter(s=>s.on!==false).map(s=>s.name+'  — '+one(s.desc||s.description).slice(0,100)));
+  if(p==='/api/file'&&req.method==='POST'&&plain){
+    const f=String(q.get('path')||'').replace(/^\/+/,'');
+    if(!f||/(^|\/)\.\.(\/|$)/.test(f))return new Response('glassbox: give a path inside the project, like src/app.js\n',{status:400});
+    WS.files[f]=raw;wsSave();try{renderStudio();}catch(_){}return lines(['saved '+f+' ('+raw.length+' characters)']);
+  }
+  if(p==='/api/ask'){
+    const prompt=plain?raw:String(body.prompt||'');
+    if(!prompt.trim())return new Response('glassbox: say what to ask — glassbox ask "your question"  (or pipe text in)\n',{status:400,headers:{'content-type':'text/plain'}});
+    const model=uk46Model(q.get('model')||body.model,uk46Known());
+    const sid=String(q.get('session')||body.session||'').slice(0,64);
+    const msgs=(sid&&UK50_SESS.get(sid)||[]).concat([{role:'user',content:prompt}]);
+    const opts={model,messages:msgs,maxTokens:+q.get('max_tokens')||+body.max_tokens||4000};
+    if(!(q.get('stream')==='1'||body.stream===true)){
+      const acc=await streamComplete(opts,null,null,'unkernel:ask');uk50Keep(UK50_SESS,sid,msgs,acc.content);
+      return new Response(String(acc.content||'')+'\n',{headers:{'content-type':'text/plain; charset=utf-8','x-glassbox-model':String(acc.freeModel||acc.model||'')}});
+    }
+    const enc=new TextEncoder();
+    return new Response(new ReadableStream({async start(ctl){
+      let sent=0;const put=s=>{try{ctl.enqueue(enc.encode(s));}catch(_){}};
+      try{const acc=await streamComplete(opts,a=>{const c=String(a&&a.content||'');if(c.length>sent){put(c.slice(sent));sent=c.length;}},null,'unkernel:ask');
+        const c=String(acc.content||'');if(c.length>sent)put(c.slice(sent));uk50Keep(UK50_SESS,sid,msgs,c);put('\n');}
+      catch(e){put((sent?'\n':'')+'[GlassBox: '+String(e&&e.message||e)+']\n');}
+      try{ctl.close();}catch(_){}}}),{headers:{'content-type':'text/plain; charset=utf-8'}});
+  }
+  return null;
+}
+const UK50_HELP='glassbox — GlassBox Jet from this shell\n\n'+
+  '  glassbox ask [-m model] <question>     answer streams as it is written; pipe text in:  cat notes.md | glassbox ask "summarise"\n'+
+  '  glassbox chat [-m model]               a conversation; an empty line or /exit leaves\n'+
+  '  glassbox status                        model, safety level, Linux, project\n'+
+  '  glassbox models | tabs | tools | files | skills     one per line (add --json for JSON)\n'+
+  '  glassbox open <section>                move the GlassBox window (glassbox tabs lists sections)\n'+
+  '  glassbox tool <name> \'{"arg":"value"}\'  run a GlassBox tool — changes wait for your approval there\n'+
+  '  glassbox get <path>  |  glassbox put <path> [file]   read or write a Studio file (put also takes a pipe)\n\n'+
+  '  OpenAI-compatible:    OPENAI_BASE_URL=http://glassbox/v1  OPENAI_API_KEY=glassbox   (model "auto" = Auto · free)\n'+
+  '  Anthropic-compatible: ANTHROPIC_BASE_URL=http://glassbox  ANTHROPIC_API_KEY=glassbox  (Claude Code on GlassBox models)\n'+
+  '  MCP: claude mcp add --transport http glassbox http://glassbox/api/mcp\n\n'+
+  'On the computer itself the same commands work through the bridge:  node glassbox-bridge.mjs ask "…"  (node glassbox-bridge.mjs help)\n';
 
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
    A ChatGPT/Codex-shaped surface over everything already in this app. It is deliberately a
@@ -64582,9 +64928,11 @@ function renderModelHub(){
         <input id="mh-agg" class="mono" list="mh-dl" aria-label="MoA aggregator model" value="${esc(p.moaAgg||'')}"></div>
       <div class="mh-role"><label>MoA layers</label>
         <input id="mh-layers" type="number" min="1" max="4" value="${+p.moaLayers||2}" style="width:80px"></div>
-      <datalist id="mh-dl"${modelListAttrs()}>${modelDatalistHTML()}</datalist>
       <div class="row" style="gap:6px"><button class="btn small" id="mh-savep">Save preset</button>
         <span class="help">Saving edits this preset. <b>Apply</b> pushes it into the app.</span></div>`;
+    {const sig=CATALOG.length+'|'+((CATALOG_META&&CATALOG_META.fetchedAt)||'')+'|'+PROVIDER_MODELS.length;let dl=document.getElementById('mh-dl');
+      if(!dl||dl._s50!==sig){const t=document.createElement('template');t.innerHTML='<datalist id="mh-dl"'+modelListAttrs()+'>'+modelDatalistHTML()+'</datalist>';
+        const nd=t.content.firstElementChild;nd._s50=sig;if(dl)dl.replaceWith(nd);else ed.after(nd);}}
     $('#mh-savep').onclick=()=>{
       p.name=$('#mh-name').value.trim()||p.name;
       p.arch=$('#mh-arch').value.trim();
@@ -68319,12 +68667,13 @@ function a11yObserve(){
        first drains the queue and cancels the other. */
     const drain=()=>{
       if(!A11Y_TICK)return;
-      cancelAnimationFrame(A11Y_TICK.raf);clearTimeout(A11Y_TICK.timer);A11Y_TICK=0;
+      if(A11Y_TICK.raf)cancelAnimationFrame(A11Y_TICK.raf);if(A11Y_TICK.idle&&typeof cancelIdleCallback==='function')cancelIdleCallback(A11Y_TICK.idle);clearTimeout(A11Y_TICK.timer);A11Y_TICK=0;
       const q=A11Y_QUEUE;A11Y_QUEUE=[];
       if(A11Y_FULL){A11Y_FULL=false;a11yNamePass(document);return;}
-      q.forEach(n=>{if(n.isConnected)a11yNamePass(n);});
+      const qs=new Set(q.filter(n=>n.isConnected));
+      qs.forEach(n=>{for(let a=n.parentElement;a;a=a.parentElement)if(qs.has(a))return;a11yNamePass(n);});
     };
-    A11Y_TICK={raf:requestAnimationFrame(drain),timer:setTimeout(drain,250)};
+    A11Y_TICK={idle:typeof requestIdleCallback==='function'?requestIdleCallback(drain,{timeout:250}):0,raf:typeof requestIdleCallback==='function'?0:requestAnimationFrame(drain),timer:setTimeout(drain,250)};
   });
   A11Y_MO.observe(host,{childList:true,subtree:true});
   return A11Y_MO;
@@ -78013,7 +78362,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='de227cf599ddee71';
+const APP_BUILD='4d90c4656674dbe6';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -81488,7 +81837,7 @@ function go(view){
   /* With this many tabs the active one is frequently scrolled out of sight, which makes the
      app feel like it did not respond to the click. */
   const _at=$$('.tab').find(t=>t.dataset.view===view);
-  if(_at&&_at.scrollIntoView&&document.documentElement.getAttribute('data-shell')!=='dock')_at.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(_at&&_at.scrollIntoView&&document.documentElement.getAttribute('data-shell')!=='dock')requestAnimationFrame(()=>{try{if(_at.isConnected)_at.scrollIntoView({block:'nearest',inline:'nearest'});}catch(_){}});
   tabEdges();
   /* Arriving at a tab whose group is folded — from the palette, a hand-off, or a suggestion —
      used to leave the active tab hidden behind a closed chip. Opening the group is the only
@@ -81523,6 +81872,7 @@ function go(view){
   if(view==='terminal')panelGuard(view,()=>{renderTerm();cloudRender();});
   if(view==='unkernel')panelGuard(view,()=>{initUk46();initUk47();uk46Render();});
   if(view==='linuxdesk')panelGuard(view,()=>{initUk48();uk48Render();});
+  if(view==='settings')panelGuard(view,safe50Render);
   if(view==='assistant')panelGuard(view,()=>renderAsst());
   if(view==='brain')panelGuard(view,()=>{recallRender38();dreamRender38();renderBrainDomains();renderBrainConsole();renderTraces();});
   if(view==='settings')panelGuard(view,()=>renderProjects());
@@ -81901,7 +82251,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,

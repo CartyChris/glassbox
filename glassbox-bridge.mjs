@@ -612,7 +612,7 @@ function handoffLaunch(res, body) {
 /* ── Pass 46: attach a terminal on this machine (Ghostty, Warp, Terminal…) to a shell in GlassBox's Linux (Unkernel) ──
    The GlassBox page holds one stream (/uk/host) and runs the shells; `node glassbox-bridge.mjs attach` holds another and
    carries keystrokes in and output out. The client proves it is on this machine with ~/.glassbox/attach-key (0600). */
-const ATTACH_KEY = (() => { if (REMOTE || ARGV[0] === 'attach') return '';   /* the client reads the running bridge's key, never makes one */
+const ATTACH_KEY = (() => { if (REMOTE || ['attach', 'help', 'status', 'ask', 'chat', 'models', 'tabs', 'tools', 'files', 'skills', 'open', 'tool', 'get', 'put', '--help', '-h'].includes(ARGV[0])) return '';   /* a client (attach, ask…) reads the running bridge's key, never makes one */
   try { const d = path.join(os.homedir(), '.glassbox'), f = path.join(d, 'attach-key');
     /* a second bridge on this machine (another port) must not change the key the first one checks: reuse it */
     try { const st = fs.lstatSync(f), old = fs.readFileSync(f, 'utf8').trim();
@@ -656,6 +656,26 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, {'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store'}); res.write(JSON.stringify({t: 'hello'}) + '\n');
     GBH.res = res; const ping = setInterval(() => gbHostSend({t: 'ping'}), 15000);
     req.on('close', () => { clearInterval(ping); if (GBH.res === res) GBH.res = null; for (const [sid, g] of GBS) { try { g.end(); } catch {} GBS.delete(sid); } });
+    return;
+  }
+  /* Pass 50: `node glassbox-bridge.mjs ask …` and the other glassbox commands in a terminal on this machine. The request is
+     handed to the paired GlassBox page as one connection to the name glassbox (the same path the Wisp relay uses), and the
+     page's HTTP reply is written straight back to this socket. Proof of being on this machine: ~/.glassbox/attach-key. */
+  if (url === '/gb/http' || url.startsWith('/gb/http/')) {
+    if (!attachOk(req)) return deny(401, 'run this from a terminal on this computer: node glassbox-bridge.mjs help');
+    if (!GBH.res) return deny(503, 'no GlassBox page is connected to this bridge: open GlassBox in a browser on this computer (it pairs with the bridge by itself), then try again');
+    const chunks = []; let n = 0;
+    req.on('data', d => { n += d.length; if (n > 20e6) return req.destroy(); chunks.push(d); });
+    req.on('end', () => {
+      const target = req.url.slice('/gb/http'.length) || '/';
+      if (!/^\/[\x21-\x7e]*$/.test(target)) return deny(400, 'bad path');
+      const body = Buffer.concat(chunks), type = String(req.headers['content-type'] || 'text/plain').replace(/[\r\n]/g, '').slice(0, 100);
+      const head = req.method + ' ' + target + ' HTTP/1.1\r\nHost: glassbox\r\nContent-Type: ' + type + '\r\nContent-Length: ' + body.length + '\r\nConnection: close\r\n\r\n';
+      const sock = req.socket, sid = crypto.randomBytes(6).toString('hex');
+      GBS.set(sid, {data: b => { try { sock.write(b); } catch {} }, end: () => { GBS.delete(sid); try { sock.end(); } catch {} }});
+      sock.on('close', () => { if (GBS.delete(sid)) gbHostSend({t: 'close', sid}); });
+      gbHostSend({t: 'open', sid}); gbHostSend({t: 'in', sid, b64: Buffer.concat([Buffer.from(head, 'latin1'), body]).toString('base64')});
+    });
     return;
   }
   if (url === '/uk/out' && req.method === 'GET') {
@@ -707,7 +727,7 @@ const server = http.createServer((req, res) => {
       prefixes: Object.keys(ADAPTERS), accounts: accounts(), models, clis, paired: PAIRED,
       // v3 capabilities, declared rather than guessed at by the client
       remote: REMOTE, host: os.hostname(), platform: process.platform, tokenValid: tokenOk(req),
-      features: {wisp: !REMOTE, exec: true, pty: false, mcpStdio: true, autonomous: ['prime'], memory: true, notify: true, notes: true, handoffRead: true, apps: true, launchApp: true, remote: REMOTE, pairCode: REMOTE},
+      features: {gbhttp: !REMOTE, wisp: !REMOTE, exec: true, pty: false, mcpStdio: true, autonomous: ['prime'], memory: true, notify: true, notes: true, handoffRead: true, apps: true, launchApp: true, remote: REMOTE, pairCode: REMOTE},
       memoryFile: MEM_FILE, memoryRev: memRead().rev,
       terminals: execList()}));
   }
@@ -1250,4 +1270,80 @@ async function attachMain() {
   try { for await (const chunk of r.body) process.stdout.write(chunk); } catch {}
   done();
 }
-if (ARGV[0] === 'attach') attachMain(); else listenSomewhere(PORT_LADDER);
+/* ── Pass 50: the glassbox command on this computer, through the running bridge and the GlassBox page it is paired with ── */
+const CLI_CMDS = ['help', 'status', 'ask', 'chat', 'models', 'tabs', 'tools', 'files', 'skills', 'open', 'tool', 'get', 'put'];
+function cliHelp() {
+  const me = 'node ' + path.basename(process.argv[1] || 'glassbox-bridge.mjs');
+  console.log(`GlassBox from this terminal (the bridge must be running and GlassBox open in a browser on this computer)
+
+  ${me}                       start the bridge (keep it running)
+  ${me} ask [-m model] <question>   the answer streams; pipe text in:  cat notes.md | ${me} ask "summarise"
+  ${me} chat [-m model]             a conversation; an empty line or /exit leaves
+  ${me} status                      model, safety level, Linux, project — and this bridge
+  ${me} models | tabs | tools | files | skills      one per line (--json for JSON)
+  ${me} open <section>  |  tool <name> '{"arg":"value"}'  |  get <path>  |  put <path> [file]
+  ${me} attach                      this terminal becomes a shell in GlassBox's Linux
+  ${me} --remote | --tunnel         a bridge for a cloud machine or a tunnel (see the top of this file)
+
+Tip: alias glassbox='node ${path.resolve(process.argv[1] || 'glassbox-bridge.mjs')}'  — then it is just: glassbox ask "…"`);
+}
+async function cliFind() {
+  let key = ''; try { key = fs.readFileSync(path.join(os.homedir(), '.glassbox', 'attach-key'), 'utf8').trim(); } catch {}
+  if (!key) return {why: 'Start the bridge first (node glassbox-bridge.mjs, and leave it running), then run this again.', code: 7};
+  for (const p of PORT_LADDER) {
+    const b = 'http://127.0.0.1:' + p;
+    try { const w = await fetch(b + '/whoami', {signal: AbortSignal.timeout(1500)}); if (!w.ok) continue; const j = await w.json().catch(() => ({}));
+      if (j.remote) continue; if (!(j.features && j.features.gbhttp)) return {why: 'The bridge on port ' + p + ' is older than this command: restart it.', code: 7};
+      return {base: b, key, port: p};
+    } catch {}
+  }
+  return {why: 'No bridge is running on this computer. Start it: node glassbox-bridge.mjs', code: 7};
+}
+async function cliReq(c, method, p, body, type) {
+  let r;
+  try { r = await fetch(c.base + '/gb/http' + p, {method, headers: {'x-attach-key': c.key, 'content-type': type || 'application/json'}, body: body == null ? undefined : body}); }
+  catch (e) { console.error('glassbox: ' + e.message); return 7; }
+  if (r.status === 503 || r.status === 401) { const j = await r.json().catch(() => ({})); console.error('glassbox: ' + (j.error || 'HTTP ' + r.status)); return 3; }
+  if (!r.ok) { const t = await r.text().catch(() => ''); let m = t.trim(); try { const j = JSON.parse(t); if (j && j.error) m = j.error; } catch {}
+    console.error('glassbox: ' + (m || 'HTTP ' + r.status)); return 1; }
+  try { for await (const chunk of r.body) process.stdout.write(chunk); } catch {}
+  return 0;
+}
+const enc = s => encodeURIComponent(String(s || ''));
+async function readStdin() { if (process.stdin.isTTY) return ''; const parts = []; for await (const c of process.stdin) parts.push(c); return Buffer.concat(parts).toString('utf8'); }
+async function cliMain(cmd, a) {
+  if (cmd === 'help' || cmd === '--help' || cmd === '-h') { cliHelp(); return 0; }
+  const c = await cliFind(); if (!c.base) { console.error(c.why); return c.code; }
+  const list = p => cliReq(c, 'GET', p + (a[0] === '--json' ? '' : '?fmt=text'));
+  switch (cmd) {
+    case 'status': console.log('bridge   http://127.0.0.1:' + c.port + ' (this computer)'); return cliReq(c, 'GET', '/api/status');
+    case 'models': return list('/v1/models');
+    case 'tabs': case 'tools': case 'files': case 'skills': return list('/api/' + cmd);
+    case 'open': if (!a[0]) { console.error('usage: open <section>   (tabs lists them)'); return 2; } return cliReq(c, 'POST', '/api/open', JSON.stringify({tab: a[0]}));
+    case 'tool': if (!a[0]) { console.error('usage: tool <name> \'{"arg":"value"}\''); return 2; }
+      { let args = {}; try { args = JSON.parse(a[1] || '{}'); } catch { console.error('glassbox: the arguments are not JSON: ' + a[1]); return 2; }
+        return cliReq(c, 'POST', '/api/tool', JSON.stringify({name: a[0], args})); }
+    case 'get': if (!a[0]) { console.error('usage: get <path>'); return 2; } return cliReq(c, 'GET', '/api/file?path=' + enc(a[0]));
+    case 'put': if (!a[0]) { console.error('usage: put <path> [file]   (or pipe the content in)'); return 2; }
+      return cliReq(c, 'POST', '/api/file?path=' + enc(a[0]), a[1] ? fs.readFileSync(a[1]) : await readStdin(), 'text/plain');
+    case 'ask': {
+      let m = ''; while (a[0] === '-m' || a[0] === '--model') { m = a[1] || ''; a = a.slice(2); }
+      const piped = await readStdin(), q = a.join(' ');
+      return cliReq(c, 'POST', '/api/ask?stream=1&model=' + enc(m), q + (q && piped ? '\n\n' : '') + piped, 'text/plain');
+    }
+    case 'chat': {
+      let m = ''; if (a[0] === '-m' || a[0] === '--model') m = a[1] || '';
+      const sid = 'host-' + process.pid + '-' + Date.now(), rl = (await import('node:readline')).createInterface({input: process.stdin, output: process.stderr, terminal: !!process.stdin.isTTY});
+      console.error('GlassBox chat' + (m ? ' with ' + m : '') + ' — type a message; an empty line or /exit leaves.');
+      const ask = () => new Promise(res => rl.question('› ', res));
+      for (;;) { const line = await ask(); if (!line || /^\/(exit|quit)$/.test(line)) break;
+        await cliReq(c, 'POST', '/api/ask?stream=1&session=' + sid + '&model=' + enc(m), line, 'text/plain'); }
+      rl.close(); return 0;
+    }
+  }
+  return 2;
+}
+if (ARGV[0] === 'attach') attachMain();
+else if (CLI_CMDS.includes(ARGV[0]) || ['--help', '-h'].includes(ARGV[0])) cliMain(ARGV[0], ARGV.slice(1)).then(code => process.exit(code), e => { console.error('glassbox: ' + e.message); process.exit(1); });
+else if (ARGV[0] && !ARGV[0].startsWith('-')) { console.error('glassbox: no command \'' + ARGV[0] + '\' — try: node glassbox-bridge.mjs help'); process.exit(2); }
+else listenSomewhere(PORT_LADDER);

@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch(); const ctx = await b.newContext();
+await ctx.route(/:(8791|11434|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort());
+const p = await ctx.newPage();
+await p.addInitScript(() => { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); localStorage.setItem('gb.uk46', JSON.stringify({ distro: 'debian', net: 'off', persist: false, memoryMiB: 1024, clis: [], cores: 2 })); });
+await p.goto('http://localhost:8840/linux#pop=unkernel'); await p.waitForFunction(() => window.__gb && document.querySelector('.view.active'));
+const r = await p.evaluate(async () => { go('unkernel'); await __gb.uk46Boot(); const U = __gb.UK; if (U.state !== 'on') return U.err;
+  const x = async c => { const r = await U.vm.exec('sh', ['-lc', c]); return (r.stdout || '') + (r.stderr || ''); };
+  await new Promise(r => setTimeout(r, 1500));
+  return { cores: U.cores, via: U.gbVia, nproc: (await x('nproc')).trim(), status: await x('glassbox status | grep linux'), tabs: (await x('glassbox tabs | head -2')), two: await x('glassbox files & glassbox status | head -1; wait') }; });
+console.log(JSON.stringify(r, null, 1)); await b.close();

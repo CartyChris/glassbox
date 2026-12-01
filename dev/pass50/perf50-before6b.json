@@ -1,0 +1,1161 @@
+{
+ "readyMs": 1178,
+ "boot": {
+  "dcl": 716,
+  "load": 766,
+  "longTasks": 8,
+  "longSum": 1091,
+  "longest": 296,
+  "heapMB": 19,
+  "nodes": 15613
+ },
+ "tabs": {
+  "home": [
+   {
+    "sync": 5,
+    "frame": 22,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 51,
+    "err": ""
+   }
+  ],
+  "assistant": [
+   {
+    "sync": 28,
+    "frame": 54,
+    "err": ""
+   },
+   {
+    "sync": 23,
+    "frame": 62,
+    "err": ""
+   }
+  ],
+  "lab": [
+   {
+    "sync": 5,
+    "frame": 40,
+    "err": ""
+   },
+   {
+    "sync": 6,
+    "frame": 38,
+    "err": ""
+   }
+  ],
+  "relay": [
+   {
+    "sync": 29,
+    "frame": 55,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 41,
+    "err": ""
+   }
+  ],
+  "pane": [
+   {
+    "sync": 38,
+    "frame": 71,
+    "err": ""
+   },
+   {
+    "sync": 19,
+    "frame": 45,
+    "err": ""
+   }
+  ],
+  "council": [
+   {
+    "sync": 6,
+    "frame": 38,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 32,
+    "err": ""
+   }
+  ],
+  "compare": [
+   {
+    "sync": 5,
+    "frame": 38,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 34,
+    "err": ""
+   }
+  ],
+  "transplant": [
+   {
+    "sync": 7,
+    "frame": 37,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 34,
+    "err": ""
+   }
+  ],
+  "history": [
+   {
+    "sync": 6,
+    "frame": 37,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 29,
+    "err": ""
+   }
+  ],
+  "genui": [
+   {
+    "sync": 11,
+    "frame": 53,
+    "err": ""
+   },
+   {
+    "sync": 10,
+    "frame": 61,
+    "err": ""
+   }
+  ],
+  "tutor": [
+   {
+    "sync": 6,
+    "frame": 30,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 42,
+    "err": ""
+   }
+  ],
+  "creations": [
+   {
+    "sync": 8,
+    "frame": 33,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 40,
+    "err": ""
+   }
+  ],
+  "gen": [
+   {
+    "sync": 14,
+    "frame": 44,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 46,
+    "err": ""
+   }
+  ],
+  "design": [
+   {
+    "sync": 17,
+    "frame": 87,
+    "err": ""
+   },
+   {
+    "sync": 11,
+    "frame": 56,
+    "err": ""
+   }
+  ],
+  "office": [
+   {
+    "sync": 13,
+    "frame": 72,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 52,
+    "err": ""
+   }
+  ],
+  "spline": [
+   {
+    "sync": 5,
+    "frame": 43,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 37,
+    "err": ""
+   }
+  ],
+  "three": [
+   {
+    "sync": 51,
+    "frame": 136,
+    "err": ""
+   },
+   {
+    "sync": 33,
+    "frame": 125,
+    "err": ""
+   }
+  ],
+  "studio": [
+   {
+    "sync": 27,
+    "frame": 60,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 47,
+    "err": ""
+   }
+  ],
+  "artifacts": [
+   {
+    "sync": 9,
+    "frame": 39,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 46,
+    "err": ""
+   }
+  ],
+  "library": [
+   {
+    "sync": 62,
+    "frame": 145,
+    "err": ""
+   },
+   {
+    "sync": 18,
+    "frame": 136,
+    "err": ""
+   }
+  ],
+  "unkernel": [
+   {
+    "sync": 46,
+    "frame": 86,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 56,
+    "err": ""
+   }
+  ],
+  "linuxdesk": [
+   {
+    "sync": 11,
+    "frame": 31,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 32,
+    "err": ""
+   }
+  ],
+  "forge": [
+   {
+    "sync": 29,
+    "frame": 59,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 44,
+    "err": ""
+   }
+  ],
+  "factory": [
+   {
+    "sync": 23,
+    "frame": 44,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 40,
+    "err": ""
+   }
+  ],
+  "handoff": [
+   {
+    "sync": 19,
+    "frame": 41,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 35,
+    "err": ""
+   }
+  ],
+  "specs": [
+   {
+    "sync": 7,
+    "frame": 37,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 49,
+    "err": ""
+   }
+  ],
+  "harnesshub": [
+   {
+    "sync": 15,
+    "frame": 107,
+    "err": ""
+   },
+   {
+    "sync": 14,
+    "frame": 106,
+    "err": ""
+   }
+  ],
+  "launch": [
+   {
+    "sync": 22,
+    "frame": 76,
+    "err": ""
+   },
+   {
+    "sync": 14,
+    "frame": 75,
+    "err": ""
+   }
+  ],
+  "webos": [
+   {
+    "sync": 15,
+    "frame": 74,
+    "err": ""
+   },
+   {
+    "sync": 30,
+    "frame": 71,
+    "err": ""
+   }
+  ],
+  "connect": [
+   {
+    "sync": 16,
+    "frame": 108,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 93,
+    "err": ""
+   }
+  ],
+  "modelhub": [
+   {
+    "sync": 203,
+    "frame": 359,
+    "err": ""
+   },
+   {
+    "sync": 21,
+    "frame": 154,
+    "err": ""
+   }
+  ],
+  "metrics": [
+   {
+    "sync": 35,
+    "frame": 60,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 57,
+    "err": ""
+   }
+  ],
+  "viz": [
+   {
+    "sync": 13,
+    "frame": 33,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 33,
+    "err": ""
+   }
+  ],
+  "local": [
+   {
+    "sync": 24,
+    "frame": 151,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 192,
+    "err": ""
+   }
+  ],
+  "graphs": [
+   {
+    "sync": 60,
+    "frame": 98,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 77,
+    "err": ""
+   }
+  ],
+  "models": [
+   {
+    "sync": 28,
+    "frame": 110,
+    "err": ""
+   },
+   {
+    "sync": 22,
+    "frame": 102,
+    "err": ""
+   }
+  ],
+  "evolve": [
+   {
+    "sync": 20,
+    "frame": 69,
+    "err": ""
+   },
+   {
+    "sync": 19,
+    "frame": 79,
+    "err": ""
+   }
+  ],
+  "playbooks": [
+   {
+    "sync": 11,
+    "frame": 53,
+    "err": ""
+   },
+   {
+    "sync": 11,
+    "frame": 58,
+    "err": ""
+   }
+  ],
+  "learn": [
+   {
+    "sync": 7,
+    "frame": 47,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 53,
+    "err": ""
+   }
+  ],
+  "nod": [
+   {
+    "sync": 7,
+    "frame": 41,
+    "err": ""
+   },
+   {
+    "sync": 6,
+    "frame": 44,
+    "err": ""
+   }
+  ],
+  "vo": [
+   {
+    "sync": 43,
+    "frame": 99,
+    "err": ""
+   },
+   {
+    "sync": 26,
+    "frame": 79,
+    "err": ""
+   }
+  ],
+  "bots": [
+   {
+    "sync": 25,
+    "frame": 55,
+    "err": ""
+   },
+   {
+    "sync": 16,
+    "frame": 45,
+    "err": ""
+   }
+  ],
+  "study": [
+   {
+    "sync": 12,
+    "frame": 32,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 32,
+    "err": ""
+   }
+  ],
+  "mission": [
+   {
+    "sync": 18,
+    "frame": 42,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 35,
+    "err": ""
+   }
+  ],
+  "awards": [
+   {
+    "sync": 28,
+    "frame": 143,
+    "err": ""
+   },
+   {
+    "sync": 29,
+    "frame": 145,
+    "err": ""
+   }
+  ],
+  "jev": [
+   {
+    "sync": 13,
+    "frame": 138,
+    "err": ""
+   },
+   {
+    "sync": 13,
+    "frame": 83,
+    "err": ""
+   }
+  ],
+  "systemone": [
+   {
+    "sync": 12,
+    "frame": 92,
+    "err": ""
+   },
+   {
+    "sync": 11,
+    "frame": 87,
+    "err": ""
+   }
+  ],
+  "router": [
+   {
+    "sync": 12,
+    "frame": 62,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 65,
+    "err": ""
+   }
+  ],
+  "hlab": [
+   {
+    "sync": 14,
+    "frame": 58,
+    "err": ""
+   },
+   {
+    "sync": 13,
+    "frame": 59,
+    "err": ""
+   }
+  ],
+  "frameworks": [
+   {
+    "sync": 8,
+    "frame": 62,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 58,
+    "err": ""
+   }
+  ],
+  "hsq": [
+   {
+    "sync": 11,
+    "frame": 55,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 56,
+    "err": ""
+   }
+  ],
+  "ops": [
+   {
+    "sync": 61,
+    "frame": 117,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 75,
+    "err": ""
+   }
+  ],
+  "terminal": [
+   {
+    "sync": 33,
+    "frame": 74,
+    "err": ""
+   },
+   {
+    "sync": 10,
+    "frame": 57,
+    "err": ""
+   }
+  ],
+  "brain": [
+   {
+    "sync": 35,
+    "frame": 87,
+    "err": ""
+   },
+   {
+    "sync": 13,
+    "frame": 69,
+    "err": ""
+   }
+  ],
+  "guards": [
+   {
+    "sync": 32,
+    "frame": 68,
+    "err": ""
+   },
+   {
+    "sync": 8,
+    "frame": 51,
+    "err": ""
+   }
+  ],
+  "reverse": [
+   {
+    "sync": 19,
+    "frame": 41,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 41,
+    "err": ""
+   }
+  ],
+  "devices": [
+   {
+    "sync": 18,
+    "frame": 40,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 33,
+    "err": ""
+   }
+  ],
+  "analysis": [
+   {
+    "sync": 11,
+    "frame": 46,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 45,
+    "err": ""
+   }
+  ],
+  "rea": [
+   {
+    "sync": 10,
+    "frame": 63,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 58,
+    "err": ""
+   }
+  ],
+  "evidence": [
+   {
+    "sync": 10,
+    "frame": 46,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 40,
+    "err": ""
+   }
+  ],
+  "upgrade": [
+   {
+    "sync": 12,
+    "frame": 39,
+    "err": ""
+   },
+   {
+    "sync": 7,
+    "frame": 33,
+    "err": ""
+   }
+  ],
+  "customise": [
+   {
+    "sync": 112,
+    "frame": 186,
+    "err": ""
+   },
+   {
+    "sync": 9,
+    "frame": 109,
+    "err": ""
+   }
+  ],
+  "help": [
+   {
+    "sync": 11,
+    "frame": 62,
+    "err": ""
+   },
+   {
+    "sync": 10,
+    "frame": 58,
+    "err": ""
+   }
+  ],
+  "settings": [
+   {
+    "sync": 101,
+    "frame": 248,
+    "err": ""
+   },
+   {
+    "sync": 102,
+    "frame": 240,
+    "err": ""
+   }
+  ]
+ },
+ "slowFirst": [
+  {
+   "id": "modelhub",
+   "first": 359,
+   "firstSync": 203,
+   "again": 154,
+   "err": ""
+  },
+  {
+   "id": "settings",
+   "first": 248,
+   "firstSync": 101,
+   "again": 240,
+   "err": ""
+  },
+  {
+   "id": "customise",
+   "first": 186,
+   "firstSync": 112,
+   "again": 109,
+   "err": ""
+  },
+  {
+   "id": "local",
+   "first": 151,
+   "firstSync": 24,
+   "again": 192,
+   "err": ""
+  },
+  {
+   "id": "library",
+   "first": 145,
+   "firstSync": 62,
+   "again": 136,
+   "err": ""
+  },
+  {
+   "id": "awards",
+   "first": 143,
+   "firstSync": 28,
+   "again": 145,
+   "err": ""
+  },
+  {
+   "id": "jev",
+   "first": 138,
+   "firstSync": 13,
+   "again": 83,
+   "err": ""
+  },
+  {
+   "id": "three",
+   "first": 136,
+   "firstSync": 51,
+   "again": 125,
+   "err": ""
+  },
+  {
+   "id": "ops",
+   "first": 117,
+   "firstSync": 61,
+   "again": 75,
+   "err": ""
+  },
+  {
+   "id": "models",
+   "first": 110,
+   "firstSync": 28,
+   "again": 102,
+   "err": ""
+  },
+  {
+   "id": "connect",
+   "first": 108,
+   "firstSync": 16,
+   "again": 93,
+   "err": ""
+  },
+  {
+   "id": "harnesshub",
+   "first": 107,
+   "firstSync": 15,
+   "again": 106,
+   "err": ""
+  },
+  {
+   "id": "vo",
+   "first": 99,
+   "firstSync": 43,
+   "again": 79,
+   "err": ""
+  },
+  {
+   "id": "graphs",
+   "first": 98,
+   "firstSync": 60,
+   "again": 77,
+   "err": ""
+  },
+  {
+   "id": "systemone",
+   "first": 92,
+   "firstSync": 12,
+   "again": 87,
+   "err": ""
+  }
+ ],
+ "slowAgain": [
+  {
+   "id": "settings",
+   "first": 248,
+   "firstSync": 101,
+   "again": 240,
+   "err": ""
+  },
+  {
+   "id": "local",
+   "first": 151,
+   "firstSync": 24,
+   "again": 192,
+   "err": ""
+  },
+  {
+   "id": "modelhub",
+   "first": 359,
+   "firstSync": 203,
+   "again": 154,
+   "err": ""
+  },
+  {
+   "id": "awards",
+   "first": 143,
+   "firstSync": 28,
+   "again": 145,
+   "err": ""
+  },
+  {
+   "id": "library",
+   "first": 145,
+   "firstSync": 62,
+   "again": 136,
+   "err": ""
+  },
+  {
+   "id": "three",
+   "first": 136,
+   "firstSync": 51,
+   "again": 125,
+   "err": ""
+  },
+  {
+   "id": "customise",
+   "first": 186,
+   "firstSync": 112,
+   "again": 109,
+   "err": ""
+  },
+  {
+   "id": "harnesshub",
+   "first": 107,
+   "firstSync": 15,
+   "again": 106,
+   "err": ""
+  },
+  {
+   "id": "models",
+   "first": 110,
+   "firstSync": 28,
+   "again": 102,
+   "err": ""
+  },
+  {
+   "id": "connect",
+   "first": 108,
+   "firstSync": 16,
+   "again": 93,
+   "err": ""
+  }
+ ],
+ "sum": {
+  "first": 4773,
+  "again": 4157,
+  "n": 64,
+  "over100first": 12,
+  "over50again": 36,
+  "medianAgain": 56
+ },
+ "clicks": [
+  {
+   "n": "pointerup",
+   "d": 112,
+   "p": 0,
+   "t": 23018
+  },
+  {
+   "n": "click",
+   "d": 112,
+   "p": 28,
+   "t": 23018
+  },
+  {
+   "n": "pointerup",
+   "d": 48,
+   "p": 0,
+   "t": 23448
+  },
+  {
+   "n": "click",
+   "d": 48,
+   "p": 20,
+   "t": 23448
+  },
+  {
+   "n": "pointerup",
+   "d": 40,
+   "p": 0,
+   "t": 23799
+  },
+  {
+   "n": "click",
+   "d": 40,
+   "p": 8,
+   "t": 23799
+  },
+  {
+   "n": "pointerup",
+   "d": 40,
+   "p": 0,
+   "t": 24149
+  },
+  {
+   "n": "click",
+   "d": 40,
+   "p": 11,
+   "t": 24149
+  },
+  {
+   "n": "pointerup",
+   "d": 136,
+   "p": 0,
+   "t": 24499
+  },
+  {
+   "n": "click",
+   "d": 136,
+   "p": 106,
+   "t": 24499
+  },
+  {
+   "n": "pointerup",
+   "d": 80,
+   "p": 0,
+   "t": 24949
+  },
+  {
+   "n": "click",
+   "d": 80,
+   "p": 45,
+   "t": 24949
+  },
+  {
+   "n": "pointerup",
+   "d": 72,
+   "p": 1,
+   "t": 25331
+  },
+  {
+   "n": "click",
+   "d": 72,
+   "p": 39,
+   "t": 25331
+  },
+  {
+   "n": "pointerup",
+   "d": 64,
+   "p": 0,
+   "t": 25735
+  },
+  {
+   "n": "click",
+   "d": 64,
+   "p": 38,
+   "t": 25735
+  },
+  {
+   "n": "pointerup",
+   "d": 56,
+   "p": 2,
+   "t": 26115
+  },
+  {
+   "n": "click",
+   "d": 56,
+   "p": 32,
+   "t": 26115
+  },
+  {
+   "n": "pointerup",
+   "d": 64,
+   "p": 0,
+   "t": 26482
+  },
+  {
+   "n": "click",
+   "d": 64,
+   "p": 32,
+   "t": 26482
+  },
+  {
+   "n": "pointerup",
+   "d": 56,
+   "p": 0,
+   "t": 26850
+  },
+  {
+   "n": "click",
+   "d": 56,
+   "p": 28,
+   "t": 26850
+  },
+  {
+   "n": "pointerup",
+   "d": 80,
+   "p": 0,
+   "t": 27217
+  },
+  {
+   "n": "click",
+   "d": 80,
+   "p": 9,
+   "t": 27217
+  },
+  {
+   "n": "pointerup",
+   "d": 64,
+   "p": 0,
+   "t": 27618
+  },
+  {
+   "n": "click",
+   "d": 64,
+   "p": 36,
+   "t": 27618
+  },
+  {
+   "n": "pointerup",
+   "d": 64,
+   "p": 2,
+   "t": 27983
+  },
+  {
+   "n": "click",
+   "d": 64,
+   "p": 37,
+   "t": 27983
+  }
+ ],
+ "inpLike": 136,
+ "clickedTabs": [
+  "vo",
+  "bots",
+  "study",
+  "mission",
+  "awards",
+  "jev",
+  "systemone",
+  "router",
+  "hlab",
+  "frameworks",
+  "hsq",
+  "ops",
+  "terminal",
+  "brain"
+ ],
+ "prompt": {
+  "syncClick": 14,
+  "leaves": 20,
+  "shown": 131
+ }
+}

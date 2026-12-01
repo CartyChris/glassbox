@@ -77,6 +77,29 @@ one reports *why*, because an unexplained warning is noise.
 
 ## What the latest passes added
 
+**Linux on several cores, a Linux disk that keeps, safety levels, a better `glassbox` command (pass 50).**
+- *Linux on several cores.* Browsers let a page use several cores only when it is isolated from other sites, so the same
+  GlassBox is also served at **`/linux`**, isolated. The Unkernel tab offers it ("Open Linux on 4 cores ↗") and has a **CPU
+  cores** setting (Auto = half your threads, at most 4). Measured: four busy loops on 4 cores take about as long as one. In
+  that tab the unkernel.dev desktop gets several cores too. Safari cannot isolate a page this way, so it stays on one.
+- *"Keep changes" now keeps them.* Linux's saved disk had never actually been attached, so installed CLIs and their
+  sign-ins were lost on reload. It now persists across power-offs, and only one tab writes to it at a time; a second tab
+  gets an unsaved copy and says so.
+- *Safety level* in Settings: **Locked down** (asks before every tool call and shell command, refuses to send data out
+  after reading private and untrusted content, no internet for Linux), **Balanced** (asks before changes; the default) or
+  **Full trust** (runs without asking). Changing a switch by hand shows **Custom**.
+- *The `glassbox` command:* answers stream as they are written; you can pipe text in (`cat notes.md | glassbox ask
+  "summarise"`); `glassbox chat` keeps a conversation; `glassbox status` shows the model, safety level and cores; lists are
+  one per line; errors exit non-zero with the reason. The same commands now work in a terminal on your computer through
+  the bridge: `node glassbox-bridge.mjs ask "…"` (`node glassbox-bridge.mjs help`).
+- *`glassbox-serve.py`* answers byte ranges, so Linux starts from a GlassBox served on 127.0.0.1.
+- *Snappier.* Measured on a CPU slowed to roughly a phone's speed:
+  - long streaming answers no longer rebuild themselves every frame (a 6,000-token answer: stalls cut from 4.3 s to 0.13 s);
+  - section switches are about a fifth faster, and the slow ones are half as many (median 56 → 41 ms);
+  - the model menu opens about twice as fast;
+  - the work after each render (folding long text, emoji icons, screen-reader names) no longer forces a layout per paragraph,
+    and moves off the frame you are waiting for.
+
 **Slow models finish, Upgrade picks its model (pass 49).**
 - *No more "never replied" for models that were replying.* The limit on every model call now counts silence, not total
   time, so a model still writing a long answer (an upgrade, a big build) is allowed to finish. When a call really is cut
