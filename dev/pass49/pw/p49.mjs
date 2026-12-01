@@ -26,6 +26,7 @@ const srv = http.createServer((q, r) => { r.setHeader('Access-Control-Allow-Orig
 await new Promise(res => srv.listen(8896, '127.0.0.1', res));
 const boot = async () => {
   const b = await (eng === 'webkit' ? webkit : chromium).launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  if (process.env.GB48_LNA) await ctx.grantPermissions(['local-network-access']).catch(e => console.log('grant failed: ' + e.message));   // a public page reaching 127.0.0.1 needs the permission a person grants once
   await ctx.route(/:(11434|8791|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort());
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => { if (!/access control|Load failed|Failed to fetch/.test(e.message)) errs.push(e.message.slice(0, 160)); });
   await p.addInitScript(() => { try { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); } catch (_) {} });

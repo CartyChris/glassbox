@@ -46,3 +46,10 @@ gb48 g8: PASS (the test now reads the sheet before clicking Run the gauntlet; th
 uk47 chromium: PASS; uk47 webkit: PASS
 fresh bridge: gb48 g5 PASS; uk46 chromium PASS; uk46 webkit PASS (GB_REPO set); kl45 PASS
 ```
+
+Live, after the push (commit 927bd61; the live file equals the repo's index.html byte for byte):
+```
+menu49 chromium 1280: PASS; menu49 webkit 1280: PASS
+p49 d1: PASS; p49 u1: PASS (GB48_LNA=1 — a public page reaching the test's 127.0.0.1 model server needs the
+  local-network permission a person grants once; without it Chrome refuses the request)
+```
