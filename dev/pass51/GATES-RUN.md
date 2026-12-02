@@ -47,5 +47,14 @@ Local, on the shipped build (APP_BUILD 907b564197a6c80f), served by python's ser
 - **uk50 H1 and uk46 on both engines:** PASS after a fresh bridge. In the batch they ran after the bridge's 10-minute
   pairing window had closed.
 
-## Live
-(appended after the push)
+## Live (https://glassbox-jet.vercel.app, after the push of ff11117)
+- The live `/` equals the repo's index.html byte for byte (sha256 5352d235…); `APP_BUILD` 907b564197a6c80f.
+- p51 PASS live in Chromium (GB48_LNA=1), all 16 gates:
+  - chat, section, tools, learned;
+  - reasoning, effort, unverified;
+  - retry429, noResponses, fast;
+  - lab, labUnverified, menu, assistant, guard, errors.
+- menu49 PASS live (Chromium 1280).
+- WebKit cannot run p51 against the live site: from an https page it refuses any request to the test's local stand-in at
+  http://127.0.0.1 ("Load failed", checked directly). Real provider calls are https and are not affected; WebKit passed p51
+  locally.
