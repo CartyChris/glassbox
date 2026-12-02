@@ -77,6 +77,19 @@ one reports *why*, because an unexplained warning is noise.
 
 ## What the latest passes added
 
+**Every provider's request shape, reasoning you can see, output settings beside every model (pass 51).**
+- *GPT models work again.* OpenAI's newer models refuse `max_tokens`; GlassBox now sends `max_completion_tokens` to OpenAI
+  and leaves out the temperature its reasoning models refuse. For every other provider, a refusal that names a parameter is
+  fixed and sent again, and the fix is remembered for that model. A short rate-limit wait is retried on its own.
+- *Reasoning you can see.* Reason Lab's Provider Summary and Encrypted trace now fill for OpenAI models, through OpenAI's
+  Responses API. The Raw Chain-of-Thought pane says plainly that OpenAI never releases raw reasoning, and every empty pane
+  says why.
+- *Output settings beside every model:* most output tokens, reasoning effort, **fast mode** (OpenAI priority processing, or
+  OpenRouter's fastest provider), temperature and the per-request cost warning, for one section or all of them. You'll find
+  them in every model menu, behind the ⚙ next to each section's model, and in the Assistant's composer bar.
+- *Effort reaches every provider* that takes it, not only OpenRouter.
+- *The Assistant's typing box sits at the bottom of the window.*
+
 **Linux on several cores, a Linux disk that keeps, safety levels, a better `glassbox` command (pass 50).**
 - *Linux on several cores.* Browsers let a page use several cores only when it is isolated from other sites, so the same
   GlassBox is also served at **`/linux`**, isolated. The Unkernel tab offers it ("Open Linux on 4 cores ↗") and has a **CPU

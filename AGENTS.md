@@ -130,6 +130,16 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 51 (dev/pass51): request shape per provider (`shape51`, `repair51`, `post51`, `Q51`), OpenAI's Responses API
+  (`toResp51`, `resp51Event`), output settings (`OUT51`, `out51For`, `out51Open`, the model-menu row), Reason Lab's empty-pane
+  reasons (`lab51Why`).
+  - Every model request goes through `streamChat45` (or `ntComplete`), which calls `shape51` and `post51`. Never build a
+    provider body elsewhere. Never send `max_tokens` to OpenAI.
+  - A 400 that names a parameter is repaired once per parameter and learned per provider+model. `repair51` must never touch
+    model/messages/input/instructions.
+  - Reasoning from OpenAI goes to /responses only without tools or response_format; 404/405 falls back and is remembered.
+  - Output settings: a section's value > every section's > the feature's default. A feature that needs an exact cap passes
+    `_keepCap`; a feature that runs in the background passes `_view`.
 - Pass 50 (dev/pass50): Linux on several cores (`uk50*`, `/linux`), the data disk, safety levels (`safe50*`), the glassbox
   command (`p50x/glassbox.sh` → `uk46Script`, `uk50Api`) and the bridge's `/gb/http` + host CLI.
   - Several cores need a cross-origin isolated page: `/linux` (vercel.json and glassbox-serve.py send COOP same-origin + COEP
