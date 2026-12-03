@@ -1,0 +1,6 @@
+  {id:'pasted-page-not-a-page',export:'isHtml52',why:'a pasted HTML document is refused by Install as app because its file has no .html',broken:()=>n=>/\.html?$/i.test(String(n||''))},
+  {id:'small-model-full-prompt',export:'sm52Small',why:'Gemini Nano gets the full 20,000-character Agent prompt and loses the question',broken:()=>()=>false},
+  {id:'s1-invents-options',export:'s1Parse52',why:'an LLM acting as an S1 can answer with an option that does not exist',broken:()=>(t)=>{try{return JSON.parse(String(t).slice(String(t).indexOf('{'))).answers||{};}catch(_){return {};}}},
+  {id:'decision-lab-misses-regression',export:'dl52Verdict',why:'a model that agrees less with the golden set is reported as the same',broken:()=>()=>({state:'same',why:''})},
+  {id:'update-loses-settings',export:'upd52Lost',why:'settings an update dropped are not put back',broken:()=>()=>[]},
+  {id:'s1-frame-writes-glassbox-settings',export:'s1hKeyOk52',why:'the S1 Harness frame could overwrite GlassBox\'s own settings, keys and providers',broken:()=>()=>true},

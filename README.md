@@ -77,6 +77,22 @@ one reports *why*, because an unexplained warning is noise.
 
 ## What the latest passes added
 
+**Studio in any language, references, small models that work, the S1 Harness and Decision Lab, settings that survive updates (pass 52).**
+- *Install as app from anything you paste.* A file counts as a web page by what is in it, not only by a name ending in
+  .html, and the app takes the page's title.
+- *Build or convert in any language.* 60 languages and stacks, or type your own. Convert files you have (GlassBox as a
+  re-compiler) or build something new, one file per request, with a spending limit that stops it before it goes over.
+- *References.* Add a GitHub repo (its README, file list and main source files), a web page or notes. Build, Convert and
+  Upgrade with AI all use them.
+- *Small models that get work done.* Gemini Nano and other small models get a compact Agent prompt (909 characters instead
+  of 23,085). Chrome's built-in model is held to a JSON format, so its tool calls are always well formed.
+- *S1 Harness tab.* S1 Harness Mobile, whole, inside GlassBox. Any GlassBox model can be its builder or its S1: GlassBox
+  gives the model the S1 instructions and holds its answers to your options.
+- *Decision Lab tab.* Golden traces for S1 decisions. Star the right ones, then test any model against them for
+  agreement, calibration, speed and cost, compared with the last run.
+- *Your settings survive every update.* A fresh snapshot is kept. A new version puts back anything it dropped, then runs
+  the health check, and offers to undo the update's effect on your settings if something fails.
+
 **Every provider's request shape, reasoning you can see, output settings beside every model (pass 51).**
 - *GPT models work again.* OpenAI's newer models refuse `max_tokens`; GlassBox now sends `max_completion_tokens` to OpenAI
   and leaves out the temperature its reasoning models refuse. For every other provider, a refusal that names a parameter is

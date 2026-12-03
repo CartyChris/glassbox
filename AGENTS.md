@@ -130,6 +130,18 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 52 (dev/pass52): Studio (`isHtml52`, `stc52*`, `LANG52`, `refs52Block`, `ref52Github`), small models (`sm52Small`,
+  `tc52Block`, `sm52Compact`, `sm52Prompt`), the S1 Harness and Decision Lab (`S1H52_SRC`, `s1Decide52`, `s1Parse52`,
+  `DL52`, `dl52Verdict`), updates (`upd52Boot`, `snap52`, `upd52report`).
+  - Never decide "is this a web page" by the file name alone; use `isHtml52(name, text)`.
+  - The S1 Harness frame has an opaque origin: never add `allow-same-origin` to `S1H52_SANDBOX` (the gauntlet's
+    `sec-frames-sandboxed` and `s1-harness-frame-is-walled-off` fail). Its localStorage is a stand-in seeded with the `s1m.*`
+    keys; writes come back by postMessage and `s1hKeyOk52` keeps only `s1m.*` keys under 2 MB. Its requests to https://glassbox.invalid/ are answered by
+    `s1hServe52`. Update `p52x/s1-harness-mobile.html` only by replacing the file, and keep the provider patch's anchor
+    (`systemone:{label:"Custom decisions server (SGLang)"`).
+  - Tab ids: letters and hyphens only (check.py and tab discovery ignore digits).
+  - `upd52` puts back only settings that are missing or unreadable after an update, never ones the update changed and that
+    still parse.
 - Pass 51 (dev/pass51): request shape per provider (`shape51`, `repair51`, `post51`, `Q51`), OpenAI's Responses API
   (`toResp51`, `resp51Event`), output settings (`OUT51`, `out51For`, `out51Open`, the model-menu row), Reason Lab's empty-pane
   reasons (`lab51Why`).
