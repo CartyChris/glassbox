@@ -28,4 +28,4 @@ Requests (3 Dec 2026):
   expected answer is corrected, the next run agrees 0% and is "worse". EXPECT: PASS decisionLab
 - [x] G7 Updates: a setting the "previous build" had and the new one lost is put back; the health check runs once after the
   update (549/549 at the time) and is reported. EXPECT: PASS update
-- [x] G8 Every earlier gate passes, it is pushed, and the live file equals the repo. EVIDENCE: GATES-RUN.md
+- [x] G8 Every earlier gate passes, it is pushed, and the live file equals the repo. EVIDENCE: GATES-RUN.md (live c810d3fb0cd17d54, 556/556)

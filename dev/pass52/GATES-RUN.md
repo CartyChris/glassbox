@@ -44,5 +44,8 @@ decisionLab, update, errors → **PASS p52** on both engines.
 `check.py`: no undeclared names, duplicate keys or TDZ reads. JS parses; 66 tabs, 66 sections, no duplicate declarations,
 no duplicate ids.
 
-## Live
-See below once deployed.
+## Live (https://glassbox-jet.vercel.app/, commit 5a30ce3)
+- gates42 live: PASS. Build c810d3fb0cd17d54 is the same bytes as the repo file (sha256 189eefcf88c992dd), and index.html is
+  identical. The live gauntlet gives 556/556 at 420 and at 1440.
+- p52 on Chromium against the live origin (`GB48_LNA=1`, local stand-ins): PASS on all 12 gates.
+  - WebKit can't reach the http://127.0.0.1 stand-ins from an https page, so p52 on WebKit ran locally only (PASS above).
