@@ -130,6 +130,22 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 53 (dev/pass53): the activity hub (`hub53*`, `RUNS53`, `HUB53`), Plugins (`plug53*`, `PLUG53`, `PLUG53_EVENTS`,
+  `PLUG53_CAPS`, `PACK53`, `skill53*`), Flows & Boards (`flow53*`, `board53*`, `FN53`, `FLOW53`), Replay (`replay53*`,
+  `REPLAY53`), Games (`game53*`, `GAME53_TIERS`), the similarity kernel (`sim53*`, Rust source in `dev/pass53/wasm53`).
+  - Every model call passes `streamChat` (the pass-53 wrapper), then `streamChat0`. Plugins' `model.call` hooks and the hub's
+    record both live in that wrapper. Never call `streamChat0` directly.
+  - A plugin hook may change only what `plug53Clean` allows. Plugins run in opaque frames with their own CSP. `net` is the
+    only way to the network, and `prompts` or `tools` are needed to see prompts or tool calls. Anything not written by the
+    person installs switched off.
+  - A plugin tool that changes anything goes through the trust gate (approval). Only `readOnly: true` tools skip it, the same
+    rule as MCP `readOnlyHint`.
+  - Flows are stored in n8n's shape (unique node names, connections keyed by source name). GlassBox nodes export as HTTP or
+    no-op nodes with the original in `notes` (`glassbox:{…}`). Keep `flow53FromN8n(flow53ToN8n(f))` lossless.
+  - Games tiers 3–5 drive the long-horizon runner (`LH`, `buildManifest`, `lhBrief`, `lhJudgeFeature`): only the harness marks
+    a feature passed. The probe must run in a visible frame (browsers pause hidden ones); a hidden probe is "not measured",
+    never a failure.
+  - `sim53HashJs` must stay bit-identical to the Rust kernel (`sim53Boot` refuses a kernel that disagrees).
 - Pass 52 (dev/pass52): Studio (`isHtml52`, `stc52*`, `LANG52`, `refs52Block`, `ref52Github`), small models (`sm52Small`,
   `tc52Block`, `sm52Compact`, `sm52Prompt`), the S1 Harness and Decision Lab (`S1H52_SRC`, `s1Decide52`, `s1Parse52`,
   `DL52`, `dl52Verdict`), updates (`upd52Boot`, `snap52`, `upd52report`).

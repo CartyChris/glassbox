@@ -77,6 +77,28 @@ one reports *why*, because an unexplained warning is noise.
 
 ## What the latest passes added
 
+**Plugins, Flows & Boards, Agent Replay, Games in five tiers, and a Rust kernel (pass 53).**
+- *Plugins tab — everything is a plugin.* A behaviour plugin hooks prompts, model calls and tool calls with
+  `on(event, matcher, hook)` and `next`; it can add /commands, tools agents can call, and Flows nodes. Creator mode: describe
+  one and a model writes it after inspecting what exists. "Make anything into a plugin": a skill, a prompt, a flow, a Studio
+  page, an MCP server or a plugin file. Every plugin runs alone in a sandbox, sees only what you grant, and is audited before
+  it runs (static rules, a test run and an optional AI review). Plugins, skills and flows can all be made, changed and audited
+  by AI. Panel-tab plugins keep working.
+- *Flows & Boards tab.* Node charts in n8n's format: import and export n8n workflows, draw one by describing it, or map any
+  agent area (Relay, a swarm, Council, Studio, Games …) into a chart that lights up live as it works, then branch off a copy
+  to run yourself. Kanban boards fill themselves from runs, or a model plans a project into cards. Per area you choose what is
+  monitored, replayed and put on the board, and the same record feeds Mission Control and Graphs.
+- *Replay tab.* A recap and an animation of what an agent, or a whole swarm, did. Each agent gets its own lane on one clock,
+  and the scene fits the work (a construction site, a constellation, a river of decisions, an orbit). Save it as a video. Agents
+  can read recaps when you allow it.
+- *Games tab.* Five tiers, from a basic prototype to an AAA game looped like Ashfall. The higher tiers build one feature per
+  round, and the harness, which actually runs the game (errors, frame rate, draw calls, touch, a screenshot), decides when a
+  feature passes. Rounds send patches rather than whole files, and a spending limit is checked before every call.
+- *Skills.* Fable Mode, Ponytail (Unlazy was already in), the Ashfall 3D game pack and the harness skills, switched on per
+  pack in Plugins.
+- *Faster similarity.* The response cache and the repeat detectors use a 5 KB Rust/WebAssembly kernel: about 13× faster on a
+  long prompt than before, with an identical JS fallback.
+
 **Studio in any language, references, small models that work, the S1 Harness and Decision Lab, settings that survive updates (pass 52).**
 - *Install as app from anything you paste.* A file counts as a web page by what is in it, not only by a name ending in
   .html, and the app takes the page's title.
