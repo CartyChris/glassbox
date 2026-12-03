@@ -63,3 +63,8 @@ uk50 H1: PASS. uk46 on Chromium and WebKit: PASS.
 
 ## Lint
 `check.py`: no undeclared names, duplicate keys or TDZ reads. JS parses; 70 tabs, 70 sections, no duplicate declarations or ids.
+
+## Live (https://glassbox-jet.vercel.app/, commit c17f28d)
+- gates42 live: PASS. Build f515a80b2f0fc07a is the same bytes as the repo file (sha256 0eb5eba8ce0315f4), and index.html is
+  identical. The live gauntlet gives 567/567 at 420 and at 1440.
+- p53 on Chromium against the live origin (`GB48_LNA=1`, local stand-ins): PASS on every gate.
