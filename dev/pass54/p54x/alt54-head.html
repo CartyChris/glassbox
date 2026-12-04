@@ -1,0 +1,23 @@
+<script id="alt54">/* pass 54: your own fixed build of GlassBox, when you saved one in this browser (health check, Fix, "This browser").
+   ?official always opens the official build. A saved build that does not finish starting twice is switched off. */
+(function(){try{
+if(window.__GB_ALT||/[?&]official\b/.test(location.search))return;
+var m=JSON.parse(localStorage.getItem('gb.alt54')||'null');if(!m||!m.on||!window.indexedDB)return;
+var b=+localStorage.getItem('gb.alt54boot')||0;
+if(b&&Date.now()-b>45000){m.fails=(+m.fails||0)+1;localStorage.removeItem('gb.alt54boot');if(m.fails>=2){m.on=false;m.off='it did not finish starting twice';}localStorage.setItem('gb.alt54',JSON.stringify(m));if(!m.on)return;}
+var off=function(why){try{m.on=false;m.off=why;localStorage.setItem('gb.alt54',JSON.stringify(m));}catch(e){}location.reload();};
+/* the rest of the official page becomes inert text (its script never runs); window.stop() would also block document.open */
+document.write('<plaintext style="display:none">');
+var parsed=function(f){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f);else f();};
+var q=indexedDB.open('glassbox',1);
+q.onupgradeneeded=function(){try{q.transaction.abort();}catch(e){}};
+q.onerror=function(){off('its storage could not be opened');};
+q.onsuccess=function(){try{var g=q.result.transaction('kv','readonly').objectStore('kv').get('alt54:html');
+  g.onerror=function(){off('it could not be read');};
+  g.onsuccess=function(){var h=g.result;if(typeof h!=='string'||h.length<5000)return off('it is missing');
+    localStorage.setItem('gb.alt54boot',String(Date.now()));
+    var tag='<scr'+'ipt>window.__GB_ALT='+JSON.stringify({base:m.base,ts:m.ts})+'</scr'+'ipt>';
+    h=/<head[^>]*>/i.test(h)?h.replace(/<head[^>]*>/i,function(x){return x+tag;}):tag+h;
+    parsed(function(){document.open();document.write(h);document.close();});};
+}catch(e){off('it could not be loaded');}};
+}catch(e){}})();</script>

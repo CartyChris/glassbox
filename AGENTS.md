@@ -135,6 +135,20 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 54 (dev/pass54): fixing the health check with any model (`gfx54*`, `GFX54`), the saved build (`<script id="alt54">`,
+  `gfx54Alt*`, IndexedDB `alt54:html` / `alt54:patches`, localStorage `gb.alt54`), list spill (`spill54*`, `SPILL54`), and
+  previews that never strobe (`safeSrcdoc54`).
+  - The Fix dialog's "Any model, here" route judges every candidate with the app's own gauntlet on a sandboxed copy
+    (`coreEval42` with sabotages) plus `coreGate42` (allow = the failing case's own block, protect = the sabotage list and
+    runner) and `gfx54Weakens`. The model never decides whether a fix worked (`gfx54Verdict`).
+  - `<script id="alt54">` is the first script after the launcher tokens. It swaps in a saved build with
+    `document.write('<plaintext>')` and then `document.open/write` after DOMContentLoaded (`window.stop()` breaks
+    `document.open` in both engines). `?official` always opens the official build; two failed starts switch the saved build
+    off. Do not move it, and keep `pwaCheckUpdate` skipping when `window.__GB_ALT` is set.
+  - `store.set` for `assistantchats` and `runs` goes through `spill54Set`: the newest prefix stays in localStorage and the
+    whole list in IndexedDB (`spill54:<key>`). `boot()` awaits `spill54Hydrate()` first; the gauntlet sandbox freezes spill.
+  - Any frame that shows a live preview gets its content through `safeSrcdoc54(frame, html)` (at most one reload per
+    0.7 s, newest wins, fade over a dark backdrop). Generative UI shows a placeholder for an app until the answer is final.
 - Pass 53 (dev/pass53): the activity hub (`hub53*`, `RUNS53`, `HUB53`), Plugins (`plug53*`, `PLUG53`, `PLUG53_EVENTS`,
   `PLUG53_CAPS`, `PACK53`, `skill53*`), Flows & Boards (`flow53*`, `board53*`, `FN53`, `FLOW53`), Replay (`replay53*`,
   `REPLAY53`), Games (`game53*`, `GAME53_TIERS`), the similarity kernel (`sim53*`, Rust source in `dev/pass53/wasm53`).

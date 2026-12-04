@@ -107,6 +107,8 @@ change the manual or rename something it mentions.
 | Self-change | `upGate42`, `coreGate42` + `coreVerdict42`, `coreProtected42`, `s1PatchGate37` | A model never edits the gauntlet, the gates, the trust code or the CSP. Changes are judged on a copy. | …gate: add it to `coreProtected42`. |
 | Untrusted content | Sandboxed iframes without `allow-same-origin` (case `sec-frames-sandboxed`) | A plugin, generated app or harness frame cannot read keys or storage. | …embedded app: use an opaque frame plus `postMessage`, and check `e.source` (see `S1H52_SANDBOX`, `plug53Doc`). |
 | Settings carried over updates | `store` keys `gb.*` + `upd52Collect` / `upd52Boot` | A new build puts back settings the old one had. | …setting: store it under a `gb.` key with defaults merged on read. |
+| Live previews | `safeSrcdoc54(frame, html)` | At most one reload per 0.7 s, newest content wins, fade-in over a dark backdrop: no strobing. | …preview frame: set its content through `safeSrcdoc54`, never `frame.srcdoc =` in a loop. |
+| Repairing GlassBox itself | `gfx54Fix` → `gfx54Judge` (`coreEval42` with sabotages, `coreGate42`, `gfx54Weakens`) → `gfx54Verdict` | A fix is accepted only when the copy starts, the failing case passes, nothing else breaks and its sabotages still bite. | …repair route: judge it with `gfx54Judge`; never let a model report its own success. |
 | Long-horizon work | `buildManifest`, `lhBrief`, `lhJudgeFeature`, `lhRestore` | One feature per round. The harness, never the model, marks a feature passed. Checkpoints. | …autonomous builder: drive these (Games does). |
 
 ---
@@ -132,6 +134,8 @@ Each item below breaks something specific if renamed, removed or reshaped.
 | **CSP**, in two places: `vercel.json` and `APP_CSP` (the deploy kit) | Security; also what lets the CDNs and frames load. | Change both, then run the full battery. |
 | **Native kernels** (`NAT42_SJ_B64`, `SIM53_WASM_B64`) | They must be byte-identical to a fresh build from `native/rust`. | Use `bash native/build.sh --verify`, and apply the ledger rule (at least 3× faster with identical output). |
 | **The gauntlet contract** | Synchronous cases; each with a fixture and an anti-fixture; sabotage must turn it red. | Add, don't weaken. A case you cannot make pass is information, not something to delete. |
+| **The saved-build loader** (`<script id="alt54">`, IndexedDB `alt54:*`, `gb.alt54`) | People who saved a fixed build start it from here. It must run before anything else in the page. | Keep it the first script after the launcher tokens; keep `?official` and the two-failures switch-off. |
+| **Spilled lists** (`SPILL54`, IndexedDB `spill54:assistantchats` / `spill54:runs`) | Chat and run history live partly in localStorage and wholly in IndexedDB. | Keep `spill54Hydrate` first in `boot()`; read both places when changing these keys. |
 | **Bridge pairing** | Token header `x-glassbox-token`; pairing only for 10 minutes after start; Host allowlist (DNS rebinding). | Keep these. Tests that need the bridge start a fresh one. |
 | **Keyless mode** (`auto/free`) | A person with no key must still get answers. | New direct model paths check `modelRunnable` first. |
 

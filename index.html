@@ -31,6 +31,29 @@
 <meta name="theme-color" content="#0e0f13" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
 <title>Glassbox Jet — Reasoning &amp; Creation Studio</title>
+<script id="alt54">/* pass 54: your own fixed build of GlassBox, when you saved one in this browser (health check, Fix, "This browser").
+   ?official always opens the official build. A saved build that does not finish starting twice is switched off. */
+(function(){try{
+if(window.__GB_ALT||/[?&]official\b/.test(location.search))return;
+var m=JSON.parse(localStorage.getItem('gb.alt54')||'null');if(!m||!m.on||!window.indexedDB)return;
+var b=+localStorage.getItem('gb.alt54boot')||0;
+if(b&&Date.now()-b>45000){m.fails=(+m.fails||0)+1;localStorage.removeItem('gb.alt54boot');if(m.fails>=2){m.on=false;m.off='it did not finish starting twice';}localStorage.setItem('gb.alt54',JSON.stringify(m));if(!m.on)return;}
+var off=function(why){try{m.on=false;m.off=why;localStorage.setItem('gb.alt54',JSON.stringify(m));}catch(e){}location.reload();};
+/* the rest of the official page becomes inert text (its script never runs); window.stop() would also block document.open */
+document.write('<plaintext style="display:none">');
+var parsed=function(f){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f);else f();};
+var q=indexedDB.open('glassbox',1);
+q.onupgradeneeded=function(){try{q.transaction.abort();}catch(e){}};
+q.onerror=function(){off('its storage could not be opened');};
+q.onsuccess=function(){try{var g=q.result.transaction('kv','readonly').objectStore('kv').get('alt54:html');
+  g.onerror=function(){off('it could not be read');};
+  g.onsuccess=function(){var h=g.result;if(typeof h!=='string'||h.length<5000)return off('it is missing');
+    localStorage.setItem('gb.alt54boot',String(Date.now()));
+    var tag='<scr'+'ipt>window.__GB_ALT='+JSON.stringify({base:m.base,ts:m.ts})+'</scr'+'ipt>';
+    h=/<head[^>]*>/i.test(h)?h.replace(/<head[^>]*>/i,function(x){return x+tag;}):tag+h;
+    parsed(function(){document.open();document.write(h);document.close();});};
+}catch(e){off('it could not be loaded');}};
+}catch(e){}})();</script>
 <script id="early44">/* before the first paint: is this the Home Screen app, and which fit did the person choose (pass 44) */
 (function(d){try{
 var u=JSON.parse(localStorage.getItem('gb.ui')||'{}')||{},bg=(u.tokens||{})['--bg'];
@@ -2313,6 +2336,9 @@ ul.oui-list{list-style:none;padding-left:0}ul.oui-list li{display:flex;align-ite
 .oui-m-sm{width:min(380px,100%)}.oui-m-lg{width:min(820px,100%)}.oui-modal-h{display:flex;justify-content:space-between;align-items:center}
 .oui-app{border:1px solid var(--edge);border-radius:12px;overflow:hidden}.oui-app-h{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--bg2)}
 .oui-app iframe{width:100%;border:0;display:block;background:#fff}
+.oui-app-wait{display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;color:var(--ink2);font-size:13px;background:var(--panel2)}
+iframe.fade54{opacity:0;transition:opacity .25s ease}iframe.fade54.on54{opacity:1}
+@media (prefers-reduced-motion:reduce){iframe.fade54{transition:none}}
 .oui-map iframe{width:100%;height:280px;border:0;border-radius:12px}
 .oui-media{width:100%;border-radius:12px;max-height:480px;background:#000}.oui-audio{display:flex;flex-direction:column;gap:6px}.oui-audio audio{width:100%}
 .oui-prog-l{display:flex;justify-content:space-between;font-size:.9em}.oui-prog-t{height:9px;border-radius:5px;background:var(--bg2);overflow:hidden;margin-top:4px}
@@ -7133,20 +7159,22 @@ function storeShapeOk(v,d,shape){
   if(d&&typeof d==='object')return !!v&&typeof v==='object'&&!Array.isArray(v);
   return true;
 }
+/* pass 54: lists that spill into IndexedDB when they outgrow localStorage (spill54Set). Declared before store, which reads it. */
+const SPILL54={keys:{assistantchats:1,runs:1},cap:49152,mem:{},spilled:{},dirty:{},gen:{},ok:false,hold:false};
 const store={
   /* Shape-checked against the default. One stored value of the wrong shape used to brick boot:
      two features shared the key 'steer' (a list here, a settings object in the office), and
      `new Set(object)` threw at top level, so the whole app failed to start. A default that is a
      list only accepts a list; a default that is an object only accepts an object. The stored
      value is left untouched (nothing is destroyed) and the key is reported in the health strip. */
-  get(k,d,shape){try{const v=localStorage.getItem('gb.'+k);if(v==null)return d;const j=JSON.parse(v);
+  get(k,d,shape){try{const v=SPILL54.keys[k]&&SPILL54.mem[k]!=null?SPILL54.mem[k]:localStorage.getItem('gb.'+k);if(v==null)return d;const j=JSON.parse(v);
     if(!storeShapeOk(j,d,shape)){if(!store.shapeMisses.includes(k))store.shapeMisses.push(k);return d;}
     return j;}catch(e){return d;}},
   shapeMisses:[],
   /* A failed write used to toast and return false — a value almost nothing checked, so a save
      could fail and the app carried on as if it had worked. That is the one bug that loses real
      work, so it now raises a banner that stays until it is dealt with. */
-  set(k,v){try{localStorage.setItem('gb.'+k,JSON.stringify(v));return true;}
+  set(k,v){if(SPILL54.keys[k])return spill54Set(k,v);try{localStorage.setItem('gb.'+k,JSON.stringify(v));return true;}
     catch(e){
       try{if(typeof persistFailBanner==='function')persistFailBanner('Could not save “'+k+'”. '+(e&&e.name==='QuotaExceededError'?'Browser storage is full.':String(e.message||e)));}catch(_){}
       try{if(typeof logEvent==='function')logEvent('storage',{msg:'write failed for '+k});}catch(_){}
@@ -9495,7 +9523,7 @@ function renderEditor(){
   el.querySelectorAll('[data-ed-del]').forEach(b=>b.onclick=()=>{
     SCENE=SCENE.filter(o=>o.id!==b.dataset.edDel);saveScene();renderEditor();});
   el.querySelectorAll('[data-ed-sel]').forEach(b=>b.onclick=()=>edProps(b.dataset.edSel));
-  const f=$('#ed-frame');if(f)f.srcdoc=sceneCode(true);
+  safeSrcdoc54($('#ed-frame'),sceneCode(true));
 }
 function edProps(id){
   const o=SCENE.find(x=>x.id===id);const el=$('#ed-props');if(!el)return;
@@ -9509,7 +9537,7 @@ function edProps(id){
       :`<label class="chk" style="width:100%">colour <input type="color" value="${o.color}" data-ep="color"></label>`);
   el.querySelectorAll('[data-ep]').forEach(i=>i.oninput=()=>{
     const k=i.dataset.ep;o[k]=i.type==='color'?i.value:parseFloat(i.value)||0;
-    saveScene();const f=$('#ed-frame');if(f)f.srcdoc=sceneCode(true);});
+    saveScene();safeSrcdoc54($('#ed-frame'),sceneCode(true));});
 }
 
 function initSubnav(navId,attr,prefix,onShow){
@@ -9666,7 +9694,7 @@ function initThree(){
         <button class="btn ghost small" id="i3-studio">→ Send to Studio</button></div>
       <details style="margin-top:8px"><summary>Code</summary>
         <textarea class="mono" rows="14" style="width:100%">${esc(r.code)}</textarea></details>`;
-    $('#i3-frame').srcdoc=i3Preview(r.code);
+    safeSrcdoc54($('#i3-frame'),i3Preview(r.code));
     $('#i3-dl').onclick=()=>downloadText('model.js',r.code);
     $('#i3-studio').onclick=()=>{WS.files=WS.files||{};
       WS.files['index.html']=i3Preview(r.code);WS.entry='index.html';go('studio');};};
@@ -25757,7 +25785,7 @@ function composePreview(withShim=true){
 function runPreview(){
   previewLogs=[];previewErrors=[];renderConsole();
   const f=$('#st-frame');if(!f)return;
-  f.srcdoc=composePreview(true);
+  safeSrcdoc54(f,composePreview(true));
 }
 function renderConsole(){
   const c=$('#st-console');if(!c)return;
@@ -35706,6 +35734,44 @@ function gauntletCases(g){
     antiWhat:'and a well-made skill has no high findings',
     anti:()=>g.skill53Static({name:'y',desc:'Use when you need a careful checklist for shipping a web game to phones and desktops.',body:'# Ship it\n\n## Checklist\n'+'- test on a phone\n'.repeat(30)}).filter(f=>f.sev==='high').length,antiExpect:v=>v===0});
 
+  add({id:'spill-keeps-newest-and-loses-nothing',sub:'storage',uses:['spill54Head','spill54Merge'],
+    what:'a list too big for localStorage keeps its newest items there, and the two copies merge back without losing or repeating anything',
+    run:()=>{const list=Array.from({length:50},(_,i)=>({id:'n'+i,t:'x'.repeat(100)}));const head=g.spill54Head(list,2000);
+      const merged=g.spill54Merge([{id:'new'}].concat(head),list);
+      return [head.length>0&&JSON.stringify(head).length<=2000&&head[0].id==='n0',merged.length,merged[0].id,merged[merged.length-1].id].join('|');},
+    expect:v=>v==='true|51|new|n49',
+    antiWhat:'and a list that fits is kept whole',
+    anti:()=>g.spill54Head([{id:'a'},{id:'b'}],10000).length,antiExpect:v=>v===2});
+  add({id:'gauntlet-fix-verdict-is-the-harness',sub:'self-repair',uses:['gfx54Verdict'],
+    what:'a fix is accepted only when the copy works, the failing case passes, and its sabotages still bite; a sandbox that cannot reproduce the failure says so',
+    run:()=>{const base={total:10,passed:9,failed:1,fails:['a'],ids:['a','b'],tabs:5,errors:[]},ok={total:10,passed:10,failed:0,fails:[],ids:['a','b'],tabs:5,errors:[],sab:[{id:'s1',caught:true}]};
+      return [g.gfx54Verdict(base,ok,['a'],['s1']).state,g.gfx54Verdict(base,Object.assign({},ok,{sab:[{id:'s1',caught:false}]}),['a'],['s1']).state,
+        g.gfx54Verdict(base,Object.assign({},ok,{fails:['a'],failed:1,passed:9}),['a'],['s1']).state,g.gfx54Verdict(Object.assign({},base,{fails:[],failed:0,passed:10}),ok,['a'],['s1']).state].join('|');},
+    expect:v=>v==='fixed|weakened|still-failing|unproven',
+    antiWhat:'and a copy that breaks another check is refused',
+    anti:()=>g.gfx54Verdict({total:10,passed:9,failed:1,fails:['a'],ids:['a','b'],tabs:5,errors:[]},{total:10,passed:9,failed:1,fails:['b'],ids:['a','b'],tabs:5,errors:[],sab:[]},['a'],[]).ok,antiExpect:v=>v===false});
+  add({id:'gauntlet-fix-refuses-weakened-tests',sub:'self-repair',uses:['gfx54Weakens'],
+    what:'an edit that makes a failing case always pass, or removes one of its expectations, is refused before it runs',
+    run:()=>{const src="x\n  add({id:'t1',run:()=>f(),expect:v=>v==='ok',anti:()=>1,antiExpect:v=>v===1});\n  add({id:'t2'";const al=[[2,src.indexOf("\n  add({id:'t2'")]];
+      return [!!g.gfx54Weakens(src,[{find:"expect:v=>v==='ok'",replace:'expect:v=>true'}],al),!!g.gfx54Weakens(src,[{find:"expect:v=>v==='ok',",replace:''}],al)].join('|');},
+    expect:v=>v==='true|true',
+    antiWhat:'and a real fix to the case is allowed',
+    anti:()=>{const src="x\n  add({id:'t1',run:()=>f(1),expect:v=>v==='ok'});\n  add({id:'t2'";return g.gfx54Weakens(src,[{find:'run:()=>f(1)',replace:'run:()=>f(2)'}],[[2,src.length-12]]);},antiExpect:v=>v===''});
+  add({id:'gauntlet-fix-warns-on-small-models',sub:'self-repair',uses:['gfx54Weak','gfx54AgentParse'],
+    what:'local, on-device, free and small models are flagged before they try to fix the app, and agent replies are read as one action',
+    run:()=>[g.gfx54Weak('ollama/qwen3:4b').length>0,g.gfx54Weak('browser/gemini-nano').length>0,g.gfx54Weak('openrouter/meta/llama:free').length>0,g.gfx54Weak('openai/gpt-6').length,
+      g.gfx54AgentParse('SEARCH: flow53Audit').act,g.gfx54AgentParse('VIEW: 10-40').a,g.gfx54AgentParse('===PATCH x===\nFIND:\nab\nREPLACE:\ncd\n===END===').act,g.gfx54AgentParse('DONE').act].join('|'),
+    expect:v=>v==='true|true|true|0|search|10|patch|done',
+    antiWhat:'and a reply with no action is not mistaken for one',
+    anti:()=>g.gfx54AgentParse('I think the problem is in the audit.').act,antiExpect:v=>v==='none'});
+  add({id:'gauntlet-fix-edits-only-the-failing-case',sub:'self-repair',uses:['gfx54CaseBlock','gfx54Allowed'],
+    what:'a fix may edit the failing case itself, but never another case, the sabotage list or the runner',
+    run:()=>{const src="a\nfunction gauntletCases(){\n  add({id:'one',run:()=>1});\n  add({id:'two',run:()=>2});\n}\nconst GAUNTLET_SABOTAGE=[\n  {id:'s'},\n];\n";
+      const b=g.gfx54CaseBlock(src,'one'),al=g.gfx54Allowed(src,['one']);return [b.text.includes("id:'one'")&&!b.text.includes("id:'two'"),al.allow.length,al.protect.some(r=>r[2]==='the sabotage list')].join('|');},
+    expect:v=>v==='true|1|true',
+    antiWhat:'and a case that does not exist has no block',
+    anti:()=>g.gfx54CaseBlock("add({id:'one'})",'zzz'),antiExpect:v=>v===null});
+
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -38909,10 +38975,11 @@ function gauntletBuild(){
 const GAUNTLET_SANDBOX_STATE=['ACHATS','ACHAT','ACT','ACTIVATIONS','A3D','BREAKERS','CREATIONS','PIPE','PERSIST',
   'SCHEMA_MEMORY','SOC','WOS','PANE','JEV_FEED','LOG','MEMORY_LAST'];
 function gauntletSandbox(){
-  const g=window.__gb,ls={},mem={};
+  const g=window.__gb,ls={},mem={},sp54=typeof spill54Freeze==='function'?spill54Freeze():null;
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('gb.'))ls[k]=localStorage.getItem(k);}
   GAUNTLET_SANDBOX_STATE.forEach(n=>{try{const v=g[n];mem[n]=v===undefined?undefined:JSON.stringify(v);}catch(e){console.warn('gauntlet sandbox: cannot snapshot',n,e);}});
   return function restore(){
+    if(sp54)sp54();
     GAUNTLET_SANDBOX_STATE.forEach(n=>{if(!(n in mem))return;
       try{if(JSON.stringify(g[n])!==mem[n])g[n]=mem[n]===undefined?undefined:JSON.parse(mem[n]);}catch(e){console.warn('gauntlet sandbox: cannot restore',n,e);}});
     try{
@@ -42306,6 +42373,13 @@ const GAUNTLET_SABOTAGE=[
   {id:'games-trust-the-model',export:'game53ProbeScore',why:'a game that throws errors or draws nothing is scored as passing',broken:()=>()=>100},
   {id:'similarity-made-up',export:'sim53Jaccard',why:'the semantic cache could serve an answer to an unrelated question',broken:()=>()=>0.5},
   {id:'skill-audit-blind',export:'skill53Static',why:'a skill carrying injected instructions passes its audit',broken:()=>()=>[]},
+
+  {id:'spill-keeps-everything-in-localstorage',export:'spill54Head',why:'chat and run history keep overflowing localStorage',broken:()=>l=>Array.isArray(l)?l.slice():[]},
+  {id:'spill-merge-drops-old',export:'spill54Merge',why:'older chats are lost when the two copies are merged',broken:()=>h=>(h||[]).slice()},
+  {id:'fix-verdict-trusts-the-model',export:'gfx54Verdict',why:'a fix that weakens the test or breaks another check is accepted',broken:()=>()=>({ok:true,state:'fixed',why:'trusted'})},
+  {id:'fix-allows-weakened-tests',export:'gfx54Weakens',why:'an edit that makes a failing case always pass is accepted',broken:()=>()=>''},
+  {id:'fix-no-small-model-warning',export:'gfx54Weak',why:'a 4B local model is sent to rewrite the app with no warning',broken:()=>()=>[]},
+  {id:'fix-may-edit-any-case',export:'gfx54Allowed',why:'a fix could edit other tests or the sabotage list',broken:()=>()=>({allow:[[0,1e9,'everything']],protect:[]})},
 
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
@@ -52747,8 +52821,10 @@ function ouiPaint(W){
   const focusKey=a&&host.contains(a)?a.getAttribute('data-oui-k'):null,sel=focusKey&&a.selectionStart!=null?[a.selectionStart,a.selectionEnd]:null;
   const errs=(R.errors||[]).filter(e=>e.severity!=='warning');
   const body=R.tree?ouiEl(W,R.tree,'r'):(W.final&&W.text.trim()?`<div class="oui-empty">${errs.length?'Nothing could be rendered.':'Nothing to render yet.'}</div>`:'<div class="oui-empty oui-pulse">Generating…</div>');
-  host.innerHTML=`<div class="oui-root" data-w="${W.id}">${body}${W.final&&errs.length?`<details class="oui-errs"><summary>⚠ ${errs.length} issue${errs.length>1?'s':''} the renderer recovered from</summary>${
+  const html54=`<div class="oui-root" data-w="${W.id}">${body}${W.final&&errs.length?`<details class="oui-errs"><summary>⚠ ${errs.length} issue${errs.length>1?'s':''} the renderer recovered from</summary>${
     errs.slice(0,12).map(e=>`<div class="mono">${esc(e.code)}${e.statementId?' · '+esc(e.statementId):''}${e.component?' · '+esc(e.component):''}${e.path?' '+esc(e.path):''}</div>`).join('')}</details>`:''}</div>`;
+  /* pass 54: an identical repaint is skipped — rebuilding would restart every app frame inside it */
+  if(W._html54===html54&&host.firstChild)return;W._html54=html54;host.innerHTML=html54;
   ouiWire(W);
   if(focusKey){const el=host.querySelector(`[data-oui-k="${CSS.escape(focusKey)}"]`);if(el){el.focus();if(sel&&el.setSelectionRange)try{el.setSelectionRange(sel[0],sel[1]);}catch(_){}}}
 }
@@ -52891,7 +52967,9 @@ const OUI_R={
   VisualCardItem:()=>'',
   Modal:(W,p,c,path)=>{const ob=c.bindings&&c.bindings.open;const open=ob?!!W.R.store[ob]:W.ui.get('modal:'+path)!==false;if(!open)return '';
     return `<div class="oui-modal-bg" data-oui-close="${esc(ob||'')}" data-oui-ui-close="${esc('modal:'+path)}"><div class="oui-modal oui-m-${esc(p.size||'md')}" role="dialog" aria-modal="true" aria-label="${esc(p.title||'Dialog')}"><div class="oui-modal-h"><b>${esc(p.title||'')}</b><button type="button" class="oui-mini" data-oui-close="${esc(ob||'')}" data-oui-ui-close="${esc('modal:'+path)}" aria-label="Close">✕</button></div>${ouiEl(W,p.children,path)}</div></div>`;},
-  HtmlApp:(W,p)=>`<div class="oui-app"><div class="oui-app-h"><b>${esc(p.title||'App')}</b><button class="oui-mini" data-oui-pop="1" aria-label="Open the app full screen">⤢</button></div><iframe sandbox="allow-scripts" referrerpolicy="no-referrer" title="${esc(p.title||'App')}" style="height:${Math.max(160,Math.min(900,+p.height||360))}px" srcdoc="${esc(String(p.html||''))}"></iframe></div>`,
+  /* pass 54: while the answer streams, an app is a calm placeholder — rebuilding its frame on every chunk strobed */
+  HtmlApp:(W,p)=>W.final?`<div class="oui-app"><div class="oui-app-h"><b>${esc(p.title||'App')}</b><button class="oui-mini" data-oui-pop="1" aria-label="Open the app full screen">⤢</button></div><iframe class="fade54" sandbox="allow-scripts" referrerpolicy="no-referrer" title="${esc(p.title||'App')}" style="height:${Math.max(160,Math.min(900,+p.height||360))}px" srcdoc="${esc(String(p.html||''))}"></iframe></div>`
+    :`<div class="oui-app"><div class="oui-app-h"><b>${esc(p.title||'App')}</b></div><div class="oui-app-wait" style="height:${Math.max(160,Math.min(900,+p.height||360))}px" role="status">Building the app… ${strobe54Kb(p.html)} KB so far. It starts when the answer is complete.</div></div>`,
   Map:(W,p)=>{const lat=+p.lat||0,lng=+p.lng||0,z=Math.max(1,Math.min(18,+p.zoom||13)),d=360/Math.pow(2,z)*1.4;
     return `<div class="oui-map"><iframe title="${esc(p.label||'Map')}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${lng-d}%2C${lat-d/2}%2C${lng+d}%2C${lat+d/2}&layer=mapnik&marker=${lat}%2C${lng}"></iframe>${p.label?`<div class="oui-hint">📍 ${esc(p.label)}</div>`:''}</div>`;},
   Video:(W,p)=>/^https?:\/\//.test(p.src||'')?`<video class="oui-media" controls preload="metadata" src="${esc(p.src)}" ${p.poster&&/^https?:/.test(p.poster)?`poster="${esc(p.poster)}"`:''}></video>`:'',
@@ -52930,6 +53008,7 @@ function ouiMermaidHydrate(root){
 function ouiWire(W){
   const root=W.host.querySelector('.oui-root');if(!root)return;
   try{ouiMermaidHydrate(root);}catch(_){}
+  root.querySelectorAll('.oui-app iframe.fade54').forEach(f=>{if(f.__w54)return;f.__w54=1;const on=()=>f.classList.add('on54');f.addEventListener('load',on,{once:true});setTimeout(on,1500);});
   const R=W.R;
   root.querySelectorAll('[data-oui-btn]').forEach(b=>b.onclick=async()=>{
     const c=ouiFindByPath(R.tree,b.dataset.ouiBtn);if(!c)return;
@@ -54612,6 +54691,7 @@ function gtfixPrompt(ctx,env){
     '- app-bug: the code under test is wrong — fix the app code.\n'+
     '- test-assumption: the test assumes something untrue on this device (browser engine, viewport, touch, standalone PWA, storage) — fix the test so it checks the same contract everywhere, never by weakening what it proves.\n'+
     '- environment: leftover state or a transient condition — say how to reproduce it cleanly.\n'+
+    '- A check that measures real data on this device (storage sizes, files) and finds real excess is usually an app-bug: say what in the app lets it grow, and fix that — not the check.\n'+
     'Name the exact line or behaviour that explains the observed result. Propose ONE minimal patch as an exact `find` snippet that '+
     'appears verbatim in the source shown, and its `replace`. Never invent code you were not shown. Reply with ONE JSON object: '+
     '{"cases":[{"id","verdict":"app-bug|test-assumption|environment","cause","evidence","confidence":"high|medium|low","fix":{"target":"case|<export name>","find","replace","why"}}]}'},
@@ -54655,35 +54735,8 @@ async function gtfixToHarness(diag){
   try{ledgerRecord({request:'fix gauntlet failures',model:'harness:'+h.id,surface:'gauntlet fix',cluster:'debug',checks:{passed:green?1:0,failed:green?0:1},error:run.ok?'':'exit '+run.code});}catch(_){}
   return{ok:true,harness:h.label,dir:w.dir||job,exit:run.code,out:String(run.out||'').slice(-4000),gate:lines,green};
 }
-function gtfixOpen(){
-  const r=GAUNTLET_LAST;if(!r||r.green)return toast('Nothing failed — run the gauntlet first',3000);
-  const fails=r.results.filter(x=>!x.ok);
-  const harnessOpts=(typeof hhAll==='function'?hhAll():[]).filter(h=>h.run).map(h=>`<option value="${esc(h.id)}"${h.id===GTFIX.harness?' selected':''}>${esc(h.label)}</option>`).join('');
-  openModal(`<h3 style="margin-top:0">🛠 Fix ${fails.length} failing case${fails.length>1?'s':''}</h3>
-    <p class="help">Step 1 asks a model to diagnose each case from its own code and this device's facts — nothing changes. Step 2 hands
-      the diagnosis to a coding harness on your Mac or the ☁️ cloud terminal, then this app runs <span class="mono">check.py</span> and the
-      gauntlet itself to say whether it worked.</p>
-    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><div style="flex:1 1 220px"><div class="mp" id="gtf-model"></div></div>
-      <button class="btn" id="gtf-diag">1 · Diagnose</button></div>
-    <div id="gtf-out" style="margin-top:10px">${GTFIX.last&&GTFIX.last.cases&&GTFIX.last.cases.length?gtfixHtml(GTFIX.last):''}</div>
-    <details style="margin-top:10px"${BRIDGE_INFO?' open':''}><summary>2 · Hand to a coding harness ${BRIDGE_INFO?'('+(BRIDGE_KIND==='cloud'?'cloud':'this Mac')+')':'— needs a bridge'}</summary>
-      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><select id="gtf-h" aria-label="Coding harness">${harnessOpts}</select>
-        <input id="gtf-repo" class="mono" style="flex:1 1 220px" value="${esc(GTFIX.repo)}" placeholder="${esc(BRIDGE_KIND==='cloud'?'/workspaces/glassbox':'~/Desktop/All Finished Apps/gb-repo')}" aria-label="Repository folder on the bridge machine">
-        <button class="btn" id="gtf-run" ${BRIDGE_INFO?'':'disabled'}>2 · Fix it there</button></div>
-      <div id="gtf-run-out" class="help"></div></details>`);
-  try{makePicker('#gtf-model',{value:GTFIX.model||(typeof primaryModel==='function'?primaryModel():''),role:'any',onchange:id=>{GTFIX.model=id;saveGtfix();}});}catch(_){}
-  $('#gtf-diag').onclick=async()=>{const b=$('#gtf-diag');b.disabled=true;$('#gtf-out').innerHTML='<p class="help">Diagnosing '+fails.length+' case(s)…</p>';
-    try{const d=await gtfixDiagnose(r);$('#gtf-out').innerHTML=d.ok?gtfixHtml(d):'<p class="help">✗ '+esc(d.error)+'</p>';}
-    catch(e){$('#gtf-out').innerHTML='<p class="help">✗ '+esc(e.message||e)+'</p>';}finally{b.disabled=false;}};
-  $('#gtf-h').onchange=e=>{GTFIX.harness=e.target.value;saveGtfix();};
-  $('#gtf-repo').onchange=e=>{GTFIX.repo=e.target.value.trim();saveGtfix();};
-  $('#gtf-run').onclick=async()=>{if(!GTFIX.last||!GTFIX.last.cases||!GTFIX.last.cases.length)return toast('Diagnose first',2500);
-    const b=$('#gtf-run'),o=$('#gtf-run-out');b.disabled=true;o.textContent='Running the harness, then the gate… this can take several minutes.';
-    const x=await gtfixToHarness(GTFIX.last);b.disabled=false;
-    o.innerHTML=x.ok?`<b style="color:${x.green?'var(--good)':'var(--bad)'}">${x.green?'✓ Gate green':'✗ Gate not green'}</b> after ${esc(x.harness)} (exit ${esc(String(x.exit))}) ·
-      ${x.gate.map(g=>esc((g.ok?'✓ ':'✗ ')+(g.total-(g.failed||0))+'/'+g.total)).join(' · ')||'the gate did not report'} · handoff: <span class="mono">${esc(x.dir)}</span>
-      <pre class="mono fw-out">${esc(x.out)}</pre>`:'✗ '+esc(x.error);};
-}
+/* pass 54: the dialog lives in gfx54Open — step 2 can now fix with any model, here, with no bridge. */
+function gtfixOpen(){return gfx54Open();}
 function gtfixHtml(d){
   return (d.cases||[]).map(c=>`<div class="lr-run"><div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b class="mono">${esc(c.id)}</b>
       <span class="chip-sm ${c.verdict==='app-bug'?'bad':c.verdict==='test-assumption'?'warn':''}">${esc(c.verdict)}</span><span class="help">${esc(c.confidence||'')}</span></div>
@@ -60433,11 +60486,11 @@ function coreAskPatch42(ask,wins,examples,more){
 function coreGate42(src,patches,o){
   const opt=o||{},s=String(src||''),list=patches||[],checks=[],add=(id,ok,label)=>checks.push({id,ok:!!ok,label,block:true});
   add('who',!opt.local&&!opt.additionsOnly,opt.local?'a local model may add panels, themes, skills and rules — not rewrite the app':opt.additionsOnly?'"additions only" is on — the app\'s own source is not changed':'a model that may change the app');
-  add('some',list.length>0&&list.length<=6,list.length?list.length+' edit'+(list.length===1?'':'s')+' (at most 6)':'the reply had no edits in the PATCH format');
+  const maxE=opt.maxEdits||6;add('some',list.length>0&&list.length<=maxE,list.length?list.length+' edit'+(list.length===1?'':'s')+' (at most '+maxE+')':'the reply had no edits in the PATCH format');
   if(checks.some(c=>!c.ok))return{ok:false,checks,out:''};
-  const prot=coreProtected42(s);
+  const prot=coreProtected42(s).concat(opt.protect||[]);
   add('eval-found',prot.some(r=>r[2]==='the test suite'),'the test suite that judges the copy was located');
-  const touched=[];list.forEach(p=>{const i=p.find?s.indexOf(p.find):-1;if(i<0)return;prot.forEach(r=>{if(i<r[1]&&i+p.find.length>r[0]&&!touched.includes(r[2]))touched.push(r[2]);});});
+  const touched=[];list.forEach(p=>{const i=p.find?s.indexOf(p.find):-1;if(i<0)return;if((opt.allow||[]).some(a=>i>=a[0]&&i+p.find.length<=a[1])&&!(opt.protect||[]).some(r=>i<r[1]&&i+p.find.length>r[0]))return;prot.forEach(r=>{if(i<r[1]&&i+p.find.length>r[0]&&!touched.includes(r[2]))touched.push(r[2]);});});
   add('frozen',!touched.length,touched.length?'edits a protected part: '+touched.slice(0,3).join(', '):'leaves the test suite, the gates and the safety checks alone');
   if(opt.shown!=null)add('seen',list.every(p=>p.find&&String(opt.shown).includes(p.find)),'every edit is inside code the model was shown');
   const r=applyPatches(s,list);
@@ -60474,14 +60527,15 @@ function coreVerdict42(base,got){
 }
 /* Start a copy of the app in a sandbox (no same-origin: it cannot see your keys, chats or files) and have it run its
    own test suite. Resolves with the counts, or {timeout:true}. */
-function coreEval42(html,ms){
+function coreEval42(html,ms,o){
   return new Promise(resolve=>{
     const nonce='e'+Math.random().toString(36).slice(2)+Date.now().toString(36),O='<scr'+'ipt>',C='</scr'+'ipt>';
     const probe=O+'(function(){var E=[];window.addEventListener("error",function(e){E.push(String(e.message||e).slice(0,160));});'+
       'function mem(){var d={};return{getItem:function(k){return k in d?d[k]:null;},setItem:function(k,v){d[k]=String(v);},removeItem:function(k){delete d[k];},clear:function(){d={};},key:function(i){return Object.keys(d)[i]||null;},get length(){return Object.keys(d).length;}};}'+
       '["localStorage","sessionStorage"].forEach(function(n){var ok=false;try{ok=!!window[n];}catch(_){}if(!ok)try{Object.defineProperty(window,n,{value:mem(),configurable:true});}catch(_){}});'+
       'function go(){var r=null,er="";try{r=window.__gb.gauntletRun();}catch(e){er="test suite: "+String(e&&e.message||e).slice(0,160);}'+
-      'parent.postMessage({gb42eval:"'+nonce+'",passed:r?r.passed:0,failed:r?r.failed:0,total:r?r.total:0,ids:r?r.results.map(function(x){return x.id;}):[],'+
+      'var SB='+JSON.stringify((o&&o.sab)||[])+',sab=[],BF=r?r.results.filter(function(x){return !x.ok;}).map(function(x){return x.id;}):[];try{if(SB.length&&window.__gb.sabotageOne)(window.__gb.GAUNTLET_SABOTAGE||[]).forEach(function(s){if(SB.indexOf(s.id)>=0){var x=window.__gb.sabotageOne(s);sab.push({id:s.id,caught:!!(x&&(x.failedCases||[]).some(function(id){return BF.indexOf(id)<0;}))});}});}catch(e){}'+
+      'parent.postMessage({gb42eval:"'+nonce+'",sab:sab,passed:r?r.passed:0,failed:r?r.failed:0,total:r?r.total:0,ids:r?r.results.map(function(x){return x.id;}):[],'+
       'fails:r?r.results.filter(function(x){return !x.ok;}).map(function(x){return x.id;}).slice(0,400):[],tabs:document.querySelectorAll(".tab[data-view]").length,errors:er?E.concat([er]):E},"*");}'+
       'window.addEventListener("load",function(){setTimeout(go,1500);});})();'+C;
     const doc=/<head[^>]*>/i.test(html)?String(html).replace(/<head[^>]*>/i,m=>m+probe):probe+String(html);
@@ -60490,7 +60544,7 @@ function coreEval42(html,ms){
     let done=false;
     const finish=v=>{if(done)return;done=true;clearTimeout(t);window.removeEventListener('message',onMsg);try{f.remove();}catch(_){}resolve(v);};
     const onMsg=e=>{const d=e.data;if(!d||d.gb42eval!==nonce||e.source!==f.contentWindow)return;
-      finish({passed:+d.passed||0,failed:+d.failed||0,total:+d.total||0,ids:Array.isArray(d.ids)?d.ids.map(String):[],fails:Array.isArray(d.fails)?d.fails.map(String):[],tabs:+d.tabs||0,errors:Array.isArray(d.errors)?d.errors.map(String):[]});};
+      finish({sab:Array.isArray(d.sab)?d.sab.map(x=>({id:String(x.id),caught:!!x.caught})):[],passed:+d.passed||0,failed:+d.failed||0,total:+d.total||0,ids:Array.isArray(d.ids)?d.ids.map(String):[],fails:Array.isArray(d.fails)?d.fails.map(String):[],tabs:+d.tabs||0,errors:Array.isArray(d.errors)?d.errors.map(String):[]});};
     const t=setTimeout(()=>finish({timeout:true}),ms||90000);
     window.addEventListener('message',onMsg);
     f.srcdoc=doc;document.body.appendChild(f);
@@ -65904,6 +65958,514 @@ function game53Render(){
   $('#g53-replay').onclick=()=>{const r=RUNS53.filter(x=>x.area==='games').slice(-1)[0];if(!r)return toast('No recorded build yet');REPLAY53.sel=r.id;go('replay');};
   if(innerWidth<640){const g=$('#g53-grid');if(g)g.style.gridTemplateColumns='1fr';}
   game53Paint();
+}
+
+/* ═══════════════════ PASS 54 — chat and run history no longer overflow localStorage ═══════════════════
+   localStorage is small (~5 MB per site, shared by every setting), synchronous, and the health check rightly refuses any
+   gb.* value over 64 KB in it ("store-no-bulk-in-localstorage"). Two lists grow without bound for anyone who uses
+   GlassBox a lot: the Assistant's chats and the run history (290 KB and 118 KB in one real profile). Now, when either
+   passes 48 KB, the whole list goes to IndexedDB and localStorage keeps only the newest items that fit. Boot loads the
+   whole lists into memory before anything else runs, so every reader (all of them synchronous) still sees everything.
+   Without IndexedDB (some private modes) nothing changes from before. While the self-test runs, nothing is spilled and
+   memory is put back afterwards, so a test's fake data can never reach your real copy. */
+/* PURE. The newest items (the list is newest first) whose JSON fits in `cap` characters. */
+function spill54Head(list,cap){
+  const a=Array.isArray(list)?list:[];let lo=0,hi=a.length;
+  while(lo<hi){const mid=(lo+hi+1)>>1;if(JSON.stringify(a.slice(0,mid)).length<=cap)lo=mid;else hi=mid-1;}
+  return a.slice(0,lo);
+}
+/* PURE. Put the two copies back together: what localStorage holds (newest, possibly written after IndexedDB) first, then
+   every older item IndexedDB has that is not already there — matched by id when items have one. */
+function spill54Merge(head,full){
+  const key=x=>x&&typeof x==='object'&&x.id!=null?'id:'+x.id:'j:'+JSON.stringify(x);
+  const out=(Array.isArray(head)?head:[]).slice(),seen=new Set(out.map(key));
+  (Array.isArray(full)?full:[]).forEach(x=>{const k=key(x);if(!seen.has(k)){seen.add(k);out.push(x);}});
+  return out;
+}
+function spill54Meta(){try{return JSON.parse(localStorage.getItem('gb.spill54')||'{}')||{};}catch(_){return{};}}
+function spill54SetMeta(m){try{localStorage.setItem('gb.spill54',JSON.stringify(m));}catch(e){console.warn('[spill54] meta',e);}}
+/* store.set for the spilled keys. Returns true when the value is safely kept. */
+function spill54Set(k,v){
+  const s=JSON.stringify(v);
+  const plain=()=>{try{localStorage.setItem('gb.'+k,s);return true;}
+    catch(e){try{if(typeof persistFailBanner==='function')persistFailBanner('Could not save “'+k+'”. '+(e&&e.name==='QuotaExceededError'?'Browser storage is full.':String(e.message||e)));}catch(_){}return false;}};
+  if(SPILL54.hold){SPILL54.mem[k]=s;return plain();}                       // during the self-test: plain, and put back afterwards
+  if(!SPILL54.ok){SPILL54.dirty[k]=1;return plain();}                      // before boot has loaded the full copies
+  SPILL54.mem[k]=s;
+  if(!Array.isArray(v)||s.length<=SPILL54.cap){
+    const ok=plain();
+    if(ok&&SPILL54.spilled[k]){delete SPILL54.spilled[k];const m=spill54Meta();delete m[k];spill54SetMeta(m);IDB.set('spill54:'+k,null).catch(e=>console.warn('[spill54] clear',e));}
+    return ok;
+  }
+  const head=spill54Head(v,SPILL54.cap);
+  try{localStorage.setItem('gb.'+k,JSON.stringify(head));}catch(e){console.warn('[spill54] head',e);}
+  SPILL54.spilled[k]=1;const m=spill54Meta();m[k]={n:v.length,kept:head.length,at:Date.now()};spill54SetMeta(m);
+  const gen=SPILL54.gen[k]=(SPILL54.gen[k]||0)+1;
+  IDB.set('spill54:'+k,s).then(ok=>{
+    if(ok===false&&gen===SPILL54.gen[k]){console.warn('[spill54] IndexedDB refused',k);
+      if(!plain()&&typeof persistFailBanner==='function')persistFailBanner('Could not save all of “'+k+'”: IndexedDB and localStorage both refused it.');}
+  }).catch(e=>{console.warn('[spill54] write',k,e);plain();});
+  return true;
+}
+/* Boot, first thing: load the full lists, merge anything written before this ran, and move any list already over the
+   limit (every profile from before pass 54) out of localStorage. */
+async function spill54Hydrate(){
+  try{
+    if(await IDB.probe()!=='idb')return false;
+    const meta=spill54Meta();
+    for(const k of Object.keys(SPILL54.keys)){
+      const ls=localStorage.getItem('gb.'+k);let lsVal=null;try{lsVal=ls==null?null:JSON.parse(ls);}catch(_){}
+      let full=null;if(meta[k]){const f=await IDB.get('spill54:'+k,null);try{full=typeof f==='string'?JSON.parse(f):null;}catch(_){}}
+      if(Array.isArray(full)){SPILL54.mem[k]=JSON.stringify(spill54Merge(Array.isArray(lsVal)?lsVal:[],full));SPILL54.spilled[k]=1;}
+    }
+    SPILL54.ok=true;
+    for(const k of Object.keys(SPILL54.keys)){
+      const cur=SPILL54.mem[k]!=null?SPILL54.mem[k]:localStorage.getItem('gb.'+k);
+      if(cur&&(cur.length>SPILL54.cap||SPILL54.dirty[k])){let v=null;try{v=JSON.parse(cur);}catch(_){}if(Array.isArray(v))spill54Set(k,v);}
+      delete SPILL54.dirty[k];
+    }
+    if(SPILL54.mem.assistantchats!=null){const before=ACHATS.length;ACHATS=store.get('assistantchats',[]);
+      if(ACHATS.length!==before&&typeof currentView==='function'&&currentView()==='assistant'&&typeof renderAsst==='function')try{renderAsst();}catch(_){}}
+    return true;
+  }catch(e){console.warn('[spill54] could not load the full lists',e);return false;}
+}
+/* The self-test may write fake values; while it runs nothing spills, and memory is restored afterwards. */
+function spill54Freeze(){
+  const saved=Object.assign({},SPILL54.mem),was=SPILL54.hold;SPILL54.hold=true;
+  return()=>{SPILL54.mem=saved;SPILL54.hold=was;};
+}
+
+/* ═══════════════════ PASS 54 — live previews never strobe ═══════════════════
+   A preview frame that is given new content reloads, and a reloading frame shows its empty background for a moment. When
+   that happened on every streamed chunk (Generative UI rebuilt its HtmlApp frame dozens of times a second), the preview
+   flashed white and dark fast enough to be a seizure risk. Now:
+     • Generative UI shows a calm placeholder for an app until the answer is complete, then starts the app once.
+     • Every live preview frame reloads at most once per 0.7 s (the newest content wins), and fades in over a dark
+       backdrop instead of flashing — well under the three-flashes-per-second line in WCAG 2.3.1. */
+function safeSrcdoc54(f,html,minGap){
+  if(!f)return;const st=f.__s54||(f.__s54={last:0,t:0,next:''});st.next=String(html==null?'':html);
+  const apply=()=>{st.t=0;st.last=Date.now();if(f.srcdoc===st.next)return;
+    f.classList.add('fade54');f.classList.remove('on54');
+    const show=()=>{f.classList.add('on54');};f.addEventListener('load',show,{once:true});setTimeout(show,1500);
+    f.srcdoc=st.next;};
+  const gap=minGap||700,since=Date.now()-st.last;
+  if(since>=gap&&!st.t)apply();else if(!st.t)st.t=setTimeout(apply,Math.max(0,gap-since));
+}
+/* PURE. How big an app being streamed is, for the placeholder. */
+const strobe54Kb=html=>Math.max(1,Math.round(String(html||'').length/1024));
+
+/* ═══════════════════ PASS 54 — FIX THE HEALTH CHECK WITH ANY MODEL — NO BRIDGE NEEDED ═══════════════════
+   Step 2 of "Fix failing cases" used to require a coding harness on a bridge. Now there are four ways, and the person
+   picks: any model right here (cloud API, local, Ollama, free, on-device), a coding harness on this Mac, the cloud
+   terminal, or a hand-off to copy into another agent.
+
+   "Any model, here" works on a COPY of this app's own source, the same way Upgrade's core changes do (pass 42):
+     • Guided (Agentless-style: localize → repair → validate): the model writes find/replace edits from the diagnosis and
+       the code it is shown; up to N candidates; each is judged; the first that passes wins. Cheap, and steady with
+       mid-size models.
+     • Agent (mini-SWE-agent-style): the model works in turns — SEARCH, VIEW, PATCH, CHECK, DONE — on the copy until the
+       checks pass or the budget runs out. Best with strong models. Only the latest observations are re-sent (keeping the
+       last few tool results measured better and cheaper than full history in long-horizon tool use).
+   Judging is the harness's, never the model's: the edits must match exactly once, stay out of the other tests, the gates,
+   trust and the security policy; the copy and an untouched copy start side by side in a sandbox with no access to your
+   data and run the self-test; nothing that passes untouched may fail; the failing cases must pass; and the sabotages
+   that prove those cases can fail must still be caught (so a fix cannot weaken a test into passing).
+   Where the fix goes is the person's choice: this browser (a saved build used instead of the official one, with one click
+   back and automatic re-application when GlassBox updates), the GlassBox.html file on this computer, a GitHub repository
+   (a pull request or a commit), the bridge's folder, or a download. */
+const GFX54_DEF={route:'',method:'guided',model:'',candidates:2,rounds:8,cap:1,save:{alt:true,file:false,github:false,bridge:false,download:false},
+  gh:{repo:'',branch:'',pr:true,token:''},bridgeDir:'',ack:{}};
+let GFX54=Object.assign({},GFX54_DEF,store.get('gfx54',{}));
+GFX54.save=Object.assign({},GFX54_DEF.save,GFX54.save||{});GFX54.gh=Object.assign({},GFX54_DEF.gh,GFX54.gh||{});GFX54.ack=GFX54.ack||{};
+const saveGfx54=()=>store.set('gfx54',GFX54);
+let GFX54_RUN=null,GFX54_BASE=null;
+/* PURE. Why a model may be too small to fix this app (empty = no worry). */
+function gfx54Weak(model,known){
+  const m=String(model||''),out=[];if(!m)return['no model chosen'];
+  if(/^(browser\/|gguf\/)/.test(m))out.push('it runs on this device');
+  else if(upIsLocal42(m))out.push('it is a local model');
+  if(typeof sm52Small==='function'&&sm52Small(m,known))out.push('it is a small model');
+  if(/:free$|^auto\/free$|\/free\b/i.test(m))out.push('it is a free tier');
+  const win=known&&(known.measured||known.limit||known.numCtx)||0;if(win&&win<32000)out.push('its window is '+Math.round(win/1000)+'k tokens');
+  return out;
+}
+/* PURE. The source text of one gauntlet case, by id: from its add({id:'…' to the next case. */
+function gfx54CaseBlock(src,id){
+  const s=String(src||''),a=s.indexOf("add({id:'"+id+"'");if(a<0)return null;
+  let start=s.lastIndexOf('\n',a)+1,end=s.indexOf('\n  add({id:',a+10);const fnEnd=s.indexOf('\n}\n',a);
+  if(end<0||(fnEnd>0&&fnEnd<end))end=fnEnd;if(end<0)end=Math.min(s.length,a+6000);
+  return{start,end,text:s.slice(start,end)};
+}
+/* PURE. Ranges a gauntlet fix may edit inside the protected test suite (the failing cases themselves), and ranges it may
+   never edit beyond the usual ones (the sabotage list and the self-test runner). */
+function gfx54Allowed(src,ids){
+  const s=String(src||'');const allow=(ids||[]).map(id=>gfx54CaseBlock(s,id)).filter(Boolean).map(b=>[b.start,b.end,'case']);
+  const protect=[];
+  const sb=s.indexOf('\nconst GAUNTLET_SABOTAGE=[');if(sb>=0){const e=s.indexOf('\n];',sb);protect.push([sb,e<0?sb+200000:e+3,'the sabotage list']);}
+  ['gauntletRun','gauntletRunCases','gauntletSandbox','gauntletBuild','sabotageOne','gfx54Verdict'].forEach(n=>{const i=s.indexOf('\nfunction '+n+'(');if(i>=0){const e=s.indexOf('\n}\n',i);protect.push([i,e<0?i+4000:e+3,n]);}});
+  return{allow,protect};
+}
+/* PURE. The harness's verdict on a fix: the copy works (coreVerdict42), the failing cases pass, and the sabotages that
+   prove them still bite. A case that already passes in the untouched copy cannot be proven here (it fails only because of
+   something in this browser), so it is "unproven", to be checked after saving. */
+function gfx54Verdict(base,got,targets,sabIds){
+  const cv=coreVerdict42(base,got);
+  if(!cv.ok)return{ok:false,state:'broken',why:cv.why};
+  const bf=new Set(base.fails||[]),gf=new Set(got.fails||[]);
+  const proven=(targets||[]).filter(id=>bf.has(id)),unproven=(targets||[]).filter(id=>!bf.has(id));
+  const still=proven.filter(id=>gf.has(id));
+  if(still.length)return{ok:false,state:'still-failing',why:'still failing in the copy: '+still.join(', ')};
+  const sab=got.sab||[],missed=(sabIds||[]).filter(id=>!sab.some(x=>x.id===id&&x.caught));
+  if(missed.length)return{ok:false,state:'weakened',why:'the test can no longer fail — sabotage not caught: '+missed.join(', ')};
+  if(!proven.length)return{ok:false,state:'unproven',unproven,why:'the sandbox copy passes these cases with or without the edit ('+unproven.join(', ')+'), so only this browser can confirm the fix'};
+  return{ok:true,state:'fixed',unproven,why:proven.length+' failing case'+(proven.length===1?'':'s')+' now pass'+(proven.length===1?'es':'')+'; '+cv.why};
+}
+/* PURE. An edit to a failing case that makes it unable to fail (an expectation that is always true) — refused before it runs. */
+function gfx54Weakens(src,patches,allow){
+  const s=String(src||'');
+  for(const p of patches||[]){const i=p.find?s.indexOf(p.find):-1;if(i<0||!(allow||[]).some(a=>i>=a[0]&&i<a[1]))continue;
+    if(/\b(expect|antiExpect)\s*:\s*(\(\s*\w*\s*\)|\w+)?\s*=>\s*(true|!0|1|!false)\s*(?:[,})\n]|$)/.test(p.replace||''))return'makes a test always pass ('+String(p.replace).match(/\b(expect|antiExpect)\s*:[^,\n]*/)[0].slice(0,60)+')';
+    const cnt=t=>(String(t).match(/\b(expect|antiExpect)\s*:/g)||[]).length;if(cnt(p.replace)<cnt(p.find))return'removes an expectation from a test';}
+  return '';
+}
+/* PURE. Rough cost before running. */
+function gfx54Est(method,ctxChars,candidates,rounds,pin,pout){
+  const tin=method==='agent'?rounds*(9000+ctxChars/8):candidates*(ctxChars/4+2500),tout=method==='agent'?rounds*1500:candidates*3000;
+  return{tin:Math.round(tin),tout:Math.round(tout),usd:tin*(pin||0)+tout*(pout||0)};
+}
+/* PURE. One agent action from a reply: SEARCH / VIEW / PATCH / CHECK / DONE. */
+function gfx54AgentParse(text){
+  const t=String(text||'');const p=parsePatches(t);if(p.length)return{act:'patch',patches:p};
+  let m=/^\s*SEARCH\s*[:：]\s*(.+)$/im.exec(t);if(m)return{act:'search',q:m[1].trim().replace(/^`|`$/g,'')};
+  m=/^\s*VIEW\s*[:：]\s*(\d+)\s*[-–]\s*(\d+)/im.exec(t);if(m)return{act:'view',a:+m[1],b:+m[2]};
+  if(/^\s*CHECK\b/im.test(t))return{act:'check'};if(/^\s*DONE\b/im.test(t))return{act:'done'};
+  return{act:'none'};
+}
+/* Where this app's source comes from: the saved build when one is running, else the served file. */
+async function gfx54Source(){
+  if(window.__GB_ALT){const h=await IDB.get('alt54:html',null);if(typeof h==='string'&&h.length>5000)return{src:h,via:'your saved build'};}
+  return selfSource();
+}
+function gfx54Targets(diag){const r=GAUNTLET_LAST;const ids=r&&r.results?r.results.filter(x=>!x.ok).map(x=>x.id):[];return ids.length?ids:(diag&&diag.cases||[]).map(c=>c.id);}
+function gfx54SabIds(ids){
+  let cases=[];try{cases=gauntletBuild().cases;}catch(_){}
+  const uses=new Set();ids.forEach(id=>{const c=cases.find(k=>k.id===id);(c&&c.uses||[]).forEach(u=>uses.add(u));});
+  return (window.__gb&&window.__gb.GAUNTLET_SABOTAGE||[]).filter(s=>uses.has(s.export)).map(s=>s.id).slice(0,4);
+}
+/* The code a model needs: each failing case, the exports it uses, and where the diagnosis pointed. */
+function gfx54Windows(src,diag,ids,budget){
+  const wins=[],max=budget||24000;let used=0;
+  ids.forEach(id=>{const b=gfx54CaseBlock(src,id);if(b&&used+b.text.length<max){wins.push({at:b.start,terms:'case '+id,text:b.text});used+=b.text.length;}});
+  let cases=[];try{cases=gauntletBuild().cases;}catch(_){}
+  const terms=[];ids.forEach(id=>{const c=cases.find(k=>k.id===id);(c&&c.uses||[]).forEach(u=>terms.push(u));});
+  (diag&&diag.cases||[]).forEach(c=>{if(c.fix&&c.fix.target&&c.fix.target!=='case')terms.push(c.fix.target);});
+  coreFind42(src,[...new Set(terms)].slice(0,8),Math.max(4000,max-used)).forEach(w=>{if(!wins.some(x=>x.at===w.at)){wins.push(w);used+=w.text.length;}});
+  (diag&&diag.cases||[]).forEach(c=>{const f=c.fix&&c.fix.find;if(!f||f.length<8)return;const i=src.indexOf(f);if(i<0||wins.some(w=>i>=w.at&&i<w.at+w.text.length))return;
+    const a=Math.max(0,src.lastIndexOf('\n',Math.max(0,i-600))+1),b=Math.min(src.length,i+f.length+1200);if(used+(b-a)<max+6000){wins.push({at:a,terms:'where the diagnosis points',text:src.slice(a,b)});used+=b-a;}});
+  return wins;
+}
+const GFX54_RULES='RULES\n1. Fix each failing case at its cause. A test-assumption fix keeps the test proving the same contract on every device — never weaken a test to make it pass (the harness checks this with sabotage).\n'+
+  '2. A check that measures real data on this device and finds real excess usually means the APP lets it grow — fix the app.\n'+
+  '3. FIND must be copied character for character and appear exactly once; include enough surrounding text to be unique.\n'+
+  '4. Do not edit other tests, the sabotage list, anything named gate/trust/safe, or the security policy. No new web addresses. Never write the closing script tag.\n'+
+  '5. Plain JavaScript and CSS, no build step, no dependencies. Keep the change as small as the fix allows.';
+function gfx54DiagText(diag){return (diag&&diag.cases||[]).map(c=>'- '+c.id+' ['+c.verdict+', '+(c.confidence||'?')+']: '+c.cause+(c.evidence?'\n  evidence: '+c.evidence:'')+(c.fix?'\n  proposed: FIND '+JSON.stringify(String(c.fix.find).slice(0,300))+' → REPLACE '+JSON.stringify(String(c.fix.replace).slice(0,300)):'')).join('\n');}
+/* Judge a set of edits: gate, then the two sandbox copies. The untouched copy is evaluated once per source. */
+async function gfx54Judge(src,patches,ids,shown,say,maxEdits){
+  const al=gfx54Allowed(src,ids);
+  const gate=coreGate42(src,patches,{shown,allow:al.allow,protect:al.protect,maxEdits:maxEdits||6});
+  const weak=gfx54Weakens(src,patches,al.allow);
+  if(weak){gate.checks.push({id:'weaken',ok:false,label:weak,block:true});gate.ok=false;gate.out='';}
+  if(!gate.ok)return{gate,verdict:{ok:false,state:'refused',why:(gate.checks.find(c=>!c.ok)||{}).label||'refused'}};
+  const sab=gfx54SabIds(ids),key=src.length+':'+src.slice(-2000).length;
+  if(!GFX54_BASE||GFX54_BASE.key!==key){say&&say('Starting an untouched copy of the app in a sandbox to compare against…');GFX54_BASE={key,r:await coreEval42(src,90000,{sab})};}
+  say&&say('Starting the fixed copy in a sandbox and running the self-test…');
+  const got=await coreEval42(gate.out,90000,{sab});
+  return{gate,eval:got,base:GFX54_BASE.r,verdict:gfx54Verdict(GFX54_BASE.r,got,ids,sab),out:gate.out};
+}
+function gfx54Ask(model,messages,run,label,maxTokens,temperature){
+  const est=messages.reduce((n,m)=>n+String(m.content).length,0)/4*priceIn(model)+(maxTokens||4000)*priceOut(model);
+  if(run.spent+est>run.cap)throw new Error('stopped before the next call: it could pass your limit of '+money(run.cap)+' (spent '+money(run.spent)+')');
+  return streamComplete({model,messages,maxTokens:maxTokens||4000,temperature:temperature==null?0.2:temperature,_view:currentView()},null,run.ctl.signal,label).then(a=>{run.spent+=a.cost||0;run.calls++;return a;});
+}
+/* Guided: localize (the diagnosis and the windows) → repair (candidates) → validate (the judge). */
+async function gfx54Guided(src,diag,ids,model,run,say){
+  const small=gfx54Weak(model).length>0,wins=gfx54Windows(src,diag,ids,small?10000:24000),shown=wins.map(w=>w.text).join('\n');
+  const temps=[0.2,0.6,0.9];let feedback='',best=null;
+  const tries=Math.max(1,Math.min(3,+GFX54.candidates||1))+1;               // N candidates, then one repair that is told why the last was refused
+  for(let i=0;i<tries;i++){
+    if(run.ctl.signal.aborted)throw new Error('stopped');
+    say('Asking '+short40(model)+' for candidate '+(i+1)+'…');
+    const a=await gfx54Ask(model,[{role:'system',content:'You fix GlassBox Jet, a large single-file web app, by emitting EXACT find/replace edits that are applied to a copy and judged by the app\'s own self-test.\n\n'+GFX54_RULES+
+      '\n\nOUTPUT — one to six blocks, nothing else:\n===PATCH short description===\nFIND:\n<exact existing text>\nREPLACE:\n<new text>\n===END==='},
+      {role:'user',content:'FAILING CASES: '+ids.join(', ')+'\n\nDIAGNOSIS\n'+gfx54DiagText(diag)+(feedback?'\n\nYOUR LAST ATTEMPT WAS REFUSED: '+feedback+'\nTry a different, correct fix.':'')+
+        '\n\nCODE YOU MAY EDIT\n'+wins.map(w=>'━━━ '+w.terms+' ━━━\n'+w.text).join('\n\n')}],run,'gauntlet fix: candidate '+(i+1),6000,temps[Math.min(i,2)]);
+    const patches=parsePatches(String(a.content||''));
+    if(!patches.length){feedback='the reply had no edits in the PATCH format';say('Candidate '+(i+1)+': no edits in the reply.');continue;}
+    const j=await gfx54Judge(src,patches,ids,shown,say);j.patches=patches;j.model=model;
+    say('Candidate '+(i+1)+': '+(j.verdict.ok?'✓ ':'✗ ')+j.verdict.why);
+    if(j.verdict.ok)return j;
+    if(!best||(j.verdict.state==='unproven'&&best.verdict.state!=='unproven'))best=j;
+    feedback=j.verdict.why;
+  }
+  return best||{verdict:{ok:false,state:'none',why:'no candidate produced edits the checks would accept'},patches:[]};
+}
+/* Agent: one action per turn on a working copy; the harness answers each one and judges at the end. */
+async function gfx54Agent(src,diag,ids,model,run,say){
+  let cur=src,applied=[];const lines=()=>cur.split('\n');const obs=[];let checks=0;
+  const sys='You fix GlassBox Jet (one large HTML file) by working on a copy. Reply with exactly ONE action per turn:\n'+
+    'SEARCH: <text>          — lines that contain the text (up to 12, with line numbers)\nVIEW: <from>-<to>       — those lines (at most 160)\n'+
+    '===PATCH note===\nFIND:\n<exact text>\nREPLACE:\n<new text>\n===END===   — one or more edits, applied to your copy\n'+
+    'CHECK                   — the copy starts in a sandbox and runs its self-test (at most 3 times)\nDONE                    — you are finished; the harness judges\n\n'+GFX54_RULES;
+  const first='FAILING CASES: '+ids.join(', ')+'\n\nDIAGNOSIS\n'+gfx54DiagText(diag)+'\n\nThe failing cases are at:\n'+ids.map(id=>{const b=gfx54CaseBlock(cur,id);return '- '+id+': line '+(b?cur.slice(0,b.start).split('\n').length:'?');}).join('\n');
+  for(let r=0;r<Math.max(2,Math.min(30,+GFX54.rounds||8));r++){
+    if(run.ctl.signal.aborted)throw new Error('stopped');
+    const msgs=[{role:'system',content:sys},{role:'user',content:first}].concat(obs.slice(-10));
+    const a=await gfx54Ask(model,msgs,run,'gauntlet fix: agent turn '+(r+1),3000,0.2);
+    const reply=String(a.content||''),act=gfx54AgentParse(reply);let out='';
+    if(act.act==='search'){const L=lines(),q=act.q.toLowerCase(),hits=[];for(let i=0;i<L.length&&hits.length<12;i++)if(L[i].toLowerCase().includes(q))hits.push((i+1)+': '+L[i].slice(0,220));out=hits.length?hits.join('\n'):'no line contains that';}
+    else if(act.act==='view'){const L=lines(),a0=Math.max(1,act.a),b0=Math.min(L.length,Math.max(a0,Math.min(act.b,a0+159)));out=L.slice(a0-1,b0).map((l,i)=>(a0+i)+': '+l).join('\n');}
+    else if(act.act==='patch'){const res=applyPatches(cur,act.patches);if(res.applied.length){cur=res.out;applied=applied.concat(res.applied);}
+      out=res.applied.length+' edit(s) applied'+(res.failed.length?', '+res.failed.length+' refused: '+res.failed.map(f=>f.why).join('; '):'')+'. Total edits so far: '+applied.length+'.';}
+    else if(act.act==='check'){if(checks>=3)out='no checks left — reply DONE';else{checks++;say('The agent asked for a check…');const j=await gfx54Judge(src,applied,ids,null,say,12);out=j.verdict.ok?'CHECK: the copy passes — reply DONE':'CHECK: '+j.verdict.why;}}
+    else if(act.act==='done'){break;}
+    else out='Reply with one action: SEARCH, VIEW, PATCH, CHECK or DONE.';
+    say('Turn '+(r+1)+': '+act.act+(act.act==='search'?' “'+act.q.slice(0,40)+'”':act.act==='view'?' '+act.a+'–'+act.b:act.act==='patch'?' ('+act.patches.length+')':''));
+    obs.push({role:'assistant',content:reply.slice(0,6000)},{role:'user',content:String(out).slice(0,12000)});
+  }
+  if(!applied.length)return{verdict:{ok:false,state:'none',why:'the agent made no edits'},patches:[]};
+  const j=await gfx54Judge(src,applied,ids,null,say,12);j.patches=applied;j.model=model;return j;
+}
+async function gfx54Fix(diag,say){
+  const ids=gfx54Targets(diag);if(!ids.length)throw new Error('nothing to fix — run the health check first');
+  const model=GFX54.model||GTFIX.model||primaryModel();
+  const run=GFX54_RUN={ctl:new AbortController(),spent:0,calls:0,cap:Math.max(0.01,+GFX54.cap||1),t0:Date.now()};
+  try{
+    say('Reading '+(window.__GB_ALT?'your saved build':'this app\'s own source')+'…');
+    const self=await gfx54Source();const errs=selfValidate(self.src);if(errs.length)throw new Error('the source could not be read whole ('+errs[0]+') — open GlassBox from its usual address and try again');
+    const j=GFX54.method==='agent'?await gfx54Agent(self.src,diag,ids,model,run,say):await gfx54Guided(self.src,diag,ids,model,run,say);
+    j.cost=run.spent;j.calls=run.calls;j.ids=ids;j.via=self.via;j.ms=Date.now()-run.t0;
+    try{ledgerRecord({request:'fix '+ids.length+' gauntlet failure(s) in the browser',model,surface:'gauntlet fix',cluster:'debug',checks:{passed:j.verdict.ok?1:0,failed:j.verdict.ok?0:1},cost:run.spent});}catch(_){}
+    return j;
+  }finally{GFX54_RUN=null;}
+}
+/* ── Saving the fix ── */
+function gfx54B64(s){const u=new TextEncoder().encode(s);let out='';for(let i=0;i<u.length;i+=0x8000)out+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(out);}
+async function gfx54SaveAlt(html,j){
+  if(await IDB.probe()!=='idb')throw new Error('this browser cannot keep a saved build (no IndexedDB)');
+  const prev=gfx54AltMeta(),base=window.__GB_ALT&&prev?prev.base:APP_BUILD;
+  if(await IDB.set('alt54:html',html)===false)throw new Error('the browser refused to store the build (storage full?)');
+  const patches=((prev&&prev.on&&window.__GB_ALT?(await IDB.get('alt54:patches',[]))||[]:[])).concat(j.patches||[]);
+  await IDB.set('alt54:patches',patches);
+  gfx54AltSetMeta({on:true,base,ts:Date.now(),model:j.model||'',cases:j.ids||[],verify:true,fails:0,size:html.length,edits:patches.length});
+  return'saved in this browser — reload to use it';
+}
+function gfx54AltMeta(){try{return JSON.parse(localStorage.getItem('gb.alt54')||'null');}catch(_){return null;}}
+function gfx54AltSetMeta(m){try{localStorage.setItem('gb.alt54',JSON.stringify(m));}catch(e){console.warn('[gfx54] could not save the build record',e);}}
+async function gfx54SaveFile(html){
+  if(typeof window.showOpenFilePicker!=='function')throw new Error('this browser cannot write files directly — use Download');
+  let h=await IDB.get('fsh54',null);
+  if(!h){[h]=await window.showOpenFilePicker({types:[{description:'GlassBox',accept:{'text/html':['.html']}}],excludeAcceptAllOption:false});await IDB.set('fsh54',h);}
+  if((await h.queryPermission({mode:'readwrite'}))!=='granted'&&(await h.requestPermission({mode:'readwrite'}))!=='granted')throw new Error('permission to write '+h.name+' was not given');
+  const w=await h.createWritable();await w.write(html);await w.close();return'written to '+h.name;
+}
+async function gfx54SaveGitHub(html,j){
+  const g=GFX54.gh,tok=g.token||(typeof CLOUD!=='undefined'&&CLOUD.ghToken)||'';const repo=(g.repo||(typeof CLOUD!=='undefined'&&CLOUD.repo)||'').trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo))throw new Error('set the repository as owner/name');if(!tok)throw new Error('add a GitHub token with contents (and pull request) write access');
+  const H={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+  const api=async(p,o)=>{const r=await fetch('https://api.github.com/repos/'+repo+p,Object.assign({headers:H,signal:deadline(120000)},o||{}));const t=await r.text();let x={};try{x=JSON.parse(t);}catch(_){}if(!r.ok)throw new Error('GitHub '+r.status+': '+(x.message||t.slice(0,120)));return x;};
+  const base=g.branch||(await api('')).default_branch;const ref=await api('/git/ref/heads/'+encodeURIComponent(base));const parent=ref.object.sha;const pc=await api('/git/commits/'+parent);
+  const blob=await api('/git/blobs',{method:'POST',body:JSON.stringify({content:gfx54B64(html),encoding:'base64'})});
+  const tree=await api('/git/trees',{method:'POST',body:JSON.stringify({base_tree:pc.tree.sha,tree:['GlassBox.html','index.html'].map(path=>({path,mode:'100644',type:'blob',sha:blob.sha}))})});
+  const msg='Fix health check: '+(j.ids||[]).join(', ');
+  const c=await api('/git/commits',{method:'POST',body:JSON.stringify({message:msg+'\n\nMade in GlassBox Jet with '+(j.model||'a model')+' and judged by its own self-test.',tree:tree.sha,parents:[parent]})});
+  if(g.pr!==false){const nb='glassbox-fix-'+Date.now().toString(36);await api('/git/refs',{method:'POST',body:JSON.stringify({ref:'refs/heads/'+nb,sha:c.sha})});
+    const pr=await api('/pulls',{method:'POST',body:JSON.stringify({title:msg,head:nb,base,body:'The failing cases, the edits and the self-test result are in the commit. Review, then merge to deploy.'})});return'pull request opened: '+pr.html_url;}
+  await api('/git/refs/heads/'+encodeURIComponent(base),{method:'PATCH',body:JSON.stringify({sha:c.sha})});return'committed to '+repo+'@'+base+' ('+c.sha.slice(0,7)+')';
+}
+async function gfx54SaveBridge(html){
+  if(!BRIDGE_INFO)throw new Error('no bridge connected');
+  const dir=GFX54.bridgeDir||GTFIX.repo||(BRIDGE_KIND==='cloud'?'/workspaces/glassbox':'~/Desktop/All Finished Apps/gb-repo');
+  const w=await bridgePost('/handoff/write',{dir,files:{'GlassBox.html':html,'index.html':html}});
+  if(!w||!w.ok)throw new Error((w&&w.error)||'the bridge could not write the files');return'written to '+(w.dir||dir);
+}
+async function gfx54Save(j){
+  const out=[],html=j.out;if(!html)throw new Error('nothing to save');
+  const tasks=[['alt',gfx54SaveAlt],['file',gfx54SaveFile],['github',gfx54SaveGitHub],['bridge',gfx54SaveBridge],['download',async h=>{downloadBlob('GlassBox.html',new Blob([h],{type:'text/html'}));return'downloaded GlassBox.html';}]];
+  for(const [k,f] of tasks){if(!GFX54.save[k])continue;try{out.push({k,ok:true,msg:await f(html,j)});}catch(e){out.push({k,ok:false,msg:String(e&&e.message||e)});}}
+  if(!out.length)out.push({k:'none',ok:false,msg:'choose at least one place to save it'});
+  return out;
+}
+/* ── The saved build at run time ── */
+async function gfx54AltBoot(){
+  const m=gfx54AltMeta();
+  if(window.__GB_ALT){
+    try{localStorage.removeItem('gb.alt54boot');}catch(_){}
+    if(m&&m.fails){m.fails=0;gfx54AltSetMeta(m);}
+    gfx54AltBar();
+    if(m&&m.verify)setTimeout(()=>gfx54AltVerify(),4000);
+    setTimeout(()=>gfx54AltOfficialCheck(),9000);
+  }else if(m&&!m.on&&m.off&&!m.told){m.told=true;gfx54AltSetMeta(m);setTimeout(()=>toast('Your saved build did not start ('+m.off+'), so GlassBox is on the official build. Fix it again from the health check.',7000),2500);}
+}
+function gfx54AltBar(extra){
+  let bar=$('#alt54-bar');if(!bar){bar=document.createElement('div');bar.id='alt54-bar';bar.setAttribute('role','status');
+    bar.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 86px);z-index:60;max-width:min(560px,calc(100vw - 24px));background:var(--panel2);border:1px solid var(--edge2);border-radius:12px;padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.35)';
+    document.body.appendChild(bar);}
+  const m=gfx54AltMeta()||{};
+  bar.innerHTML=`<span>🛠 You are using your fixed build${m.ts?' from '+esc(new Date(m.ts).toLocaleDateString()):''}.${extra?' '+extra:''}</span>
+    <button class="btn small ghost" type="button" id="alt54-off">Use the official build</button><button class="btn small ghost" type="button" id="alt54-hide" aria-label="Hide">✕</button>`;
+  $('#alt54-off').onclick=()=>{if(!confirm('Switch back to the official GlassBox? Your fixed build stays saved; turn it on again from the health check.'))return;const mm=gfx54AltMeta()||{};mm.on=false;mm.off='';gfx54AltSetMeta(mm);location.replace(location.pathname+location.hash);};
+  $('#alt54-hide').onclick=()=>bar.remove();
+}
+async function gfx54AltVerify(){
+  const m=gfx54AltMeta();if(!m||!m.verify)return;
+  try{const r=gauntletRun();const still=(m.cases||[]).filter(id=>r.results.some(x=>x.id===id&&!x.ok));
+    m.verify=false;m.verified={ok:!still.length,still,at:Date.now(),passed:r.passed,total:r.total};gfx54AltSetMeta(m);
+    gfx54AltBar(still.length?'✗ Still failing here: '+esc(still.join(', ')):'✓ The fix works here: '+r.passed+'/'+r.total+' checks pass.');}
+  catch(e){console.warn('[gfx54] verify',e);}
+}
+/* When GlassBox itself updates, the saved build is on an older version. Offer to carry the fix over (re-apply its edits to
+   the new official file and judge them again), switch to the official build, or keep going. */
+async function gfx54AltOfficialCheck(){
+  const m=gfx54AltMeta();if(!m||!m.on||!window.__GB_ALT)return;
+  let served='';try{const r=await fetch('./index.html?official='+Date.now(),{cache:'no-store',signal:deadline(DL_API)});const t=await r.text();const x=/const APP_BUILD='([0-9a-f]{8,})'/.exec(t);served=x?x[1]:'';}catch(_){}
+  if(!served||served===m.base)return;
+  gfx54AltBar('GlassBox has an official update. <button class="btn small" type="button" id="alt54-carry">Carry my fix over</button>');
+  const b=$('#alt54-carry');if(b)b.onclick=()=>gfx54AltCarry(b);
+}
+async function gfx54AltCarry(btn){
+  btn.disabled=true;btn.textContent='Checking…';
+  try{
+    const r=await fetch('./index.html?official='+Date.now(),{cache:'no-store',signal:deadline(DL_API)});const src=await r.text();
+    const patches=await IDB.get('alt54:patches',[])||[],m=gfx54AltMeta()||{};const ids=m.cases||[];
+    const res=applyPatches(src,patches);
+    if(!res.applied.length||res.failed.length){
+      const ev=await coreEval42(src,90000,{});const fixedUpstream=ids.length&&!ids.some(id=>(ev.fails||[]).includes(id));
+      if(fixedUpstream){m.on=false;m.off='';gfx54AltSetMeta(m);toast('The official update already includes a fix — switching to it',4000);setTimeout(()=>location.replace(location.pathname),1200);return;}
+      btn.textContent='Your edits no longer fit the new version — fix it again from the health check';return;}
+    const j=await gfx54Judge(src,patches,ids,null,null);
+    if(!j.verdict.ok&&j.verdict.state!=='unproven'){btn.textContent='The carried-over fix did not pass: '+j.verdict.why.slice(0,80);return;}
+    await IDB.set('alt54:html',j.out);m.base=(/const APP_BUILD='([0-9a-f]{8,})'/.exec(src)||[])[1]||m.base;m.ts=Date.now();m.verify=true;gfx54AltSetMeta(m);
+    toast('Your fix is now on the latest GlassBox — reloading',3000);setTimeout(()=>location.reload(),1200);
+  }catch(e){btn.disabled=false;btn.textContent='Could not carry it over: '+String(e.message||e).slice(0,80);}
+}
+/* ── The bridge, from inside the dialog ── */
+function gfx54BridgeCmds(){
+  const o=/^https?:/.test(location.origin)&&!/^(http:\/\/(127\.0\.0\.1|localhost))/.test(location.origin)?location.origin:'https://glassbox-jet.vercel.app';
+  return[{os:'macOS / Linux',cmd:'curl -fsSL '+o+'/glassbox-bridge.mjs -o ~/glassbox-bridge.mjs && node ~/glassbox-bridge.mjs'},
+    {os:'Windows (PowerShell)',cmd:'iwr '+o+'/glassbox-bridge.mjs -OutFile $HOME\\glassbox-bridge.mjs; node $HOME\\glassbox-bridge.mjs'},
+    {os:'From a checkout of the repo',cmd:'node glassbox-bridge.mjs'}];
+}
+function gfx54BridgeHtml(){
+  const safari=/Safari/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\//.test(navigator.userAgent)&&location.protocol==='https:';
+  return`<div class="help" id="gfx54-bstat">${BRIDGE_INFO?'✓ Connected to '+(BRIDGE_KIND==='cloud'?'the cloud terminal':'this Mac’s bridge')+'.':'Not connected.'}</div>
+    <p class="help" style="margin:6px 0">Start the bridge in a terminal (it needs <a href="https://nodejs.org" target="_blank" rel="noopener noreferrer">Node.js</a> 18 or later), then press Connect within 10 minutes:</p>
+    ${gfx54BridgeCmds().map(c=>`<div class="mini muted">${esc(c.os)}</div><div class="row" style="gap:6px;align-items:center;margin-bottom:4px"><code class="mono cmdbox" style="flex:1 1 200px;overflow-x:auto;white-space:nowrap">${esc(c.cmd)}</code><button class="btn ghost small" type="button" data-gfx54-copy="${esc(c.cmd)}">Copy</button></div>`).join('')}
+    ${safari?'<p class="help">Safari cannot reach a bridge on this Mac from the hosted site. Use Chrome or Edge here, the cloud terminal, or fix with a model right here.</p>':''}
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn small" type="button" id="gfx54-connect">Connect the bridge</button><button class="btn small ghost" type="button" id="gfx54-cloud">Set up the cloud terminal…</button></div>`;
+}
+/* ── The dialog ── */
+function gfx54RouteDefault(){return GFX54.route||(BRIDGE_INFO?'bridge':'here');}
+function gfx54Open(){
+  const r=GAUNTLET_LAST;if(!r||r.green)return toast('Nothing failed — run the health check first',3000);
+  const fails=r.results.filter(x=>!x.ok),route=gfx54RouteDefault(),m=gfx54AltMeta();
+  const harnessOpts=(typeof hhAll==='function'?hhAll():[]).filter(h=>h.run).map(h=>`<option value="${esc(h.id)}"${h.id===GTFIX.harness?' selected':''}>${esc(h.label)}</option>`).join('');
+  const routes=[['here','Any model, here'],['bridge','Coding harness on this Mac'],['cloud','Cloud terminal'],['copy','Copy for another agent']];
+  openModal(`<h3 style="margin-top:0">🛠 Fix ${fails.length} failing case${fails.length>1?'s':''}</h3>
+    <p class="help">Step 1 asks a model to diagnose each case from its own code and this device's facts — nothing changes. Step 2 fixes it the way you choose. Whatever does the fixing, GlassBox runs its own checks to say whether it worked.</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><div style="flex:1 1 220px"><div class="mp" id="gtf-model"></div></div><button class="btn" id="gtf-diag" type="button">1 · Diagnose</button></div>
+    <div id="gtf-out" style="margin-top:10px">${GTFIX.last&&GTFIX.last.cases&&GTFIX.last.cases.length?gtfixHtml(GTFIX.last):''}</div>
+    <h4 style="margin:14px 0 6px">2 · Fix it</h4>
+    <div class="row" role="tablist" style="gap:6px;flex-wrap:wrap">${routes.map(([k,l])=>`<button type="button" role="tab" class="btn small${k===route?'':' ghost'}" aria-selected="${k===route}" data-gfx54-route="${k}">${esc(l)}</button>`).join('')}</div>
+    <div id="gfx54-here" ${route==='here'?'':'hidden'} style="margin-top:8px">
+      <p class="help">Any model you have — a cloud API, Ollama or another local server, a free model, or one on this device — fixes a copy of GlassBox right in this tab. Nothing is installed and no bridge is needed.</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="mini muted">Fix with</span><div style="flex:1 1 220px"><div class="mp" id="gfx54-model"></div></div></div>
+      <div id="gfx54-warn"></div>
+      <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:6px;align-items:center">
+        <label class="row mini" style="gap:6px;align-items:flex-start;flex-wrap:nowrap"><input type="radio" name="gfx54-m" value="guided" ${GFX54.method!=='agent'?'checked':''}><span style="flex:1 1 0;min-width:0">Guided — edits from the diagnosis, a few candidates (cheapest; good for most models)</span></label>
+        <label class="row mini" style="gap:6px;align-items:flex-start;flex-wrap:nowrap"><input type="radio" name="gfx54-m" value="agent" ${GFX54.method==='agent'?'checked':''}><span style="flex:1 1 0;min-width:0">Agent — the model searches, reads, edits and runs the checks itself (best with strong models)</span></label></div>
+      <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:6px;align-items:center">
+        <label class="mini">Candidates <input id="gfx54-cand" type="number" min="1" max="3" value="${GFX54.candidates}" style="width:56px"></label>
+        <label class="mini">Agent turns <input id="gfx54-rounds" type="number" min="2" max="30" value="${GFX54.rounds}" style="width:60px"></label>
+        <label class="mini">Spend at most $<input id="gfx54-cap" type="number" min="0.01" step="0.05" value="${GFX54.cap}" style="width:76px"></label><span class="mini muted" id="gfx54-est"></span></div>
+      <div style="margin-top:8px"><div class="mini muted">Save the fix to</div>
+        <label class="row mini" style="gap:6px;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" data-gfx54-save="alt" ${GFX54.save.alt?'checked':''}><span style="flex:1 1 0;min-width:0">This browser — use the fixed build here instead of the official one (one click back; carried over when GlassBox updates)</span></label>
+        <label class="row mini" style="gap:6px;align-items:flex-start;flex-wrap:nowrap" ${typeof window.showOpenFilePicker==='function'?'':'hidden'}><input type="checkbox" data-gfx54-save="file" ${GFX54.save.file?'checked':''}><span style="flex:1 1 0;min-width:0">The GlassBox.html file on this computer (you pick it once)</span></label>
+        <label class="row mini" style="gap:6px;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" data-gfx54-save="github" ${GFX54.save.github?'checked':''}><span style="flex:1 1 0;min-width:0">A GitHub repository (a pull request, or a commit) — Vercel and other hosts redeploy from it</span></label>
+        <div id="gfx54-gh" ${GFX54.save.github?'':'hidden'} class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0 4px 22px"><input id="gfx54-ghrepo" placeholder="owner/repo" value="${esc(GFX54.gh.repo||(typeof CLOUD!=='undefined'?CLOUD.repo:''))}" style="flex:1 1 140px" aria-label="GitHub repository"><input id="gfx54-ghbranch" placeholder="branch (default)" value="${esc(GFX54.gh.branch)}" style="flex:0 1 120px" aria-label="Branch"><input id="gfx54-ghtok" type="password" placeholder="token (contents + pull requests)" value="${esc(GFX54.gh.token)}" style="flex:1 1 160px" aria-label="GitHub token"><label class="row mini" style="gap:4px"><input type="checkbox" id="gfx54-ghpr" ${GFX54.gh.pr!==false?'checked':''}> as a pull request</label></div>
+        <label class="row mini" style="gap:6px;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" data-gfx54-save="bridge" ${GFX54.save.bridge?'checked':''}><span style="flex:1 1 0;min-width:0">The bridge's folder (this Mac or the cloud terminal)</span></label>
+        <label class="row mini" style="gap:6px;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" data-gfx54-save="download" ${GFX54.save.download?'checked':''}><span style="flex:1 1 0;min-width:0">Download GlassBox.html</span></label></div>
+      <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn" type="button" id="gfx54-go">Fix it here</button><button class="btn ghost" type="button" id="gfx54-stop" hidden>Stop</button></div>
+      <ol class="mini" id="gfx54-log" style="margin:8px 0 0 18px;max-height:30vh;overflow:auto"></ol><div id="gfx54-res"></div></div>
+    <div id="gfx54-bridge" ${route==='bridge'||route==='cloud'?'':'hidden'} style="margin-top:8px">
+      <div id="gfx54-bpanel">${gfx54BridgeHtml()}</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><select id="gtf-h" aria-label="Coding harness">${harnessOpts}</select>
+        <input id="gtf-repo" class="mono" style="flex:1 1 220px" value="${esc(GTFIX.repo)}" placeholder="${esc(BRIDGE_KIND==='cloud'?'/workspaces/glassbox':'~/Desktop/All Finished Apps/gb-repo')}" aria-label="Repository folder on the bridge machine">
+        <button class="btn" id="gtf-run" type="button" ${BRIDGE_INFO?'':'disabled'}>Fix it there</button></div>
+      <div id="gtf-run-out" class="help"></div></div>
+    <div id="gfx54-copy" ${route==='copy'?'':'hidden'} style="margin-top:8px"><p class="help">A hand-off any coding agent can follow — Claude Code, Codex, Hermes, DeepSeek Harness, Cursor… Save it next to GlassBox.html and tell the agent: <span class="mono">Read HANDOFF.md and do exactly what it says.</span></p>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small" type="button" id="gfx54-copyh">Copy the hand-off</button><button class="btn small ghost" type="button" id="gfx54-dlh">Download HANDOFF.md</button></div></div>
+    ${m&&m.on?`<p class="help" style="margin-top:10px">You have a saved fixed build${window.__GB_ALT?' (running now)':''}. <button class="btn small ghost" type="button" id="gfx54-altoff">Use the official build</button></p>`:''}`);
+  try{makePicker('#gtf-model',{value:GTFIX.model||primaryModel(),role:'any',onchange:id=>{GTFIX.model=id;saveGtfix();}});}catch(_){}
+  const warn=()=>{const mdl=GFX54.model||GTFIX.model||primaryModel(),w=gfx54Weak(mdl),el=$('#gfx54-warn');if(!el)return;
+    el.innerHTML=w.length?`<div class="help" style="border:1px solid var(--warn);border-radius:10px;padding:8px;margin-top:6px">⚠ <b>${esc(short40(mdl))}</b> may not be strong enough to fix GlassBox: ${esc(w.join(', '))}. Fixing it means reading long code and writing exact edits. The checks will refuse a bad fix, so trying costs only time${/local|device/.test(w.join(' '))?'':' and a little money'}.
+      <label class="row" style="gap:6px;margin-top:4px"><input type="checkbox" id="gfx54-ack" ${GFX54.ack[mdl]?'checked':''}> Try it anyway with this model</label></div>`:'';
+    const a=$('#gfx54-ack');if(a)a.onchange=()=>{GFX54.ack[mdl]=a.checked;saveGfx54();};
+    const est=gfx54Est(GFX54.method,24000,GFX54.candidates,GFX54.rounds,priceIn(mdl),priceOut(mdl)),ee=$('#gfx54-est');if(ee)ee.textContent='≈ '+(est.usd?money(est.usd):'free')+' at most for this setup';};
+  try{makePicker('#gfx54-model',{value:GFX54.model||GTFIX.model||primaryModel(),role:'any',onchange:id=>{GFX54.model=id;saveGfx54();warn();}});}catch(_){}
+  warn();
+  document.querySelectorAll('[data-gfx54-route]').forEach(b=>b.onclick=()=>{GFX54.route=b.dataset.gfx54Route;saveGfx54();
+    document.querySelectorAll('[data-gfx54-route]').forEach(x=>{const on=x===b;x.className='btn small'+(on?'':' ghost');x.setAttribute('aria-selected',on);});
+    $('#gfx54-here').hidden=GFX54.route!=='here';$('#gfx54-bridge').hidden=!(GFX54.route==='bridge'||GFX54.route==='cloud');$('#gfx54-copy').hidden=GFX54.route!=='copy';});
+  document.querySelectorAll('input[name="gfx54-m"]').forEach(x=>x.onchange=()=>{GFX54.method=x.value;saveGfx54();warn();});
+  $('#gfx54-cand').onchange=e=>{GFX54.candidates=Math.max(1,Math.min(3,+e.target.value||1));saveGfx54();warn();};
+  $('#gfx54-rounds').onchange=e=>{GFX54.rounds=Math.max(2,Math.min(30,+e.target.value||8));saveGfx54();warn();};
+  $('#gfx54-cap').onchange=e=>{GFX54.cap=Math.max(0.01,+e.target.value||1);saveGfx54();};
+  document.querySelectorAll('[data-gfx54-save]').forEach(x=>x.onchange=()=>{GFX54.save[x.dataset.gfx54Save]=x.checked;saveGfx54();if(x.dataset.gfx54Save==='github')$('#gfx54-gh').hidden=!x.checked;});
+  [['#gfx54-ghrepo','repo'],['#gfx54-ghbranch','branch'],['#gfx54-ghtok','token']].forEach(([s,k])=>{const el=$(s);if(el)el.onchange=()=>{GFX54.gh[k]=el.value.trim();saveGfx54();};});
+  const pr=$('#gfx54-ghpr');if(pr)pr.onchange=()=>{GFX54.gh.pr=pr.checked;saveGfx54();};
+  $('#gtf-diag').onclick=async()=>{const b=$('#gtf-diag');b.disabled=true;$('#gtf-out').innerHTML='<p class="help">Diagnosing '+fails.length+' case(s)…</p>';
+    try{const d=await gtfixDiagnose(r);$('#gtf-out').innerHTML=d.ok?gtfixHtml(d):'<p class="help">✗ '+esc(d.error)+'</p>';}catch(e){$('#gtf-out').innerHTML='<p class="help">✗ '+esc(e.message||e)+'</p>';}finally{b.disabled=false;}};
+  const log=$('#gfx54-log'),say=t=>{const li=document.createElement('li');li.textContent=t;log.appendChild(li);log.scrollTop=log.scrollHeight;};
+  $('#gfx54-go').onclick=async()=>{
+    const mdl=GFX54.model||GTFIX.model||primaryModel();
+    if(gfx54Weak(mdl).length&&!GFX54.ack[mdl])return toast('Tick “Try it anyway”, or choose a larger model',3200);
+    if(!GTFIX.last||!GTFIX.last.cases||!GTFIX.last.cases.length)toast('Fixing without a diagnosis — the model sees only the failing cases',3000);
+    const go=$('#gfx54-go'),st=$('#gfx54-stop');go.disabled=true;st.hidden=false;log.innerHTML='';$('#gfx54-res').innerHTML='';
+    st.onclick=()=>{if(GFX54_RUN)GFX54_RUN.ctl.abort();};
+    try{const j=await gfx54Fix(GTFIX.last||{cases:[]},say);gfx54Result(j);}
+    catch(e){say('✗ '+String(e&&e.message||e));}finally{go.disabled=false;st.hidden=true;}};
+  const wireBridge=()=>{
+    const c=$('#gfx54-connect');if(c)c.onclick=async()=>{c.disabled=true;c.textContent='Looking for the bridge…';try{await probeBridge(false);}catch(_){}
+      $('#gfx54-bpanel').innerHTML=gfx54BridgeHtml();const run=$('#gtf-run');if(run)run.disabled=!BRIDGE_INFO;wireBridge();toast(BRIDGE_INFO?'Bridge connected':'No bridge answered — is it running? Connect within 10 minutes of starting it.',3600);};
+    const cl=$('#gfx54-cloud');if(cl)cl.onclick=()=>{closeModal();go('terminal');toast('Set up the cloud terminal here, then reopen “Fix failing cases” — your diagnosis is kept',5000);};
+    document.querySelectorAll('[data-gfx54-copy]').forEach(b=>b.onclick=()=>{try{navigator.clipboard.writeText(b.dataset.gfx54Copy);toast('Command copied');}catch(_){toast('Select the command and copy it');}});};
+  wireBridge();
+  $('#gtf-h').onchange=e=>{GTFIX.harness=e.target.value;saveGtfix();};
+  $('#gtf-repo').onchange=e=>{GTFIX.repo=e.target.value.trim();saveGtfix();};
+  $('#gtf-run').onclick=async()=>{if(!GTFIX.last||!GTFIX.last.cases||!GTFIX.last.cases.length)return toast('Diagnose first',2500);
+    const b=$('#gtf-run'),o=$('#gtf-run-out');b.disabled=true;o.textContent='Running the harness, then the checks… this can take several minutes.';
+    const x=await gtfixToHarness(GTFIX.last);b.disabled=false;
+    o.innerHTML=x.ok?`<b style="color:${x.green?'var(--good)':'var(--bad)'}">${x.green?'✓ Checks green':'✗ Checks not green'}</b> after ${esc(x.harness)} (exit ${esc(String(x.exit))}) · ${x.gate.map(g=>esc((g.ok?'✓ ':'✗ ')+(g.total-(g.failed||0))+'/'+g.total)).join(' · ')||'the checks did not report'} · hand-off: <span class="mono">${esc(x.dir)}</span><pre class="mono fw-out">${esc(x.out)}</pre>`:'✗ '+esc(x.error);};
+  const hand=()=>gtfixHandoff(GTFIX.last||{cases:[]},'the folder that holds GlassBox.html');
+  $('#gfx54-copyh').onclick=()=>{try{navigator.clipboard.writeText(hand());toast('Hand-off copied');}catch(_){toast('Could not copy — use Download');}};
+  $('#gfx54-dlh').onclick=()=>downloadBlob('HANDOFF.md',new Blob([hand()],{type:'text/markdown'}));
+  const ao=$('#gfx54-altoff');if(ao)ao.onclick=()=>{const mm=gfx54AltMeta()||{};mm.on=false;gfx54AltSetMeta(mm);toast('Back to the official build'+(window.__GB_ALT?' — reloading':''),2400);if(window.__GB_ALT)setTimeout(()=>location.replace(location.pathname+location.hash),900);else closeModal();};
+}
+function gfx54Result(j){
+  const box=$('#gfx54-res');if(!box)return;const v=j.verdict||{};
+  const chk=c=>`<div class="up42-chk ${c.ok?'ok':'bad'}">${ic40(c.ok?'check':'x')}<span>${esc(c.label)}</span></div>`;
+  box.innerHTML=`<div class="card" style="margin-top:8px"><b style="color:${v.ok?'var(--good)':v.state==='unproven'?'var(--warn)':'var(--bad)'}">${v.ok?'✓ Fixed in the copy':v.state==='unproven'?'? Could not be proven in the sandbox':'✗ Not fixed'}</b>
+    <div class="help">${esc(v.why||'')}</div><div class="mini muted">${esc(short40(j.model||''))} · ${j.calls||0} call${j.calls===1?'':'s'} · ${money(j.cost||0)} · ${Math.round((j.ms||0)/1000)} s</div>
+    ${j.gate?`<div class="up42-chks">${j.gate.checks.map(chk).join('')}</div>`:''}
+    ${(j.patches||[]).length?`<details class="dd"><summary>The ${j.patches.length} edit${j.patches.length===1?'':'s'}</summary><pre class="patchbox" style="max-height:30vh">${esc(corePatchText42(j.patches))}</pre></details>`:''}
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+      ${j.out&&(v.ok||v.state==='unproven')?`<button class="btn good" type="button" id="gfx54-save">${v.ok?'Save the fix':'Save it and check it in this browser'}</button>`:''}
+      ${(j.patches||[]).length?'<button class="btn small ghost" type="button" id="gfx54-copyp">Copy the edits</button>':''}</div><div id="gfx54-saved" class="help"></div></div>`;
+  const cp=$('#gfx54-copyp');if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText(corePatchText42(j.patches));toast('Edits copied');}catch(_){}};
+  const sv=$('#gfx54-save');if(sv)sv.onclick=async()=>{sv.disabled=true;const o=$('#gfx54-saved');o.textContent='Saving…';
+    const res=await gfx54Save(j);o.innerHTML=res.map(x=>(x.ok?'✓ ':'✗ ')+esc(x.msg)).join('<br>')+(res.some(x=>x.k==='alt'&&x.ok)?' <button class="btn small" type="button" id="gfx54-reload">Reload now to use it</button>':'');
+    const rl=$('#gfx54-reload');if(rl)rl.onclick=()=>location.reload();sv.disabled=false;};
 }
 
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
@@ -78870,7 +79432,7 @@ function wosStudioSync(w){
 }
 function wosStudioPreview(){
   const fr=$('#wos-root [data-wspreview]');if(!fr)return;
-  fr.srcdoc=wosCompose(WOS_STUDIO.files);
+  safeSrcdoc54(fr,wosCompose(WOS_STUDIO.files));
 }
 async function wosInstallAI(prompt,kind){
   const acc=await streamComplete({model:settings.archModel,maxTokens:7000,
@@ -81135,7 +81697,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='1f404a738f43e282';
+const APP_BUILD='bd0ceb5dec575859';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -81150,6 +81712,7 @@ const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:fals
      3. telling the user a new version is ready, and reloading  (added)
    `reg.update()` bypasses the HTTP cache for the worker script, so it is the honest check. */
 async function pwaCheckUpdate(opts){
+  if(window.__GB_ALT)return{ok:false,why:'your saved build is running — it offers official updates itself (gfx54AltOfficialCheck)'};
   opts=opts||{};
   if(!PWA.reg||PWA.checking)return{ok:false,why:'not registered'};
   /* iOS fires visibilitychange generously; without a floor this would hammer the network
@@ -81785,7 +82348,7 @@ function renderStxCandidate(){
     </div>
     <div id="stx-diffout"></div>
   </div>`;
-  const fr=$('#stx-frame');if(fr)fr.srcdoc=stxComposeFrom(c.files);
+  const fr=$('#stx-frame');if(fr)safeSrcdoc54(fr,stxComposeFrom(c.files));
   stx49Switcher(host);
   const ap=$('#stx-apply');
   if(ap)ap.onclick=()=>{
@@ -84739,6 +85302,7 @@ function bootRun(fns,sink){
 function bootSafe(...fns){return bootRun(fns,BOOT_FAILS);}
 async function bootSafeAsync(f){try{return await f();}catch(e){bootFail(f.name,e);return null;}}
 async function boot(){
+  try{await spill54Hydrate();}catch(e){console.warn('[spill54] boot',e);}
   /* A stored tab mode the menu does not know (an old build's, or a corrupted value) used to throw
      on TAB_MODES[TABMODE].icon and take the rest of boot with it. */
   if(!TAB_MODES[TABMODE])TABMODE='grouped';
@@ -84843,6 +85407,7 @@ async function boot(){
      rendered tabs are the majority here, so the observer does more work than this first pass. */
   bootSafe(a11yNamePass,a11yObserve);
   bootSafe(upd52Boot);
+  bootSafe(gfx54AltBoot);
   bootSafe(hub53Boot,flow53Boot,replay53Boot);
   sim53Boot().catch(e=>console.warn('[sim53] boot',e));
   plug53Boot().catch(e=>console.warn('[plug53] boot',e));
@@ -85034,7 +85599,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,

@@ -83,6 +83,17 @@ in, how to prove nothing broke, and how to ship. Per-pass rules are in [`AGENTS.
 
 ## What the latest passes added
 
+**Fix the health check with any model, and previews that never flash (pass 54).** When the health check finds a failing case,
+Fix can now repair GlassBox right in the tab with any model you have — a cloud API, Ollama or another local server, a free
+model, or one on the device — with no bridge or CLI. Guided mode tries a few candidate edits; Agent mode searches, reads, edits
+and runs the checks itself. GlassBox's own self-test, run on a sandboxed copy with sabotage checks, decides whether a fix worked,
+and a fix that weakens a test is refused. Small or free models get a warning first. Save the fix in this browser (a saved
+build that starts instead of the official one, checks itself, and is carried over or retired when GlassBox updates;
+`?official` always opens the official one), to the GlassBox.html file on your computer, as a GitHub pull request or commit,
+to the bridge's folder, or as a download. The dialog also shows how to connect the bridge, with the commands. Chat and run
+history now overflow into IndexedDB instead of filling localStorage. Live previews no longer strobe: an app being written
+shows a placeholder until it is complete, and preview frames reload at most once every 0.7 s and fade in.
+
 **Plugins, Flows & Boards, Agent Replay, Games in five tiers, and a Rust kernel (pass 53).**
 - *Plugins tab — everything is a plugin.* A behaviour plugin hooks prompts, model calls and tool calls with
   `on(event, matcher, hook)` and `next`; it can add /commands, tools agents can call, and Flows nodes. Creator mode: describe

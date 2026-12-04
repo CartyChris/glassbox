@@ -1,0 +1,6 @@
+  {id:'spill-keeps-everything-in-localstorage',export:'spill54Head',why:'chat and run history keep overflowing localStorage',broken:()=>l=>Array.isArray(l)?l.slice():[]},
+  {id:'spill-merge-drops-old',export:'spill54Merge',why:'older chats are lost when the two copies are merged',broken:()=>h=>(h||[]).slice()},
+  {id:'fix-verdict-trusts-the-model',export:'gfx54Verdict',why:'a fix that weakens the test or breaks another check is accepted',broken:()=>()=>({ok:true,state:'fixed',why:'trusted'})},
+  {id:'fix-allows-weakened-tests',export:'gfx54Weakens',why:'an edit that makes a failing case always pass is accepted',broken:()=>()=>''},
+  {id:'fix-no-small-model-warning',export:'gfx54Weak',why:'a 4B local model is sent to rewrite the app with no warning',broken:()=>()=>[]},
+  {id:'fix-may-edit-any-case',export:'gfx54Allowed',why:'a fix could edit other tests or the sabotage list',broken:()=>()=>({allow:[[0,1e9,'everything']],protect:[]})},
