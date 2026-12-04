@@ -135,6 +135,29 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 56 (dev/pass56): WebOS (`wos56*`, `WOS56_*`, `play56Doc`) and the Claude Artifact build (`make_artifact56.py`,
+  `p56x/art56-head.html`).
+  - `wosRender` builds the desktop shell once, then writes only what changed; windows are reconciled by id (`wos56Wins`),
+    and a window's body is rebuilt only when `wosWinBody` returns different HTML. Never set `#wos-root` innerHTML again:
+    that tore down every running app and game whenever any window opened, closed, minimised or snapped.
+  - App frames are filled once (`dataset.filled`). Minimised windows are hidden, not removed.
+  - Every frame that can show an app or a game has `allow-pointer-lock`; documents pass through `play56Doc` (raw mouse via
+    `unadjustedMovement`, falling back to a plain lock). `safeSrcdoc54` applies it too.
+  - `openSandboxed` opens a `noopener` blob window on desktops: its own process. The old `about:blank` popup ran on this
+    page's thread, which made mouse-look in a popped-out game choppy (measured: input every 35 ms instead of every frame).
+    A popped-out WebOS app is paused on the desktop (`w.popped`).
+  - Root state attributes are `data-wglassy` and `data-wgstyle`; controls use `data-w56*` (see the comment in `wosInit`
+    about controls that share a name with a root attribute).
+  - The Artifact build: an artifact's frame refuses `confirm`, `prompt`, `alert` and page-started downloads, so
+    `art56-head.html` turns them into a repeat-to-confirm bar, an in-page box, a bar, and the `downloads` capability.
+- Pass 55 (dev/pass55): Claude on your plan (`cs55*`, models `claudeai/<api id>`, only where `window.claude.use` exists),
+  Ultracode (`uc55Run`, `uc55Call`, `UC55`, OUT51 key `ultra`), skills that attach themselves (`SEED_SKILLS_7`, `SK55_AUTO`,
+  `sk55Auto`, `sk55Held`), corrected 3D MCP presets and new `LANG52` targets.
+  - `cs55Chat` sends instructions as a leading user turn (the runtime has no system role) and maps effort to low, medium or
+    high. Never claim a model answered without `modelApplied`.
+  - `uc55Call` is a drop-in for `streamComplete`; it stays one call for swarm members (label starting with 🐝).
+  - Held-back skills (`SK55_AUTO`) never go into a prompt without a query; Next.RS is attached in full only when named
+    (`NRS55_USE`) and otherwise at most offered (`NRS55_FIT`).
 - Pass 54 (dev/pass54): fixing the health check with any model (`gfx54*`, `GFX54`), the saved build (`<script id="alt54">`,
   `gfx54Alt*`, IndexedDB `alt54:html` / `alt54:patches`, localStorage `gb.alt54`), list spill (`spill54*`, `SPILL54`), and
   previews that never strobe (`safeSrcdoc54`).

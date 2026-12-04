@@ -109,6 +109,9 @@ change the manual or rename something it mentions.
 | Settings carried over updates | `store` keys `gb.*` + `upd52Collect` / `upd52Boot` | A new build puts back settings the old one had. | …setting: store it under a `gb.` key with defaults merged on read. |
 | Live previews | `safeSrcdoc54(frame, html)` | At most one reload per 0.7 s, newest content wins, fade-in over a dark backdrop: no strobing. | …preview frame: set its content through `safeSrcdoc54`, never `frame.srcdoc =` in a loop. |
 | Repairing GlassBox itself | `gfx54Fix` → `gfx54Judge` (`coreEval42` with sabotages, `coreGate42`, `gfx54Weakens`) → `gfx54Verdict` | A fix is accepted only when the copy starts, the failing case passes, nothing else breaks and its sabotages still bite. | …repair route: judge it with `gfx54Judge`; never let a model report its own success. |
+| Calling a model several times for one request | `uc55Call(opts, onUpdate, signal, label)` | Ultracode when the section has it on; otherwise exactly `streamComplete`. | …feature that should support Ultracode: call `uc55Call` where you would call `streamComplete`, with `_view`. |
+| WebOS windows | `wosRender` → `wos56Wins` | Windows are reconciled by id; a body is rebuilt only when its HTML changes; frames fill once. | …WebOS view: return stable HTML from its view function; update live parts yourself. Never replace `#wos-root` wholesale. |
+| Game and app frames | `play56Doc(html)` and `allow-pointer-lock` | Clicking into a game captures the mouse; raw movement where supported. | …frame that can show a game: add `allow-pointer-lock` (never `allow-same-origin`) and pass the document through `play56Doc` (or `safeSrcdoc54`). |
 | Long-horizon work | `buildManifest`, `lhBrief`, `lhJudgeFeature`, `lhRestore` | One feature per round. The harness, never the model, marks a feature passed. Checkpoints. | …autonomous builder: drive these (Games does). |
 
 ---
@@ -136,6 +139,8 @@ Each item below breaks something specific if renamed, removed or reshaped.
 | **The gauntlet contract** | Synchronous cases; each with a fixture and an anti-fixture; sabotage must turn it red. | Add, don't weaken. A case you cannot make pass is information, not something to delete. |
 | **The saved-build loader** (`<script id="alt54">`, IndexedDB `alt54:*`, `gb.alt54`) | People who saved a fixed build start it from here. It must run before anything else in the page. | Keep it the first script after the launcher tokens; keep `?official` and the two-failures switch-off. |
 | **Spilled lists** (`SPILL54`, IndexedDB `spill54:assistantchats` / `spill54:runs`) | Chat and run history live partly in localStorage and wholly in IndexedDB. | Keep `spill54Hydrate` first in `boot()`; read both places when changing these keys. |
+| **WebOS root attributes** (`data-wtheme`, `data-wchrome`, `data-wicons`, `data-wdock`, `data-wglassy`, `data-wgstyle`) | The delegated click handler uses `closest('[data-…]')`; a control with the same attribute name matches the root on every click. | Name controls `data-w56…` or another name the root never carries (case `wire-root-attr-collision`). |
+| **Claude model ids** (`claudeai/<api id>`) | Saved model choices in the Artifact build. | Add ids to `cs55Models`; never rename one. |
 | **Bridge pairing** | Token header `x-glassbox-token`; pairing only for 10 minutes after start; Host allowlist (DNS rebinding). | Keep these. Tests that need the bridge start a fresh one. |
 | **Keyless mode** (`auto/free`) | A person with no key must still get answers. | New direct model paths check `modelRunnable` first. |
 

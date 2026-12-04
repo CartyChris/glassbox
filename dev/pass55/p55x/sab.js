@@ -1,0 +1,5 @@
+  {id:'claude-plan-keeps-system-role',export:'cs55Turns',why:'Claude on your plan is sent a system turn it rejects, or a conversation ending on its own reply',broken:()=>m=>(m||[]).map(x=>({role:x.role,content:String(x.content)}))},
+  {id:'claude-plan-effort-unmapped',export:'cs55Effort',why:'xhigh or minimal effort is sent as-is and ignored',broken:()=>e=>e||null},
+  {id:'ultracode-plan-unread',export:'uc55Plan',why:'a planner reply is never split, so Ultracode is one worker doing everything',broken:()=>()=>[{title:'the whole request',task:''}]},
+  {id:'ultracode-skeptic-always-ok',export:'uc55Verdict',why:'a skeptic that found problems is read as approval',broken:()=>()=>({ok:true,problems:[]})},
+  {id:'skills-attached-to-everything',export:'sk55Want',why:'Next.RS and every 3D skill are pushed into unrelated requests',broken:()=>()=>[{name:'nextrs-forge',how:'use'},{name:'3d-asset-sources',how:'use'}]},

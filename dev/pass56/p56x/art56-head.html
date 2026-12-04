@@ -1,0 +1,41 @@
+<script id="art56">/* The Claude Artifact build of GlassBox. An artifact's frame refuses confirm(), prompt(), alert() and downloads started by the
+   page itself, so: a confirmation becomes "do it again within 8 seconds", a question opens an in-page box (then repeat the
+   action), a message shows in a bar, and a download goes through the artifact's downloads capability (the viewer confirms).
+   Claude models run on the viewer's own Claude plan through the sample capability (cs55Chat). */
+window.__GB_ARTIFACT=1;
+(function(){
+  var bar=null,hide=0;
+  function say(msg,ms){try{if(!document.body)return;if(!bar){bar=document.createElement('div');bar.setAttribute('role','status');
+      bar.style.cssText='position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483000;max-width:min(680px,calc(100vw - 32px));'+
+        'padding:10px 14px;border-radius:12px;background:rgba(18,20,30,.94);color:#eef2fb;font:13px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14)';
+      document.body.appendChild(bar);}
+    bar.textContent=msg;bar.hidden=!msg;clearTimeout(hide);if(msg)hide=setTimeout(function(){bar.hidden=true;},ms||6000);}catch(e){}}
+  var armed={};
+  window.confirm=function(m){m=String(m==null?'':m);var k=m.slice(0,240),t=Date.now();
+    if(armed[k]&&t-armed[k]<8000){delete armed[k];say('',1);return true;}
+    armed[k]=t;say(m.split('\n')[0].slice(0,200)+' — do it again within 8 seconds to confirm.',8000);return false;};
+  var answers={};
+  window.prompt=function(m,d){m=String(m==null?'':m);var k=m.slice(0,240);
+    if(Object.prototype.hasOwnProperty.call(answers,k)){var v=answers[k];delete answers[k];return v;}
+    try{var bg=document.createElement('div');bg.style.cssText='position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px';
+      var box=document.createElement('form');box.style.cssText='width:min(460px,100%);background:#171a24;color:#eef2fb;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px;font:13.5px/1.45 system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5)';
+      var p=document.createElement('p');p.style.margin='0 0 10px';p.textContent=m;var inp=document.createElement('input');inp.value=d==null?'':String(d);
+      inp.style.cssText='width:100%;box-sizing:border-box;padding:9px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:#0e1017;color:inherit;font:inherit';
+      var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;justify-content:flex-end;margin-top:12px';
+      var no=document.createElement('button');no.type='button';no.textContent='Cancel';var yes=document.createElement('button');yes.type='submit';yes.textContent='OK';
+      [no,yes].forEach(function(b){b.style.cssText='padding:7px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:#232838;color:inherit;font:inherit;cursor:pointer';});
+      yes.style.background='#3b6cff';row.appendChild(no);row.appendChild(yes);box.appendChild(p);box.appendChild(inp);box.appendChild(row);bg.appendChild(box);document.body.appendChild(bg);inp.focus();inp.select();
+      no.onclick=function(){bg.remove();};box.onsubmit=function(e){e.preventDefault();answers[k]=inp.value;bg.remove();say('Got it — do that again to use it.',6000);};}catch(e){}
+    return null;};
+  window.alert=function(m){say(String(m==null?'':m).slice(0,400),7000);};
+  /* downloads: an <a download> click (GlassBox's downloadBlob and the rest) is handed to the downloads capability */
+  var A=HTMLAnchorElement.prototype,click=A.click;
+  A.click=function(){var a=this,name=a.getAttribute('download');
+    if(name==null||!window.claude||typeof window.claude.use!=='function')return click.call(a);
+    var href=a.href;
+    window.claude.use('downloads').then(function(dl){if(!dl){say('This view cannot save files.');return;}
+      return fetch(href).then(function(r){return r.blob();}).then(function(bl){return dl.save({filename:name||'download',data:bl});})
+        .then(function(){},function(e){if(e&&e.code&&e.code!=='cancelled')say('The file was not saved ('+e.code+').');});})
+      .catch(function(e){say('The file was not saved: '+String(e&&e.message||e));});};
+})();
+</script>

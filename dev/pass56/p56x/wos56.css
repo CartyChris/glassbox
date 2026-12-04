@@ -1,0 +1,181 @@
+/* ═══ pass 56 — WebOS: the dock's icons, Liquid Glass, new themes, widgets, App Store, Activity Monitor ═══ */
+.wos-dockb{position:relative}
+.wos-dglyph{display:inline-grid;place-items:center;line-height:1}
+.wos-dglyph .ic39,.wos-glyph .ic39{width:1em;height:1em}
+.wos-run{display:none;position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.85}
+.wos-dockb.on .wos-run{display:block}
+.wos-dsep{width:1px;align-self:stretch;margin:4px 3px;background:rgba(255,255,255,.2)}
+.wos-win[hidden]{display:none!important}
+.wos-win.max .wos-rz{display:none}
+.wos-blobs{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}
+/* full-size layers that breathe in place: never larger than the desktop, so nothing spills sideways, and only opacity and a
+   scale at or below 1 animate (compositor work, no repaint) */
+.wos-blobs i{position:absolute;inset:0;will-change:transform,opacity;transform-origin:var(--x) var(--y);
+  background:radial-gradient(55% 55% at var(--x) var(--y),var(--c,#7c9cff) 0,transparent 72%);animation:wos56b 44s ease-in-out infinite alternate}
+.wos-blobs i:nth-child(1){--x:16%;--y:20%;--c:var(--b1)}
+.wos-blobs i:nth-child(2){--x:84%;--y:28%;--c:var(--b2);animation-duration:56s;animation-delay:-14s}
+.wos-blobs i:nth-child(3){--x:46%;--y:92%;--c:var(--b3);animation-duration:64s;animation-delay:-27s}
+@keyframes wos56b{0%{transform:scale(.84);opacity:.55}50%{transform:scale(1);opacity:.95}100%{transform:scale(.9);opacity:.72}}
+.wos.no-anim .wos-blobs i{animation:none}
+@media (prefers-reduced-motion:reduce){.wos-blobs i{animation:none}}
+/* a full-screen app hides the wallpaper anyway: stop moving it */
+.wos:has(.wos-win.max:not([hidden])) .wos-blobs i{animation-play-state:paused}
+
+/* ── Liquid Glass material (glass themes, or every theme when "glass everywhere" is on) ── */
+.wos[data-wglassy]{--g-a:.15;--g-b:rgba(255,255,255,.32);--g-hi:rgba(255,255,255,.55);--g-sh:rgba(0,0,0,.28)}
+.wos[data-wglassy][data-wgstyle=clear]{--g-a:.05;--g-b:rgba(255,255,255,.26)}
+.wos[data-wglassy][data-wgstyle=frosted]{--g-a:.30;--g-b:rgba(255,255,255,.4)}
+.wos[data-wglassy] .wos-menubar{margin:8px 10px 0;border-radius:14px;border:1px solid var(--g-b);
+  background:linear-gradient(180deg,rgba(255,255,255,calc(var(--g-a) + .07)),rgba(255,255,255,var(--g-a)));
+  backdrop-filter:blur(var(--g-blur,26px)) saturate(180%);-webkit-backdrop-filter:blur(var(--g-blur,26px)) saturate(180%);
+  box-shadow:inset 0 1px 0 var(--g-hi),0 8px 28px rgba(0,0,0,.16);position:relative;z-index:31}
+.wos[data-wglassy] .wos-icons{padding-bottom:96px}
+.wos[data-wglassy] .wos-dock{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:calc(100% - 24px);
+  padding:8px 10px;border-radius:26px;border:1px solid var(--g-b);z-index:30;overflow:visible;
+  background:linear-gradient(180deg,rgba(255,255,255,calc(var(--g-a) + .08)),rgba(255,255,255,var(--g-a)));
+  backdrop-filter:blur(var(--g-blur,26px)) saturate(190%);-webkit-backdrop-filter:blur(var(--g-blur,26px)) saturate(190%);
+  box-shadow:inset 0 1px 0 var(--g-hi),inset 0 -1px 0 rgba(255,255,255,.14),0 18px 50px var(--g-sh)}
+.wos[data-wglassy] .wos-dock::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 90% at 18% -20%,rgba(255,255,255,.42),transparent 55%)}
+.wos[data-wglassy] .wos-dockin{flex-wrap:nowrap;gap:8px;align-items:flex-end;overflow:visible}
+.wos[data-wglassy] .wos-dockb{width:48px;height:48px;border-radius:14px;font-size:22px;color:#fff;
+  border:1px solid rgba(255,255,255,.38);background:linear-gradient(160deg,hsl(var(--h,220) 82% 62%),hsl(calc(var(--h,220) + 34) 78% 43%));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -10px 18px rgba(0,0,0,.14),0 6px 14px rgba(0,0,0,.24);
+  transition:transform .2s cubic-bezier(.2,.8,.2,1);transform-origin:50% 100%}
+.wos[data-wglassy] .wos-dockb::after{content:attr(data-label);position:absolute;bottom:calc(100% + 14px);left:50%;
+  transform:translate(-50%,4px);padding:4px 9px;border-radius:8px;font-size:11.5px;font-weight:600;white-space:nowrap;color:#fff;
+  background:rgba(18,20,30,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:.15s}
+.wos[data-wglassy] .wos-dockb:hover::after,.wos[data-wglassy] .wos-dockb:focus-visible::after{opacity:1;transform:translate(-50%,0)}
+.wos.g-mag[data-wglassy] .wos-dockb:hover{transform:translateY(-10px) scale(1.3)}
+.wos.g-mag[data-wglassy] .wos-dockb:has(+ .wos-dockb:hover),.wos.g-mag[data-wglassy] .wos-dockb:hover + .wos-dockb{transform:translateY(-4px) scale(1.13)}
+.wos:not(.g-mag)[data-wglassy] .wos-dockb:hover{transform:translateY(-4px)}
+.wos[data-wglassy] .wos-dockb.on .wos-run{display:block;bottom:-8px;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8)}
+.wos[data-wglassy] .wos-dockb.min{opacity:.85;filter:saturate(.7)}
+.wos[data-wglassy] .wos-dsep{background:rgba(255,255,255,.35);margin:6px 4px}
+/* icons as glass tiles */
+.wos.g-tiles .wos-glyph{width:60px;height:60px;border-radius:17px;display:grid;place-items:center;font-size:28px;color:#fff;filter:none;
+  background:linear-gradient(160deg,hsl(var(--h,220) 82% 62%),hsl(calc(var(--h,220) + 34) 78% 43%));border:1px solid rgba(255,255,255,.38);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -12px 20px rgba(0,0,0,.14),0 10px 22px rgba(0,0,0,.26)}
+.wos.g-tiles .wos-icon:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18)}
+.wos.g-tiles .wos-icon:hover .wos-glyph{transform:translateY(-2px);transition:transform .15s}
+.wos[data-wglassy] .wos-name{font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.55)}
+/* windows */
+.wos[data-wglassy] .wos-win{border-radius:18px;border:1px solid var(--g-b);background:rgba(20,22,34,.58);
+  backdrop-filter:blur(calc(var(--g-blur,26px) * 1.25)) saturate(170%);-webkit-backdrop-filter:blur(calc(var(--g-blur,26px) * 1.25)) saturate(170%);
+  box-shadow:inset 0 1px 0 var(--g-hi),0 30px 80px rgba(0,0,0,.34)}
+/* a window showing an app or game is opaque: blurring behind a frame that repaints every frame costs the GPU for nothing */
+.wos[data-wglassy] .wos-win:has(.wos-frame){backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(20,22,34,.96)}
+.wos[data-wglassy] .wos-win.focus{border-color:rgba(255,255,255,.55)}
+.wos[data-wglassy] .wos-win.max{border-radius:0}
+.wos[data-wglassy] .wos-bar{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.03));border-bottom:1px solid rgba(255,255,255,.12);padding:9px 12px}
+.wos[data-wglassy] .wos-body{background:rgba(10,12,22,.5)}
+.wos[data-wglassy] .wos-start,.wos[data-wglassy] .wos-pal,.wos[data-wglassy] .wos-notifpanel{border-radius:18px;border:1px solid var(--g-b);
+  background:rgba(22,24,38,.72);backdrop-filter:blur(var(--g-blur,26px)) saturate(180%);-webkit-backdrop-filter:blur(var(--g-blur,26px)) saturate(180%)}
+
+/* ── the Liquid Glass themes ── */
+.wos[data-wtheme^=liquid] .wos-blobs{display:block}
+.wos[data-wtheme=liquiddark]{background:#090a18;--b1:#4f46e5;--b2:#db2777;--b3:#0ea5a4}
+.wos[data-wtheme=liquidclear]{background:linear-gradient(135deg,#120c2e,#2b0f3f 50%,#06243a);--b1:#ff6a3d;--b2:#7a5cff;--b3:#00c8ff}
+.wos[data-wtheme=liquid]{background:#e6ebf8;color:#14172b;--b1:#8fb0ff;--b2:#ffb1d8;--b3:#8cf0dc}
+.wos[data-wtheme=liquid][data-wglassy]{--g-a:.38;--g-b:rgba(255,255,255,.75);--g-hi:rgba(255,255,255,.95);--g-sh:rgba(40,50,90,.18)}
+.wos[data-wtheme=liquid][data-wglassy][data-wgstyle=clear]{--g-a:.22}
+.wos[data-wtheme=liquid][data-wglassy][data-wgstyle=frosted]{--g-a:.6}
+.wos[data-wtheme=liquid] .wos-menubar,.wos[data-wtheme=liquid] .wos-win,.wos[data-wtheme=liquid] .wos-wd{color:#14172b}
+.wos[data-wtheme=liquid] .wos-win{background:rgba(255,255,255,.6)}
+.wos[data-wtheme=liquid] .wos-win:has(.wos-frame){background:rgba(246,248,253,.97)}
+.wos[data-wtheme=liquid] .wos-body{background:rgba(255,255,255,.66);color:#14172b}
+.wos[data-wtheme=liquid] .wos-bar{border-bottom-color:rgba(20,23,43,.08)}
+.wos[data-wtheme=liquid] .wos-name{color:#14172b;text-shadow:0 1px 2px rgba(255,255,255,.8)}
+.wos[data-wtheme=liquid] .wos-start,.wos[data-wtheme=liquid] .wos-pal,.wos[data-wtheme=liquid] .wos-notifpanel{background:rgba(255,255,255,.78);color:#14172b}
+.wos[data-wtheme=liquid] .wos-s56c,.wos[data-wtheme=liquid] .wos-mong>div{background:rgba(255,255,255,.6);border-color:rgba(20,23,43,.08)}
+.wos[data-wtheme=liquid] .wos-dsep{background:rgba(20,23,43,.18)}
+
+/* ── Windows XP (Luna) ── */
+.wos[data-wtheme=luna]{font-family:Tahoma,'Trebuchet MS',sans-serif;color:#000;
+  background:radial-gradient(ellipse 140% 55% at 28% 100%,#5da130 0 54%,transparent 55%),radial-gradient(ellipse 120% 48% at 90% 104%,#4b8f26 0 52%,transparent 53%),
+    linear-gradient(180deg,#2f6fd6 0%,#7fb2f0 48%,#c7dff8 70%)}
+.wos[data-wtheme=luna] .wos-menubar{display:none}
+.wos[data-wtheme=luna] .wos-name{color:#fff;text-shadow:1px 1px 2px #000}
+.wos[data-wtheme=luna] .wos-win{background:#ece9d8;color:#000;border:3px solid #0831d9;border-radius:8px 8px 0 0;box-shadow:2px 3px 12px rgba(0,0,0,.45)}
+.wos[data-wtheme=luna] .wos-bar{background:linear-gradient(180deg,#0a5fe0,#0a49cf 12%,#0b3fb8 88%,#0a2f8c);color:#fff;font-weight:700;border:0;text-shadow:1px 1px #0a1c5c}
+.wos[data-wtheme=luna] .wd{width:20px;height:20px;border-radius:3px;border:1px solid #fff;background:linear-gradient(180deg,#3d8af7,#1e5fd8)}
+.wos[data-wtheme=luna] .wd.close{background:linear-gradient(180deg,#e5754f,#c4371c)}
+.wos[data-wtheme=luna] .wos-body{background:#fff;color:#000}
+.wos[data-wtheme=luna][data-wdock=taskbar] .wos-dock{background:linear-gradient(180deg,#3168d5,#245edb 8%,#1941a5 92%);border-top:1px solid #0c2f86;padding:3px 6px}
+.wos[data-wtheme=luna][data-wdock=taskbar] .wos-dockb{background:linear-gradient(180deg,#3c81f3,#2a62d9);color:#fff;border:1px solid #1a3f9c;border-radius:3px;height:26px}
+.wos[data-wtheme=luna][data-wdock=taskbar] .wos-dockb.on{background:linear-gradient(180deg,#1e4fb8,#163f99)}
+.wos[data-wtheme=luna] .wos-start-btn{background:linear-gradient(180deg,#4ca64c,#2f8a2f 50%,#257a25);color:#fff;font-style:italic;font-size:15px;
+  border:0;border-radius:0 12px 12px 0;padding:3px 22px 3px 14px;text-shadow:1px 1px 2px #1a4d1a;text-transform:lowercase}
+.wos[data-wtheme=luna][data-wdock=taskbar] .wos-start{border:2px solid #0831d9;border-radius:8px 8px 0 0;background:#fff}
+
+/* ── GNOME (Adwaita) ── */
+.wos[data-wtheme=gnome]{background:radial-gradient(ellipse at 70% 20%,#3d5a98,transparent 60%),linear-gradient(160deg,#1d2433,#2c3a5c 55%,#1a1f2b)}
+.wos[data-wtheme=gnome] .wos-menubar{margin:0;border-radius:0;border:0;background:#000;box-shadow:none;color:#fff;backdrop-filter:none}
+.wos[data-wtheme=gnome] .wos-win{background:#2a2a2a;border-radius:12px;border:1px solid #3a3a3a;backdrop-filter:none}
+.wos[data-wtheme=gnome] .wos-bar{background:#303030;border-bottom:1px solid #1f1f1f}
+.wos[data-wtheme=gnome] .wos-body{background:#1e1e1e}
+.wos[data-wtheme=gnome] .wd{background:#4a4a4a!important;width:14px;height:14px}
+.wos[data-wtheme=gnome] .wos-dock{background:rgba(36,36,36,.86);border-color:rgba(255,255,255,.08);box-shadow:0 12px 34px rgba(0,0,0,.45)}
+.wos[data-wtheme=gnome] .wos-dock::before{display:none}
+
+/* ── widgets ── */
+.wos-widgets{position:absolute;top:14px;right:14px;width:236px;z-index:4;display:flex;flex-direction:column;gap:10px}
+.wos-wd{padding:12px 14px;border-radius:18px;border:1px solid var(--g-b,rgba(255,255,255,.2));
+  background:linear-gradient(180deg,rgba(255,255,255,calc(var(--g-a,.12) + .06)),rgba(255,255,255,var(--g-a,.12)));
+  backdrop-filter:blur(var(--g-blur,26px)) saturate(170%);-webkit-backdrop-filter:blur(var(--g-blur,26px)) saturate(170%);
+  box-shadow:inset 0 1px 0 var(--g-hi,rgba(255,255,255,.4)),0 10px 30px rgba(0,0,0,.16)}
+.wos-wd h4{margin:0 0 6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;opacity:.7}
+.wos-wclock b{display:block;font-size:40px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.wos-wclock span{display:block;margin-top:5px;opacity:.82;font-size:12.5px}
+.wos-wbar{height:6px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
+.wos-wbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#5ee7c8,#7c9cff)}
+.wos-wsub{display:block;font-size:11.5px;opacity:.76;margin-top:6px}
+.wos-wrow{display:flex;gap:8px;align-items:center;width:100%;background:transparent;border:0;color:inherit;padding:5px 4px;border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;text-align:left}
+.wos-wrow:hover{background:rgba(255,255,255,.12)}
+.wos-wrow i{opacity:.6;font-style:normal;font-size:11px}
+
+/* ── App Store ── */
+.wos-store56{display:flex;flex-direction:column;height:100%}
+.wos-s56h{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px 8px;border-bottom:1px solid rgba(127,127,140,.2)}
+.wos-s56h b{font-size:17px}
+.wos .wos-store56 .wos-s56h input[data-w56q][type=search]{flex:1 1 160px;min-width:0;padding:7px 11px;border-radius:10px;border:1px solid rgba(127,127,140,.3);background:rgba(127,127,140,.12);color:inherit;font:inherit;font-size:13px}
+.wos-s56h nav{display:flex;gap:4px;flex-wrap:wrap;width:100%}
+.wos-s56h nav button{background:transparent;border:1px solid transparent;color:inherit;border-radius:9px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;opacity:.72}
+.wos-s56h nav button.on{opacity:1;background:rgba(127,127,140,.16);border-color:rgba(127,127,140,.26)}
+.wos-s56b{flex:1;min-height:0;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.wos-s56b h4{margin:10px 0 2px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;opacity:.65}
+.wos-s56c{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid rgba(127,127,140,.2);background:rgba(127,127,140,.07)}
+.wos-s56c>div{flex:1;min-width:0}
+.wos-s56c b{display:block}
+.wos-s56c i{display:block;font-style:normal;font-size:11.5px;opacity:.6}
+.wos-s56c p{margin:3px 0 0;font-size:12.5px;opacity:.86}
+.wos-s56c p.bad{color:#ff7b7b;opacity:1}
+.wos-s56i{flex:0 0 44px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:21px;color:#fff;
+  background:linear-gradient(160deg,hsl(var(--h,220) 80% 60%),hsl(calc(var(--h,220) + 34) 75% 42%));box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.wos-s56i.mono{font-family:var(--mono);font-size:14px;font-weight:700}
+.wos-s56hero{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:16px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(124,156,255,.26),rgba(255,90,180,.18));border:1px solid rgba(255,255,255,.16)}
+.wos-s56hero>div{flex:1 1 220px;min-width:0}
+.wos-s56hero b{font-size:16px}
+.wos-s56hero p{margin:4px 0 0;font-size:12.5px;opacity:.86}
+.wos-s56note{font-size:12.5px;opacity:.9;padding:9px 11px;border-radius:10px;background:rgba(127,127,140,.09);line-height:1.5}
+
+/* ── Activity Monitor, popped-out placeholder, screensaver ── */
+.wos-mong{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.wos-mong>div{padding:12px;border-radius:12px;background:rgba(127,127,140,.08);border:1px solid rgba(127,127,140,.2)}
+.wos-mong h3{margin:0 0 4px}
+.wos-mong b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.wos-mong i{font-style:normal;font-size:11px;opacity:.62}
+.wos-popped{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;box-sizing:border-box}
+.wos-popped .wos-frow{justify-content:center}
+.wos-saver{position:absolute;inset:0;z-index:80;width:100%;height:100%;cursor:none}
+@media (max-width:640px){.wos[data-wglassy] .wos-dockb{width:40px;height:40px;font-size:18px;border-radius:12px}
+  .wos.g-tiles .wos-glyph{width:52px;height:52px;border-radius:15px;font-size:24px}
+  .wos[data-wglassy] .wos-dockin{overflow-x:auto;max-width:calc(100vw - 48px)}
+  .wos.g-mag[data-wglassy] .wos-dockb:hover,.wos.g-mag[data-wglassy] .wos-dockb:has(+ .wos-dockb:hover),.wos.g-mag[data-wglassy] .wos-dockb:hover + .wos-dockb{transform:none}}
+/* toasts carry their own colours (they inherited the theme's ink: dark text on a dark toast in Luna and Liquid Light) */
+.wos-toast{color:#eef2fb}
+.wos[data-wtheme=liquid] .wos-toast{background:rgba(255,255,255,.9);color:#14172b;border-color:rgba(20,23,43,.1)}
+.wos-desk:has(> .wos-widgets:not([hidden])) .wos-toasts{right:262px}
+.wos[data-wtheme=liquid] .wos-quota{color:#5b4300}
+.wos-widgets[hidden]{display:none}

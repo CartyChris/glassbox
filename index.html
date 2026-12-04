@@ -658,7 +658,7 @@ main{flex:1;overflow:hidden;background:var(--panel);border-top:1px solid var(--e
   border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.06);transition:.14s}
 .wos-dockb:hover{transform:translateY(-4px)}
 .wos-dockb.on{box-shadow:0 0 0 1px rgba(110,168,255,.55)}
-.wos-dockb span{display:none}
+.wos-dockb .wos-dlabel{display:none}   /* pass 56: was `span`, which also hid the icon (emo39 wraps it in a span) */
 .wos-notifpanel{position:absolute;top:8px;right:10px;width:296px;z-index:40;border-radius:13px;
   background:rgba(14,16,28,.95);border:1px solid rgba(255,255,255,.15);overflow:hidden;
   box-shadow:0 20px 54px rgba(0,0,0,.6)}
@@ -840,7 +840,7 @@ main{flex:1;overflow:hidden;background:var(--panel);border-top:1px solid var(--e
 .wos[data-wdock=taskbar] .wos-dockin{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto}
 .wos[data-wdock=taskbar] .wos-dockb{width:auto;height:24px;border-radius:0;font-size:11.5px;padding:0 9px;
   border:2px solid;border-color:#fff #000 #000 #fff;background:#c0c0c0;color:#000;display:flex;align-items:center;gap:5px}
-.wos[data-wdock=taskbar] .wos-dockb span{display:inline}
+.wos[data-wdock=taskbar] .wos-dockb .wos-dlabel{display:inline}
 .wos[data-wdock=taskbar] .wos-dockb:hover{transform:none}
 .wos[data-wdock=taskbar] .wos-start{border:2px solid;border-color:#fff #000 #000 #fff;background:#c0c0c0;color:#000;border-radius:0}
 .wos[data-wtheme=vista]{background:linear-gradient(180deg,#8fd0ff,#12386e)}
@@ -2462,6 +2462,187 @@ iframe.fade54{opacity:0;transition:opacity .25s ease}iframe.fade54.on54{opacity:
 .cu-run{border:1px solid var(--edge);border-radius:9px;padding:6px 10px;margin-top:6px}
 .cu-run summary{cursor:pointer;font-size:12px}
 
+/* ═══ pass 56 — WebOS: the dock's icons, Liquid Glass, new themes, widgets, App Store, Activity Monitor ═══ */
+.wos-dockb{position:relative}
+.wos-dglyph{display:inline-grid;place-items:center;line-height:1}
+.wos-dglyph .ic39,.wos-glyph .ic39{width:1em;height:1em}
+.wos-run{display:none;position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.85}
+.wos-dockb.on .wos-run{display:block}
+.wos-dsep{width:1px;align-self:stretch;margin:4px 3px;background:rgba(255,255,255,.2)}
+.wos-win[hidden]{display:none!important}
+.wos-win.max .wos-rz{display:none}
+.wos-blobs{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}
+/* full-size layers that breathe in place: never larger than the desktop, so nothing spills sideways, and only opacity and a
+   scale at or below 1 animate (compositor work, no repaint) */
+.wos-blobs i{position:absolute;inset:0;will-change:transform,opacity;transform-origin:var(--x) var(--y);
+  background:radial-gradient(55% 55% at var(--x) var(--y),var(--c,#7c9cff) 0,transparent 72%);animation:wos56b 44s ease-in-out infinite alternate}
+.wos-blobs i:nth-child(1){--x:16%;--y:20%;--c:var(--b1)}
+.wos-blobs i:nth-child(2){--x:84%;--y:28%;--c:var(--b2);animation-duration:56s;animation-delay:-14s}
+.wos-blobs i:nth-child(3){--x:46%;--y:92%;--c:var(--b3);animation-duration:64s;animation-delay:-27s}
+@keyframes wos56b{0%{transform:scale(.84);opacity:.55}50%{transform:scale(1);opacity:.95}100%{transform:scale(.9);opacity:.72}}
+.wos.no-anim .wos-blobs i{animation:none}
+@media (prefers-reduced-motion:reduce){.wos-blobs i{animation:none}}
+/* a full-screen app hides the wallpaper anyway: stop moving it */
+.wos:has(.wos-win.max:not([hidden])) .wos-blobs i{animation-play-state:paused}
+
+/* ── Liquid Glass material (glass themes, or every theme when "glass everywhere" is on) ── */
+.wos[data-wglassy]{--g-a:.15;--g-b:rgba(255,255,255,.32);--g-hi:rgba(255,255,255,.55);--g-sh:rgba(0,0,0,.28)}
+.wos[data-wglassy][data-wgstyle=clear]{--g-a:.05;--g-b:rgba(255,255,255,.26)}
+.wos[data-wglassy][data-wgstyle=frosted]{--g-a:.30;--g-b:rgba(255,255,255,.4)}
+.wos[data-wglassy] .wos-menubar{margin:8px 10px 0;border-radius:14px;border:1px solid var(--g-b);
+  background:linear-gradient(180deg,rgba(255,255,255,calc(var(--g-a) + .07)),rgba(255,255,255,var(--g-a)));
+  backdrop-filter:blur(var(--g-blur,26px)) saturate(180%);-webkit-backdrop-filter:blur(var(--g-blur,26px)) saturate(180%);
+  box-shadow:inset 0 1px 0 var(--g-hi),0 8px 28px rgba(0,0,0,.16);position:relative;z-index:31}
+.wos[data-wglassy] .wos-icons{padding-bottom:96px}
+.wos[data-wglassy] .wos-dock{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:calc(100% - 24px);
+  padding:8px 10px;border-radius:26px;border:1px solid var(--g-b);z-index:30;overflow:visible;
+  background:linear-gradient(180deg,rgba(255,255,255,calc(var(--g-a) + .08)),rgba(255,255,255,var(--g-a)));
+  backdrop-filter:blur(var(--g-blur,26px)) saturate(190%);-webkit-backdrop-filter:blur(var(--g-blur,26px)) saturate(190%);
+  box-shadow:inset 0 1px 0 var(--g-hi),inset 0 -1px 0 rgba(255,255,255,.14),0 18px 50px var(--g-sh)}
+.wos[data-wglassy] .wos-dock::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 90% at 18% -20%,rgba(255,255,255,.42),transparent 55%)}
+.wos[data-wglassy] .wos-dockin{flex-wrap:nowrap;gap:8px;align-items:flex-end;overflow:visible}
+.wos[data-wglassy] .wos-dockb{width:48px;height:48px;border-radius:14px;font-size:22px;color:#fff;
+  border:1px solid rgba(255,255,255,.38);background:linear-gradient(160deg,hsl(var(--h,220) 82% 62%),hsl(calc(var(--h,220) + 34) 78% 43%));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -10px 18px rgba(0,0,0,.14),0 6px 14px rgba(0,0,0,.24);
+  transition:transform .2s cubic-bezier(.2,.8,.2,1);transform-origin:50% 100%}
+.wos[data-wglassy] .wos-dockb::after{content:attr(data-label);position:absolute;bottom:calc(100% + 14px);left:50%;
+  transform:translate(-50%,4px);padding:4px 9px;border-radius:8px;font-size:11.5px;font-weight:600;white-space:nowrap;color:#fff;
+  background:rgba(18,20,30,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:.15s}
+.wos[data-wglassy] .wos-dockb:hover::after,.wos[data-wglassy] .wos-dockb:focus-visible::after{opacity:1;transform:translate(-50%,0)}
+.wos.g-mag[data-wglassy] .wos-dockb:hover{transform:translateY(-10px) scale(1.3)}
+.wos.g-mag[data-wglassy] .wos-dockb:has(+ .wos-dockb:hover),.wos.g-mag[data-wglassy] .wos-dockb:hover + .wos-dockb{transform:translateY(-4px) scale(1.13)}
+.wos:not(.g-mag)[data-wglassy] .wos-dockb:hover{transform:translateY(-4px)}
+.wos[data-wglassy] .wos-dockb.on .wos-run{display:block;bottom:-8px;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8)}
+.wos[data-wglassy] .wos-dockb.min{opacity:.85;filter:saturate(.7)}
+.wos[data-wglassy] .wos-dsep{background:rgba(255,255,255,.35);margin:6px 4px}
+/* icons as glass tiles */
+.wos.g-tiles .wos-glyph{width:60px;height:60px;border-radius:17px;display:grid;place-items:center;font-size:28px;color:#fff;filter:none;
+  background:linear-gradient(160deg,hsl(var(--h,220) 82% 62%),hsl(calc(var(--h,220) + 34) 78% 43%));border:1px solid rgba(255,255,255,.38);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -12px 20px rgba(0,0,0,.14),0 10px 22px rgba(0,0,0,.26)}
+.wos.g-tiles .wos-icon:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18)}
+.wos.g-tiles .wos-icon:hover .wos-glyph{transform:translateY(-2px);transition:transform .15s}
+.wos[data-wglassy] .wos-name{font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.55)}
+/* windows */
+.wos[data-wglassy] .wos-win{border-radius:18px;border:1px solid var(--g-b);background:rgba(20,22,34,.58);
+  backdrop-filter:blur(calc(var(--g-blur,26px) * 1.25)) saturate(170%);-webkit-backdrop-filter:blur(calc(var(--g-blur,26px) * 1.25)) saturate(170%);
+  box-shadow:inset 0 1px 0 var(--g-hi),0 30px 80px rgba(0,0,0,.34)}
+/* a window showing an app or game is opaque: blurring behind a frame that repaints every frame costs the GPU for nothing */
+.wos[data-wglassy] .wos-win:has(.wos-frame){backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(20,22,34,.96)}
+.wos[data-wglassy] .wos-win.focus{border-color:rgba(255,255,255,.55)}
+.wos[data-wglassy] .wos-win.max{border-radius:0}
+.wos[data-wglassy] .wos-bar{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.03));border-bottom:1px solid rgba(255,255,255,.12);padding:9px 12px}
+.wos[data-wglassy] .wos-body{background:rgba(10,12,22,.5)}
+.wos[data-wglassy] .wos-start,.wos[data-wglassy] .wos-pal,.wos[data-wglassy] .wos-notifpanel{border-radius:18px;border:1px solid var(--g-b);
+  background:rgba(22,24,38,.72);backdrop-filter:blur(var(--g-blur,26px)) saturate(180%);-webkit-backdrop-filter:blur(var(--g-blur,26px)) saturate(180%)}
+
+/* ── the Liquid Glass themes ── */
+.wos[data-wtheme^=liquid] .wos-blobs{display:block}
+.wos[data-wtheme=liquiddark]{background:#090a18;--b1:#4f46e5;--b2:#db2777;--b3:#0ea5a4}
+.wos[data-wtheme=liquidclear]{background:linear-gradient(135deg,#120c2e,#2b0f3f 50%,#06243a);--b1:#ff6a3d;--b2:#7a5cff;--b3:#00c8ff}
+.wos[data-wtheme=liquid]{background:#e6ebf8;color:#14172b;--b1:#8fb0ff;--b2:#ffb1d8;--b3:#8cf0dc}
+.wos[data-wtheme=liquid][data-wglassy]{--g-a:.38;--g-b:rgba(255,255,255,.75);--g-hi:rgba(255,255,255,.95);--g-sh:rgba(40,50,90,.18)}
+.wos[data-wtheme=liquid][data-wglassy][data-wgstyle=clear]{--g-a:.22}
+.wos[data-wtheme=liquid][data-wglassy][data-wgstyle=frosted]{--g-a:.6}
+.wos[data-wtheme=liquid] .wos-menubar,.wos[data-wtheme=liquid] .wos-win,.wos[data-wtheme=liquid] .wos-wd{color:#14172b}
+.wos[data-wtheme=liquid] .wos-win{background:rgba(255,255,255,.6)}
+.wos[data-wtheme=liquid] .wos-win:has(.wos-frame){background:rgba(246,248,253,.97)}
+.wos[data-wtheme=liquid] .wos-body{background:rgba(255,255,255,.66);color:#14172b}
+.wos[data-wtheme=liquid] .wos-bar{border-bottom-color:rgba(20,23,43,.08)}
+.wos[data-wtheme=liquid] .wos-name{color:#14172b;text-shadow:0 1px 2px rgba(255,255,255,.8)}
+.wos[data-wtheme=liquid] .wos-start,.wos[data-wtheme=liquid] .wos-pal,.wos[data-wtheme=liquid] .wos-notifpanel{background:rgba(255,255,255,.78);color:#14172b}
+.wos[data-wtheme=liquid] .wos-s56c,.wos[data-wtheme=liquid] .wos-mong>div{background:rgba(255,255,255,.6);border-color:rgba(20,23,43,.08)}
+.wos[data-wtheme=liquid] .wos-dsep{background:rgba(20,23,43,.18)}
+
+/* ── Windows XP (Luna) ── */
+.wos[data-wtheme=luna]{font-family:Tahoma,'Trebuchet MS',sans-serif;color:#000;
+  background:radial-gradient(ellipse 140% 55% at 28% 100%,#5da130 0 54%,transparent 55%),radial-gradient(ellipse 120% 48% at 90% 104%,#4b8f26 0 52%,transparent 53%),
+    linear-gradient(180deg,#2f6fd6 0%,#7fb2f0 48%,#c7dff8 70%)}
+.wos[data-wtheme=luna] .wos-menubar{display:none}
+.wos[data-wtheme=luna] .wos-name{color:#fff;text-shadow:1px 1px 2px #000}
+.wos[data-wtheme=luna] .wos-win{background:#ece9d8;color:#000;border:3px solid #0831d9;border-radius:8px 8px 0 0;box-shadow:2px 3px 12px rgba(0,0,0,.45)}
+.wos[data-wtheme=luna] .wos-bar{background:linear-gradient(180deg,#0a5fe0,#0a49cf 12%,#0b3fb8 88%,#0a2f8c);color:#fff;font-weight:700;border:0;text-shadow:1px 1px #0a1c5c}
+.wos[data-wtheme=luna] .wd{width:20px;height:20px;border-radius:3px;border:1px solid #fff;background:linear-gradient(180deg,#3d8af7,#1e5fd8)}
+.wos[data-wtheme=luna] .wd.close{background:linear-gradient(180deg,#e5754f,#c4371c)}
+.wos[data-wtheme=luna] .wos-body{background:#fff;color:#000}
+.wos[data-wtheme=luna][data-wdock=taskbar] .wos-dock{background:linear-gradient(180deg,#3168d5,#245edb 8%,#1941a5 92%);border-top:1px solid #0c2f86;padding:3px 6px}
+.wos[data-wtheme=luna][data-wdock=taskbar] .wos-dockb{background:linear-gradient(180deg,#3c81f3,#2a62d9);color:#fff;border:1px solid #1a3f9c;border-radius:3px;height:26px}
+.wos[data-wtheme=luna][data-wdock=taskbar] .wos-dockb.on{background:linear-gradient(180deg,#1e4fb8,#163f99)}
+.wos[data-wtheme=luna] .wos-start-btn{background:linear-gradient(180deg,#4ca64c,#2f8a2f 50%,#257a25);color:#fff;font-style:italic;font-size:15px;
+  border:0;border-radius:0 12px 12px 0;padding:3px 22px 3px 14px;text-shadow:1px 1px 2px #1a4d1a;text-transform:lowercase}
+.wos[data-wtheme=luna][data-wdock=taskbar] .wos-start{border:2px solid #0831d9;border-radius:8px 8px 0 0;background:#fff}
+
+/* ── GNOME (Adwaita) ── */
+.wos[data-wtheme=gnome]{background:radial-gradient(ellipse at 70% 20%,#3d5a98,transparent 60%),linear-gradient(160deg,#1d2433,#2c3a5c 55%,#1a1f2b)}
+.wos[data-wtheme=gnome] .wos-menubar{margin:0;border-radius:0;border:0;background:#000;box-shadow:none;color:#fff;backdrop-filter:none}
+.wos[data-wtheme=gnome] .wos-win{background:#2a2a2a;border-radius:12px;border:1px solid #3a3a3a;backdrop-filter:none}
+.wos[data-wtheme=gnome] .wos-bar{background:#303030;border-bottom:1px solid #1f1f1f}
+.wos[data-wtheme=gnome] .wos-body{background:#1e1e1e}
+.wos[data-wtheme=gnome] .wd{background:#4a4a4a!important;width:14px;height:14px}
+.wos[data-wtheme=gnome] .wos-dock{background:rgba(36,36,36,.86);border-color:rgba(255,255,255,.08);box-shadow:0 12px 34px rgba(0,0,0,.45)}
+.wos[data-wtheme=gnome] .wos-dock::before{display:none}
+
+/* ── widgets ── */
+.wos-widgets{position:absolute;top:14px;right:14px;width:236px;z-index:4;display:flex;flex-direction:column;gap:10px}
+.wos-wd{padding:12px 14px;border-radius:18px;border:1px solid var(--g-b,rgba(255,255,255,.2));
+  background:linear-gradient(180deg,rgba(255,255,255,calc(var(--g-a,.12) + .06)),rgba(255,255,255,var(--g-a,.12)));
+  backdrop-filter:blur(var(--g-blur,26px)) saturate(170%);-webkit-backdrop-filter:blur(var(--g-blur,26px)) saturate(170%);
+  box-shadow:inset 0 1px 0 var(--g-hi,rgba(255,255,255,.4)),0 10px 30px rgba(0,0,0,.16)}
+.wos-wd h4{margin:0 0 6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;opacity:.7}
+.wos-wclock b{display:block;font-size:40px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.wos-wclock span{display:block;margin-top:5px;opacity:.82;font-size:12.5px}
+.wos-wbar{height:6px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
+.wos-wbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#5ee7c8,#7c9cff)}
+.wos-wsub{display:block;font-size:11.5px;opacity:.76;margin-top:6px}
+.wos-wrow{display:flex;gap:8px;align-items:center;width:100%;background:transparent;border:0;color:inherit;padding:5px 4px;border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;text-align:left}
+.wos-wrow:hover{background:rgba(255,255,255,.12)}
+.wos-wrow i{opacity:.6;font-style:normal;font-size:11px}
+
+/* ── App Store ── */
+.wos-store56{display:flex;flex-direction:column;height:100%}
+.wos-s56h{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px 8px;border-bottom:1px solid rgba(127,127,140,.2)}
+.wos-s56h b{font-size:17px}
+.wos .wos-store56 .wos-s56h input[data-w56q][type=search]{flex:1 1 160px;min-width:0;padding:7px 11px;border-radius:10px;border:1px solid rgba(127,127,140,.3);background:rgba(127,127,140,.12);color:inherit;font:inherit;font-size:13px}
+.wos-s56h nav{display:flex;gap:4px;flex-wrap:wrap;width:100%}
+.wos-s56h nav button{background:transparent;border:1px solid transparent;color:inherit;border-radius:9px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;opacity:.72}
+.wos-s56h nav button.on{opacity:1;background:rgba(127,127,140,.16);border-color:rgba(127,127,140,.26)}
+.wos-s56b{flex:1;min-height:0;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.wos-s56b h4{margin:10px 0 2px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;opacity:.65}
+.wos-s56c{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid rgba(127,127,140,.2);background:rgba(127,127,140,.07)}
+.wos-s56c>div{flex:1;min-width:0}
+.wos-s56c b{display:block}
+.wos-s56c i{display:block;font-style:normal;font-size:11.5px;opacity:.6}
+.wos-s56c p{margin:3px 0 0;font-size:12.5px;opacity:.86}
+.wos-s56c p.bad{color:#ff7b7b;opacity:1}
+.wos-s56i{flex:0 0 44px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:21px;color:#fff;
+  background:linear-gradient(160deg,hsl(var(--h,220) 80% 60%),hsl(calc(var(--h,220) + 34) 75% 42%));box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.wos-s56i.mono{font-family:var(--mono);font-size:14px;font-weight:700}
+.wos-s56hero{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:16px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(124,156,255,.26),rgba(255,90,180,.18));border:1px solid rgba(255,255,255,.16)}
+.wos-s56hero>div{flex:1 1 220px;min-width:0}
+.wos-s56hero b{font-size:16px}
+.wos-s56hero p{margin:4px 0 0;font-size:12.5px;opacity:.86}
+.wos-s56note{font-size:12.5px;opacity:.9;padding:9px 11px;border-radius:10px;background:rgba(127,127,140,.09);line-height:1.5}
+
+/* ── Activity Monitor, popped-out placeholder, screensaver ── */
+.wos-mong{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.wos-mong>div{padding:12px;border-radius:12px;background:rgba(127,127,140,.08);border:1px solid rgba(127,127,140,.2)}
+.wos-mong h3{margin:0 0 4px}
+.wos-mong b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.wos-mong i{font-style:normal;font-size:11px;opacity:.62}
+.wos-popped{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;box-sizing:border-box}
+.wos-popped .wos-frow{justify-content:center}
+.wos-saver{position:absolute;inset:0;z-index:80;width:100%;height:100%;cursor:none}
+@media (max-width:640px){.wos[data-wglassy] .wos-dockb{width:40px;height:40px;font-size:18px;border-radius:12px}
+  .wos.g-tiles .wos-glyph{width:52px;height:52px;border-radius:15px;font-size:24px}
+  .wos[data-wglassy] .wos-dockin{overflow-x:auto;max-width:calc(100vw - 48px)}
+  .wos.g-mag[data-wglassy] .wos-dockb:hover,.wos.g-mag[data-wglassy] .wos-dockb:has(+ .wos-dockb:hover),.wos.g-mag[data-wglassy] .wos-dockb:hover + .wos-dockb{transform:none}}
+/* toasts carry their own colours (they inherited the theme's ink: dark text on a dark toast in Luna and Liquid Light) */
+.wos-toast{color:#eef2fb}
+.wos[data-wtheme=liquid] .wos-toast{background:rgba(255,255,255,.9);color:#14172b;border-color:rgba(20,23,43,.1)}
+.wos-desk:has(> .wos-widgets:not([hidden])) .wos-toasts{right:262px}
+.wos[data-wtheme=liquid] .wos-quota{color:#5b4300}
+.wos-widgets[hidden]{display:none}
 </style>
 <style id="ds36">
 /* ═══════════════════ PASS 36 — DESIGN SYSTEM ═══════════════════
@@ -4799,7 +4980,7 @@ html,body{overscroll-behavior:none}
       </div>
       <div class="card">
         <h3>Live preview <span class="muted" id="dev-current"></span></h3>
-        <div class="devstage"><iframe id="dev-frame" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div>
+        <div class="devstage"><iframe id="dev-frame" sandbox="allow-scripts allow-modals allow-forms allow-popups allow-pointer-lock"></iframe></div>
       </div>
       <div id="dev-results"></div>
       <div class="card">
@@ -4898,7 +5079,7 @@ html,body{overscroll-behavior:none}
           <span class="mini" id="st-errcount"></span>
           <button class="btn ghost small" id="st-fixit">🔧 Fix errors with AI</button>
         </div>
-        <iframe id="st-frame" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
+        <iframe id="st-frame" sandbox="allow-scripts allow-modals allow-forms allow-popups allow-pointer-lock"></iframe>
         <div class="st-console" id="st-console"></div>
         <div class="stx-panel" id="stx-panel"></div>
       </div>
@@ -9688,7 +9869,7 @@ function initThree(){
     $('#i3-go').disabled=false;
     if(!r.ok){$('#i3-out').innerHTML='<p class="help">✗ '+esc(r.error)+'</p>';return;}
     $('#i3-out').innerHTML=`<p class="help">✓ built${r.cost?' · '+cash(r.cost):''}</p>
-      <iframe id="i3-frame" sandbox="allow-scripts allow-modals" style="width:100%;height:44vh;border:0;border-radius:12px;background:#0b0f16"></iframe>
+      <iframe id="i3-frame" sandbox="allow-scripts allow-modals allow-pointer-lock" style="width:100%;height:44vh;border:0;border-radius:12px;background:#0b0f16"></iframe>
       <div class="row" style="gap:8px;margin-top:8px">
         <button class="btn ghost small" id="i3-dl">⬇ Export .js</button>
         <button class="btn ghost small" id="i3-studio">→ Send to Studio</button></div>
@@ -16214,30 +16395,44 @@ const CONNECTOR_PRESETS=[
      can do anything. A probe that only checks "is the MCP server up" will report healthy while
      every call fails, because the server is up and Blender is not. */
   {id:'blender',label:'Blender — modelling & export',kind:'mcp-stdio',icon:'🧊',
-   cmd:'uvx blender-mcp',
+   cmd:'uvx mcp-for-blender',
    hint:'Drive Blender from here: build and inspect scenes, assign materials, render, and import '+
         'or export assets (GLB/GLTF/FBX/OBJ) between Blender and this app. Needs the Blender '+
         'add-on installed AND Blender running with its socket listening — the MCP server alone is '+
-        'not enough. Several forks exist with very different tool counts; check which one you '+
-        'installed before trusting a tool name.',
+        'not enough. The project (github.com/ahujasid/blender-mcp) was renamed mcp-for-blender; `uvx blender-mcp` still names the old '+
+        'release. For Blender with no window, use the headless connector below.',
    authLabel:''},
   {id:'unity',label:'Unity — editor bridge',kind:'mcp-stdio',icon:'🎮',
-   cmd:'uvx unity-mcp',
+   cmd:'uvx --from mcpforunityserver mcp-for-unity --transport stdio',
    hint:'Controls the Unity Editor: scenes, GameObjects, components, assets, play mode and the '+
         'console. Requires the Unity-side package installed in the project and the Editor open — '+
-        'it drives the Editor, not a built game.',
+        'it drives the Editor, not a built game. Package: github.com/CoplayDev/unity-mcp (Package Manager → add from git URL, or '+
+        '`openupm add com.coplaydev.unity-mcp`). Needs Python 3.10+ and uv.',
    authLabel:''},
   {id:'unreal',label:'Unreal Engine — editor bridge',kind:'mcp-stdio',icon:'🕹',
-   cmd:'uvx unreal-mcp',
+   cmd:'npx -y @runreal/unreal-mcp',
    hint:'Controls the Unreal Editor through its Python/remote-control surface: actors, blueprints, '+
         'levels and assets. Needs the Python Editor Script Plugin and Remote Control enabled in '+
-        'the project.',
+        'the project (Project Settings → Python → enable Remote Execution; keep it bound to 127.0.0.1). '+
+        'Tools: editor_run_python, editor_list_assets, editor_export_asset. A plugin-based alternative with more tools: '+
+        'github.com/flopperam/unreal-engine-mcp.',
    authLabel:''},
   {id:'godot',label:'Godot — editor bridge',kind:'mcp-stdio',icon:'🤖',
-   cmd:'uvx godot-mcp',
+   cmd:'npx -y @coding-solo/godot-mcp',
    hint:'Drives the Godot editor and project: scenes, nodes, scripts and running the project. '+
         'Godot is the most scriptable of the three from outside, but the MCP servers for it are '+
-        'younger — expect a smaller tool surface.',
+        'younger — expect a smaller tool surface. Set GODOT_PATH if it cannot find Godot (github.com/Coding-Solo/godot-mcp).',
+   authLabel:''},
+  {id:'blender-headless',label:'Blender — headless (no window)',kind:'mcp-stdio',icon:'🧊',
+   cmd:'uvx blender-mcp-server',
+   hint:'Runs Blender with no window (blender -b) for scripted modelling, conversion and renders — for CI and agents. '+
+        'github.com/djeada/blender-mcp-server; its README lists the transport flags (headless runs each script in its own blender -b). '+
+        'Blender must be installed and on PATH.',
+   authLabel:''},
+  {id:'threejs-devtools',label:'three.js — live scene inspector',kind:'mcp-stdio',icon:'🧩',
+   cmd:'npx -y threejs-devtools-mcp',
+   hint:'Lets a model inspect and change a running three.js scene (objects, materials, lights, cameras) through a bridge in the '+
+        'page. Needs the app\'s dev server running and its tab open with the bridge added — it reads a live page, not files.',
    authLabel:''},
   {id:'mnemosyne',label:'Mnemosyne — memory',kind:'mcp-stdio',icon:'🏛',
    cmd:'python3 -m mnemosyne.mcp',
@@ -23387,7 +23582,7 @@ async function brainWrite(model,title,raw,kind){
    the model can open with the load_skill tool. Most turns now carry one or two skill bodies
    instead of six. */
 function skillsPick(query,limit,list){
-  const on=(list||SKILLS).filter(s=>s.on&&s.body);
+  const on=(list||SKILLS).filter(s=>s.on&&s.body&&!sk55Held(s));
   const max=limit||20000;
   if(!on.length)return{full:[],index:[],used:0};
   const q=bmTokens(query||'');
@@ -23406,8 +23601,13 @@ function skillsPick(query,limit,list){
   }
   return{full,index,used};
 }
+/* pass 55: the skills a request calls for (sk55Auto) come first; the rest as before. */
 function skillsBlock(limit,query){
-  const on=SKILLS.filter(s=>s.on&&s.body);
+  const a55=sk55Auto(query,Math.min(9000,limit||9000)),b55=skillsBlock0(limit,query);
+  return a55?(a55+(b55?'\n\n'+b55:'')):b55;
+}
+function skillsBlock0(limit,query){
+  const on=SKILLS.filter(s=>s.on&&s.body&&!sk55Held(s));
   if(!on.length)return '';
   const max=limit||20000;
   if(query==null){
@@ -23603,7 +23803,184 @@ if(!store.get('skillsSeeded6',false)){
    What is persisted now is the DELTA. An unedited seeded skill is stored as a stub and
    rehydrated from the constant on load; edit one and the changed body is stored, because at
    that point it is the user's work and not ours. */
-const SEED_ALL=[].concat(SEED_SKILLS,SEED_SKILLS_2,SEED_SKILLS_3,SEED_SKILLS_4,SEED_SKILLS_5,SEED_SKILLS_6);
+/* ═══ PASS 55 — skills that load themselves when a request needs them ═══
+   App UI/UX craft, 3D asset sources, headless 3D pipelines and Next.RS. Seeded ON, but held back from every prompt
+   (SK55_AUTO) and attached only when the request matches the skill's trigger (sk55Auto), so they cost nothing on
+   unrelated work. Switch one off in Plugins → Skills and it is never attached. Next.RS is stricter: it is attached in
+   full only when the person names it (or picks the Next.RS target); when a request only asks for something Next.RS is
+   good at, the model is told it exists and may OFFER it, never switch to it. */
+const SEED_SKILLS_7=[
+{name:'app-ui-ux-craft',cat:'design',desc:'Ship app and website UI that looks and behaves like top-tier products: layout grid, type scale, spacing, colour tokens with dark mode, every state (empty, loading, error, offline), motion that respects reduced-motion, 44-pt touch targets, safe areas, keyboard and screen-reader access. Use when building or polishing any app screen, website, dashboard, game menu or HUD.',
+body:`# App UI/UX craft
+
+Good UI is mostly the absence of small mistakes. Work through this list on every screen you build.
+
+## Structure first
+- One primary action per screen, visually dominant; secondary actions are quieter (ghost/outline), destructive ones are separated and confirm or undo.
+- Use a layout grid: 4-pt base, spacing from the scale 4·8·12·16·24·32·48·64. Never arbitrary gaps.
+- Content width 60–75 characters for reading; cards and lists align to the same left edge.
+- Group by proximity before borders; borders before boxes; boxes before colour.
+
+## Type
+- One family (system UI stack or one well-made sans) plus a mono for code/numbers. Scale ~1.2: 12·14·16·20·24·32·40.
+- Body 16 px on phones (iOS zooms inputs under 16 px). Line height 1.4–1.6 body, 1.1–1.25 headings.
+- Weight and colour make hierarchy; size is the last resort. Numbers that change use tabular figures.
+
+## Colour and theme
+- Define tokens (--bg, --panel, --ink, --ink2, --line, --accent, --good, --warn, --bad) and redefine them for dark mode; never hard-code a colour in a component.
+- Text contrast ≥ 4.5:1 (3:1 for large text and UI icons). Do not signal with colour alone: add an icon or word.
+- One accent. Saturated colour is for what you want tapped.
+
+## Every state, not just the happy one
+- Empty (what this is + the one action that fills it), loading (skeleton matching the final layout, not a spinner in a void), error (what happened, what to do, a retry), offline, partial, too much content (long names, 10 000 rows), permission denied.
+- Forms: label above field, inline validation after blur, keep what was typed on error, primary button names the outcome ("Create project", not "Submit").
+
+## Touch, phones and safe areas
+- Targets ≥ 44×44 pt with ≥ 8 pt between. Thumb zone: primary actions low on phones.
+- Respect env(safe-area-inset-*) and viewport-fit=cover; use 100dvh not 100vh; no horizontal page scroll at 320 px.
+- Bottom sheets and tab bars on phones; side panels and split views on wide screens.
+
+## Motion
+- 150–250 ms, ease-out entering, ease-in leaving; animate opacity and transform only.
+- prefers-reduced-motion: remove movement and keep the state change. Never flash: no more than 3 flashes a second (WCAG 2.3.1); fade, do not strobe.
+
+## Access
+- Real buttons and links; visible focus ring; logical tab order; Escape closes; aria-label on icon-only buttons; live regions for async results.
+
+## References worth matching
+Apple Human Interface Guidelines, Material Design 3, the Radix and shadcn/ui component behaviours, WAI-ARIA Authoring Practices for widgets. Copy their behaviour and spacing logic, never their branding.
+
+## Before you call it done
+Check at 320, 390, 768 and 1440 px wide, light and dark, keyboard only, with the longest real content, and with the network off.`},
+{name:'3d-asset-sources',cat:'3d',desc:'Where to get real, legally reusable 3D models, textures and HDRIs for games and 3D apps, and how to make them web-ready: CC0 libraries, licence checks, glTF/GLB with meshopt or Draco, KTX2 textures, LODs. Use when a request needs 3D models, props, characters, environments, materials or skies rather than primitive shapes.',
+body:`# 3D asset sources and the web-ready pipeline
+
+Prefer a real asset over a box with a colour. Use these, in this order, and record each asset's source and licence in the project (ASSETS.md or a credits screen).
+
+## CC0 (no attribution required)
+- Poly Haven: models, PBR textures, HDRIs (polyhaven.com; API at api.polyhaven.com).
+- ambientCG: PBR materials and HDRIs (ambientcg.com).
+- Kenney: game-ready low-poly kits, UI, audio (kenney.nl).
+- Quaternius: stylised characters (often rigged and animated), animals, props (quaternius.com).
+- Smithsonian Open Access 3D: scanned objects marked CC0 (3d.si.edu). Check each item's CC0 flag.
+
+## Reference and test models
+- KhronosGroup/glTF-Sample-Assets on GitHub: canonical glTF test models (each has its own licence file).
+
+## Attribution licences (allowed if you credit)
+- Sketchfab downloadable models filtered by CC BY / CC0. CC BY needs the author's name and a link in the credits. Never use "Editorial" or NC (non-commercial) assets in something that may be sold.
+
+## Generated assets
+- Image-to-3D and text-to-3D services (Tripo, Meshy, Rodin and others) need the person's key; say so rather than inventing a model. Treat output as a draft: check scale, pivot, normals and polycount.
+
+## Making it web-ready
+1. Units: metres, Y-up, pivot at the base, facing +Z (three.js convention); apply transforms.
+2. Export GLB. Optimise with glTF-Transform: \`npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress ktx2\` (or Draco). Load meshopt/KTX2/Draco decoders in three.js (MeshoptDecoder, KTX2Loader, DRACOLoader).
+3. Budgets for phones: ≤ 100k triangles on screen, textures 1024–2048 px, ≤ 100 draw calls; instancing for repeats; LODs for anything seen from afar.
+4. PBR: base colour in sRGB, everything else linear; an HDRI (PMREM) for lighting; ACES or AgX tone mapping.
+
+## Never
+Embed a model you have not checked the licence of, hot-link third-party CDNs for assets in a shipped build, or claim an asset is CC0 without seeing it marked so.`},
+{name:'headless-3d-pipelines',cat:'3d',desc:'Drive 3D tools without a screen or through MCP: Blender (blender -b -P, MCP servers), Unity (-batchmode -nographics, MCP for Unity), Unreal (Python remote execution, commandlets, MCP), Godot (--headless, MCP), three.js under Playwright, and Rust/Zig/Python/Go 3D engines (Bevy, wgpu, three-d, Fyrox, Mach, raylib, Panda3D, Ursina, ModernGL, G3N). Use when a request asks to generate, convert, render or test 3D content from code, a CI job or an agent.',
+body:`# Headless 3D pipelines
+
+Two ways to drive a 3D tool from an agent: run it headless from the command line (repeatable, CI-friendly), or talk to a running editor through an MCP server (interactive). Use headless when the result is a file; use MCP when a person is watching the editor.
+
+## Blender
+- Headless: \`blender -b -P script.py -- args\` (bpy). Render: \`blender -b scene.blend -E CYCLES -o //out_#### -f 1\`. Export: \`bpy.ops.export_scene.gltf(filepath=..., export_format='GLB')\`.
+- MCP (editor open, add-on listening): \`uvx mcp-for-blender\` (github.com/ahujasid/blender-mcp, formerly \`uvx blender-mcp\`). Headless MCP servers that start \`blender -b\` themselves exist (for example github.com/djeada/blender-mcp-server); check the README for its flags.
+## Unity
+- Headless: \`Unity -batchmode -nographics -projectPath P -executeMethod Build.Run -quit -logFile -\`.
+- MCP: package from github.com/CoplayDev/unity-mcp in the project, server \`uvx --from mcpforunityserver mcp-for-unity --transport stdio\`; the Editor must be open.
+## Unreal Engine 5
+- Headless: \`UnrealEditor-Cmd Project.uproject -run=pythonscript -script=do.py\` or \`-ExecutePythonScript=\`; \`-RenderOffscreen\` for rendering without a window.
+- MCP: \`npx -y @runreal/unreal-mcp\` (enable Python Editor Script Plugin and Python Remote Execution; keep it bound to 127.0.0.1). Plugin-based alternative: github.com/flopperam/unreal-engine-mcp.
+## Godot 4
+- Headless: \`godot --headless --path P --script tool.gd\`, export with \`--export-release "Web" build/index.html\`.
+- MCP: \`npx @coding-solo/godot-mcp\` (set GODOT_PATH if it cannot find Godot).
+## three.js and the web
+- Test and screenshot with Playwright (Chromium uses SwiftShader without a GPU; WebGPU needs a real adapter). Wait for the first rendered frame before measuring.
+- Live scene inspection from an agent: threejs-devtools-mcp (a browser bridge; needs the dev server and a tab open).
+## Native engines by language
+- Rust: Bevy (ECS, wgpu; headless with MinimalPlugins + ScheduleRunnerPlugin), wgpu (offscreen render to a texture and copy to a buffer), three-d (WebGL2/WebGPU, compiles to wasm), Fyrox (editor + engine), macroquad (simple, wasm-friendly).
+- Zig: Mach engine (hexops/mach), raylib via raylib-zig, the zig-gamedev libraries.
+- Python: Panda3D (offscreen buffers, \`window-type offscreen\`), Ursina (on Panda3D), ModernGL (standalone headless contexts), pyrender/Open3D for offline rendering.
+- Go: G3N (g3n/engine), raylib-go, Ebitengine for 2D.
+## Rules
+Pin tool versions in the script. Write outputs to a known folder and check the files exist and are non-empty. Never claim a render or export worked without opening the result (file size, a screenshot, or a re-import).`},
+{name:'nextrs-forge',cat:'framework',desc:'Build apps with Next.RS (the forge CLI): Rust-native React with app/ routing, loaders, API routes, WebSockets, forge:ai/game/store/file/realtime modules, and server, static or single self-contained HTML builds; forge pack turns any page or component into one offline file. Use ONLY when the person asks for Next.RS / forge, or after they accept it as an option.',
+body:`# Next.RS (forge)
+
+Next.RS is a Rust-native React framework. The CLI is \`forge\`. Install: \`cargo install --git https://github.com/CartyChris/Next.RS\`. Start: \`forge new my-app --template react\` (templates: react, jsx, vanilla, three, ai, pixel, arena), then \`npm install && forge dev\`.
+
+## Layout
+app/ (routes), public/ (served as-is), forge.config.json (optional; unknown keys are an error), package.json (npm deps), .env (only names listed in server.env are exposed).
+
+## Routing (directories under app/)
+page.(tsx|jsx|ts|js) is the page; layout.* wraps pages below; loader.* is server-only data; route.* is an API endpoint (not in the same directory as a page); not-found.* in app/ only. [slug] one segment, [...path] catch-all, (group) organises without changing the URL, _private is ignored. TS is preferred when several extensions exist.
+
+## Pages
+React: default export component, optional \`export const meta = {title, description, ...}\`, \`ssr = false\` for client-only (WebGL/three.js at module scope), \`revalidate = seconds\`, \`Loading\`, \`ErrorBoundary\`.
+Vanilla: \`export const render = ({data, params}) => html\` (SSR/prerender) and/or \`export function mount(el, ctx) { ...; return cleanup }\`. Canvas games use mount.
+
+## Data and APIs
+loader({params, url, searchParams, request, env, signal}) returns JSON; read it with useData() or ctx.data. \`export const staticParams\` lists params to prerender for static/single-html. route.ts exports GET/POST/...; plain values become JSON; pass ctx.signal on to fetch. \`export const socket = {open, message, close}\` for WebSockets; publish/subscribe via forge:realtime.
+
+## Modules
+forge:navigation (Link, navigate, useParams...), forge:data, forge:cache, forge:store (usePersistentState), forge:ai (chat, runAgent over openai/anthropic/gemini/ollama/mock), forge:realtime, forge:file (openFile, saveFile, useDrop, useDocument, saveSelf for self-saving single files), forge:game (loop, input, fit).
+
+## Builds
+\`forge build\` (server, run with forge start), \`--target static\` (dist/, any static host), \`--target single-html\` (dist/index.html: one file, works from file:// offline, hash routing, assets inlined, compressed automatically). \`forge dev --target single-html\` develops against the real single file. No dynamic import() of app code in single-html; import assets from code (public/ is not included).
+\`forge pack page.html\` or \`forge pack Component.tsx\` makes any page or one component into one offline file (CDN URLs become verified npm packages).
+
+## Security defaults
+CSP on, eval off; server fetches only to hosts in server.allowFetch; keys only from env names in server.env, never in client code.
+
+## Writing for it here
+Return files as ===FILE: path=== blocks: package.json, forge.config.json if needed, app/layout.tsx, app/page.tsx, app/**/loader.ts and route.ts, and a README with the exact forge commands. For a game, use a vanilla page with mount() and forge:game, or a React page with ssr = false and three.js.`}];
+/* Held back from every prompt; attached by sk55Auto when the request matches. */
+const SK55_AUTO=new Set(SEED_SKILLS_7.map(k=>k.name));
+if(!store.get('skillsSeeded7',false)){
+  const have=new Set(SKILLS.map(s=>s.name));
+  SEED_SKILLS_7.forEach(k=>{
+    if(have.has(k.name))return;
+    SKILLS.push({id:uid(),name:k.name,desc:k.desc,body:k.body,tags:['seed','pass55','auto',k.cat],on:true,chars:k.body.length});
+  });
+  saveSkills();store.set('skillsSeeded7',true);
+}
+
+/* ═══════════════════ PASS 55 — skills that attach themselves; Next.RS only when asked ═══════════════════ */
+/* PURE. Which held-back skills a request calls for. Next.RS: 'use' when the person names it (or chose the Next.RS target),
+   'offer' when they only ask for something it does well (one offline file, a self-saving document, Rust-native React). */
+const SK55_TRIG={
+  'app-ui-ux-craft':[/\b(build|make|create|design|redesign|polish|improve|restyle|style|lay ?out|mock ?up|prototype|fix the look)\b/i,
+    /\b(ui|ux|interface|screen|dashboard|landing page|website|web ?app|app|menu|hud|onboarding|form|settings page|component|navbar|tab bar|dark mode|theme)s?\b/i],
+  '3d-asset-sources':[/\b(3d|three\.?js|webgl|webgpu|glb|gltf|fbx|mesh(?:es)?|pbr|hdri|skybox|low[- ]poly|game (?:assets?|models?|characters?|props?|levels?|worlds?))\b/i],
+  'headless-3d-pipelines':[/\b(blender|unity|unreal|ue5|godot|bevy|wgpu|three-d|fyrox|macroquad|mach engine|raylib|panda3d|ursina|moderngl|g3n|ebiten(?:gine)?|batchmode|render farm)\b/i]};
+const NRS55_USE=/\bnext\s*\.?\s*rs\b|\bforge\s+(?:new|dev|build|pack|start)\b|\bforge:(?:ai|game|store|file|realtime|navigation|data|cache)\b/i;
+const NRS55_FIT=/\bself[- ]saving\b|\bsaves? (?:a copy of )?itself\b|\brust[- ]native react\b|\b(?:single|one)[- ](?:self[- ]contained )?(?:html )?file\b[^.]{0,60}\b(?:offline|file:\/\/|no server)\b|\b(?:offline|file:\/\/)\b[^.]{0,60}\b(?:single|one)[- ](?:html )?file\b|\bpack (?:this|the|a|my) (?:page|demo|component|prototype)\b/i;
+function sk55Want(query){
+  const q=String(query||''),out=[];if(!q.trim())return out;
+  Object.keys(SK55_TRIG).forEach(n=>{if(SK55_TRIG[n].every(r=>r.test(q)))out.push({name:n,how:'use'});});
+  if(NRS55_USE.test(q))out.push({name:'nextrs-forge',how:'use'});else if(NRS55_FIT.test(q))out.push({name:'nextrs-forge',how:'offer'});
+  return out;
+}
+/* The block a prompt gets: matching held-back skills that are switched on, within a budget. */
+function sk55Auto(query,budget){
+  const want=sk55Want(query);if(!want.length)return '';
+  let left=budget||9000;const parts=[];
+  for(const w of want){
+    const s=(typeof SKILLS!=='undefined'?SKILLS:[]).find(x=>x.name===w.name&&x.on&&x.body);if(!s)continue;
+    if(w.how==='offer'){parts.push('NEXT.RS IS AVAILABLE — the person\'s own framework (Rust-native React; `forge build --target single-html` makes one offline file; `forge pack` packs any page). '+
+      'Do NOT switch to it. If it would clearly serve this request, mention it in one sentence as an option they can ask for; otherwise say nothing about it.');continue;}
+    const chunk='--- SKILL: '+s.name+' ---\n'+s.body;if(chunk.length>left)continue;parts.push(chunk);left-=chunk.length;
+  }
+  return parts.length?'SKILLS FOR THIS REQUEST — treat these as your own operating rules:\n\n'+parts.join('\n\n'):'';
+}
+/* Held back from prompts that do not say what they are for (no query). */
+function sk55Held(s){return !!s&&typeof SK55_AUTO!=='undefined'&&SK55_AUTO.has(s.name);}
+
+const SEED_ALL=[].concat(SEED_SKILLS,SEED_SKILLS_2,SEED_SKILLS_3,SEED_SKILLS_4,SEED_SKILLS_5,SEED_SKILLS_6,SEED_SKILLS_7);
 const SEED_BY_NAME=new Map(SEED_ALL.map(k=>[k.name,k]));
 SEED_READY=true;
 function skillsSlim(list){
@@ -24623,6 +25000,7 @@ async function streamChat(a,onUpdate,signal,label){
 async function streamChat0(a,onUpdate,signal,label){
   const m=a&&a.model;
   if(a&&!a._lr48&&lr48Applies(m))return lr48Run(a,onUpdate,signal,label);   /* pass 48: nothing a model writes is lost */
+  if(m&&cs55Id(m))return cs55Chat(a,onUpdate,signal);   /* pass 55: Claude on your plan (Artifact build) */
   if(m&&/^unkernel\//.test(m))return uk46CliChat(a,onUpdate,signal);
   /* pass 47: a model on this device answers on this device or says why it cannot — it is never handed to a cloud model,
      because the person chose it so that nothing they type leaves the device */
@@ -24939,6 +25317,7 @@ function modelRunnable(model,st){
   const S=st||{apiKey:API_KEY,providers:PROVIDERS};
   if(!model)return false;
   if(model==='browser/gemini-nano'||/^gguf\//.test(model))return dev47CanRun(model);
+  if(cs55Id(model))return cs55Here();
   if(/^unkernel\//.test(model))return !!(typeof UK46!=='undefined'&&(UK46.clis||[]).includes(model.slice(9))&&uk46Support().ok);
   if(model===KL45_ID)return kl45Avail(S.providers,S.bridge!=null?S.bridge:bridgeUp36(),(S.catalog||[]).filter(m=>m&&m._local).length);
   const head=String(model).split('/')[0];
@@ -26964,7 +27343,7 @@ async function runBuilder(model,msg,el,label,capOverride,sysOverride,extraOpts){
      before it stays a cache hit. */
   // extraOpts goes last so a caller (e.g. voting) can override temperature or opt out of the
   // response cache — N identical cached replies would defeat the entire point of sampling.
-  const acc=await streamComplete(Object.assign({
+  const acc=await uc55Call(Object.assign({   /* pass 55: Ultracode when it is on for this section */
       model,
       messages:cacheOrderedMessages({model,noCache:OPS.cache&&OPS.cache.on===false,
         stable:[sysOverride||BUILDER_SYS,typeSteer(RS&&RS.projType),slopSteer37(),
@@ -35772,6 +36151,52 @@ function gauntletCases(g){
     antiWhat:'and a case that does not exist has no block',
     anti:()=>g.gfx54CaseBlock("add({id:'one'})",'zzz'),antiExpect:v=>v===null});
 
+  add({id:'claude-plan-turns-start-and-end-on-user',sub:'models',uses:['cs55Turns','cs55Effort','cs55Opts'],
+    what:'a conversation sent to Claude on your plan starts and ends on a user turn with the instructions first, and effort and model map to what the runtime takes',
+    run:()=>{const t=g.cs55Turns([{role:'system',content:'S'},{role:'assistant',content:'hi'},{role:'user',content:'q'},{role:'assistant',content:'a'}]);
+      const o=g.cs55Opts('claudeai/claude-opus-5-5','high',false);
+      return [t[0].role,/STANDING/.test(t[0].content),t[t.length-1].role,t.length,g.cs55Effort('xhigh'),g.cs55Effort('minimal'),g.cs55Effort(''),o.model,o.fast,g.cs55Opts('claudeai/claude-haiku-5-5').modelTier].join('|');},
+    expect:v=>v==='user|true|user|5|high|low||claude-opus-5-5|false|quick',
+    antiWhat:'and a conversation too big for one call loses its oldest turns, not its newest',
+    anti:()=>{const t=g.cs55Turns(Array.from({length:40},(_,i)=>({role:'user',content:'m'+i+' '+'x'.repeat(5000)})),'',50000);return t.length<40&&t.reduce((n,x)=>n+x.content.length,0)<=50000&&/^m39 /.test(t[t.length-1].content);},antiExpect:v=>v===true});
+  add({id:'ultracode-reads-plans-and-verdicts',sub:'agents',uses:['uc55Plan','uc55Verdict','uc55Budget'],
+    what:'Ultracode turns any planner reply into distinct parts and any reviewer reply into a verdict, and says how many calls a setup can make',
+    run:()=>[g.uc55Plan('{"parts":[{"title":"A","task":"a"},{"title":"B","task":"b"},{"title":"a","task":"dup"}]}',3).length,
+      g.uc55Plan('1. one thing\n2. two things\n3. three\n4. four',2).map(p=>p.title).join(','),g.uc55Plan('no idea',3)[0].title,
+      g.uc55Verdict('{"ok":false,"problems":["x breaks"]}').ok,g.uc55Verdict('OK, looks right').ok,g.uc55Budget(3,true,true)].join('|'),
+    expect:v=>v==='2|one thing,two things|the whole request|false|true|13',
+    antiWhat:'and a plan never has more parts than workers',
+    anti:()=>g.uc55Plan(JSON.stringify({parts:Array.from({length:10},(_,i)=>({title:'p'+i}))}),3).length,antiExpect:v=>v===3});
+  add({id:'skills-attach-only-when-asked',sub:'skills',uses:['sk55Want','sk55Held'],
+    what:'design, 3D and headless-3D skills attach only to requests that need them, and Next.RS only when named (offered, never used, when a request merely fits it)',
+    run:()=>{const w=q=>g.sk55Want(q).map(x=>x.name+(x.how==='offer'?'?':'')).join(',');
+      return [w('which AI model is best for coding?'),w('build a dashboard app with dark mode'),w('make a low-poly game in three.js'),w('export the scene from Blender'),
+        w('build me a todo list'),w('build the todo app with Next.RS'),w('one html file that works offline please')].join('|');},
+    expect:v=>v==='|app-ui-ux-craft|3d-asset-sources|headless-3d-pipelines||app-ui-ux-craft,nextrs-forge|nextrs-forge?',
+    antiWhat:'and only these skills are held back from prompts that do not say what they are for',
+    anti:()=>[g.sk55Held({name:'nextrs-forge'}),g.sk55Held({name:'fable-mode'})].join('|'),antiExpect:v=>v==='true|false'});
+
+  add({id:'webos-dock-keeps-pins-then-running',sub:'webos',uses:['wos56DockList','wos56Hue'],
+    what:'the WebOS dock shows pinned apps that exist, then running apps that are not pinned, and each app keeps one tile colour',
+    run:()=>[g.wos56DockList(['a','zz','b'],['a','b','c','d'],['c','a']).join(','),g.wos56Hue('files')===g.wos56Hue('files'),g.wos56Hue('x')>=0&&g.wos56Hue('x')<360].join('|'),
+    expect:v=>v==='a,b,c|true|true',
+    antiWhat:'and with nothing pinned it shows only what is running',
+    anti:()=>g.wos56DockList([],['a','b'],['b']).join(','),antiExpect:v=>v==='b'});
+  add({id:'games-ask-for-raw-mouse',sub:'webos',uses:['play56Doc'],
+    what:'a game document asks for raw mouse movement when it locks the pointer, once, right after <head>',
+    run:()=>{const d=g.play56Doc('<html><head><title>x</title></head><body></body></html>');
+      return [/<head><script data-gb-play56>/.test(d),g.play56Doc(d)===d,g.play56Doc(''),/unadjustedMovement/.test(d)].join('|');},
+    expect:v=>v==='true|true||true',
+    antiWhat:'and a document with no <head> gets it before its content',
+    anti:()=>g.play56Doc('<canvas></canvas>').indexOf('<canvas>')>0,antiExpect:v=>v===true});
+  add({id:'webos-store-starters-are-whole-apps',sub:'webos',uses:['WOS56_STARTERS','wos56SaverFor'],
+    what:'every App Store starter is a complete document with its own script and a unique id, and each theme has a screensaver',
+    run:()=>{const S=g.WOS56_STARTERS||[];return [S.length>=7,S.every(x=>/^<!doctype html>/i.test(x.html)&&/<script>/.test(x.html)&&/<\/script>/.test(x.html)),
+      new Set(S.map(x=>x.id)).size===S.length,g.wos56SaverFor('liquiddark'),g.wos56SaverFor('win95'),g.wos56SaverFor('matrix')].join('|');},
+    expect:v=>v==='true|true|true|bubbles|stars|rain',
+    antiWhat:'and a theme it does not know drifts like Aurora',
+    anti:()=>g.wos56SaverFor('nonsense'),antiExpect:v=>v==='aurora'});
+
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -42380,6 +42805,16 @@ const GAUNTLET_SABOTAGE=[
   {id:'fix-allows-weakened-tests',export:'gfx54Weakens',why:'an edit that makes a failing case always pass is accepted',broken:()=>()=>''},
   {id:'fix-no-small-model-warning',export:'gfx54Weak',why:'a 4B local model is sent to rewrite the app with no warning',broken:()=>()=>[]},
   {id:'fix-may-edit-any-case',export:'gfx54Allowed',why:'a fix could edit other tests or the sabotage list',broken:()=>()=>({allow:[[0,1e9,'everything']],protect:[]})},
+
+  {id:'claude-plan-keeps-system-role',export:'cs55Turns',why:'Claude on your plan is sent a system turn it rejects, or a conversation ending on its own reply',broken:()=>m=>(m||[]).map(x=>({role:x.role,content:String(x.content)}))},
+  {id:'claude-plan-effort-unmapped',export:'cs55Effort',why:'xhigh or minimal effort is sent as-is and ignored',broken:()=>e=>e||null},
+  {id:'ultracode-plan-unread',export:'uc55Plan',why:'a planner reply is never split, so Ultracode is one worker doing everything',broken:()=>()=>[{title:'the whole request',task:''}]},
+  {id:'ultracode-skeptic-always-ok',export:'uc55Verdict',why:'a skeptic that found problems is read as approval',broken:()=>()=>({ok:true,problems:[]})},
+  {id:'skills-attached-to-everything',export:'sk55Want',why:'Next.RS and every 3D skill are pushed into unrelated requests',broken:()=>()=>[{name:'nextrs-forge',how:'use'},{name:'3d-asset-sources',how:'use'}]},
+
+  {id:'dock-ignores-pins',export:'wos56DockList',why:'the dock shows the first sixteen apps, not the ones you kept',broken:()=>(p,a)=>(a||[]).slice(0,16)},
+  {id:'games-no-raw-mouse',export:'play56Doc',why:'games get accelerated, jumpy mouse movement when they lock the pointer',broken:()=>h=>String(h==null?'':h)},
+  {id:'store-has-no-starters',export:'WOS56_STARTERS',why:'the App Store is empty',broken:()=>[]},
 
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
@@ -52968,7 +53403,7 @@ const OUI_R={
   Modal:(W,p,c,path)=>{const ob=c.bindings&&c.bindings.open;const open=ob?!!W.R.store[ob]:W.ui.get('modal:'+path)!==false;if(!open)return '';
     return `<div class="oui-modal-bg" data-oui-close="${esc(ob||'')}" data-oui-ui-close="${esc('modal:'+path)}"><div class="oui-modal oui-m-${esc(p.size||'md')}" role="dialog" aria-modal="true" aria-label="${esc(p.title||'Dialog')}"><div class="oui-modal-h"><b>${esc(p.title||'')}</b><button type="button" class="oui-mini" data-oui-close="${esc(ob||'')}" data-oui-ui-close="${esc('modal:'+path)}" aria-label="Close">✕</button></div>${ouiEl(W,p.children,path)}</div></div>`;},
   /* pass 54: while the answer streams, an app is a calm placeholder — rebuilding its frame on every chunk strobed */
-  HtmlApp:(W,p)=>W.final?`<div class="oui-app"><div class="oui-app-h"><b>${esc(p.title||'App')}</b><button class="oui-mini" data-oui-pop="1" aria-label="Open the app full screen">⤢</button></div><iframe class="fade54" sandbox="allow-scripts" referrerpolicy="no-referrer" title="${esc(p.title||'App')}" style="height:${Math.max(160,Math.min(900,+p.height||360))}px" srcdoc="${esc(String(p.html||''))}"></iframe></div>`
+  HtmlApp:(W,p)=>W.final?`<div class="oui-app"><div class="oui-app-h"><b>${esc(p.title||'App')}</b><button class="oui-mini" data-oui-pop="1" aria-label="Open the app full screen">⤢</button></div><iframe class="fade54" sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer" title="${esc(p.title||'App')}" style="height:${Math.max(160,Math.min(900,+p.height||360))}px" srcdoc="${esc(play56Doc(String(p.html||'')))}"></iframe></div>`
     :`<div class="oui-app"><div class="oui-app-h"><b>${esc(p.title||'App')}</b></div><div class="oui-app-wait" style="height:${Math.max(160,Math.min(900,+p.height||360))}px" role="status">Building the app… ${strobe54Kb(p.html)} KB so far. It starts when the answer is complete.</div></div>`,
   Map:(W,p)=>{const lat=+p.lat||0,lng=+p.lng||0,z=Math.max(1,Math.min(18,+p.zoom||13)),d=360/Math.pow(2,z)*1.4;
     return `<div class="oui-map"><iframe title="${esc(p.label||'Map')}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${lng-d}%2C${lat-d/2}%2C${lng+d}%2C${lat+d/2}&layer=mapnik&marker=${lat}%2C${lng}"></iframe>${p.label?`<div class="oui-hint">📍 ${esc(p.label)}</div>`:''}</div>`;},
@@ -53200,7 +53635,7 @@ function artFilter(items,q,kind){
 }
 /* A sandboxed document for previews: scripts may run, but the frame has an opaque origin (no allow-same-origin),
    so nothing in it can reach this page, its storage or its keys. */
-function artFrame(html,h){return `<iframe class="art-frame" sandbox="allow-scripts" referrerpolicy="no-referrer" style="height:${h||420}px" srcdoc="${esc(String(html||''))}" title="Preview"></iframe>`;}
+function artFrame(html,h){return `<iframe class="art-frame" sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer" style="height:${h||420}px" srcdoc="${esc(play56Doc(String(html||'')))}" title="Preview"></iframe>`;}
 function artModelViewer(src){
   return artFrame(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"><\/script>
 <style>html,body{margin:0;height:100%;background:#0b0d12}model-viewer{width:100%;height:100%}</style></head><body><model-viewer src="${esc(src)}" camera-controls auto-rotate shadow-intensity="1" exposure="1"></model-viewer></body></html>`,440);
@@ -58504,6 +58939,7 @@ function status40HTML(){
     <button type="button" class="t40-chip${cfg.effort?' on':''}" data-t40s="think" title="Thinking effort (models that support it)">${ic40('atom')}Think ${esc(per.effort&&MOA_EFFORTS.indexOf(per.effort)>0?per.effort:'off')}</button>
     <span class="t40-chip ctx-${u.state}" title="${esc(u.advice)}">${ic40('gauge')}<span class="t40-bar"><i style="width:${Math.max(2,pct)}%"></i></span>${pct}% · ${fmtTok40(u.tokens)} / ${fmtTok40(u.window)}</span>
     <button type="button" class="t40-chip${out51For('assistant').fast===true?' on':''}" data-t40s="fast" aria-pressed="${out51For('assistant').fast===true}" title="Fast mode where the provider has one (OpenAI priority processing, the fastest OpenRouter provider)">${ic40('zap')}Fast ${out51For('assistant').fast===true?'on':'off'}</button>
+    <button type="button" class="t40-chip${uc55On('assistant')?' on':''}" data-t40s="ultra" aria-pressed="${uc55On('assistant')}" title="Ultracode: plan, parallel workers, skeptics, synthesis and a completeness check — up to ${Math.min(uc55Budget(UC55.workers,UC55.verify,UC55.critic),UC55.maxCalls)} calls a message">${ic40('git-fork')}Ultracode ${uc55On('assistant')?'on':'off'}</button>
     <button type="button" class="t40-chip${OUT51.views&&OUT51.views.assistant?' on':''}" data-t40s="out51" data-out51 title="Output settings: most tokens, effort, fast mode, temperature, cost warning">${ic40('sliders-horizontal')}Output</button>
     <button type="button" class="t40-chip" data-t40s="rounds" title="Most tool rounds per answer">${ic40('rotate-ccw')}Rounds ${asstRounds41()}</button>
     <button type="button" class="t40-chip${ASST.native==='text'?'':' on'}" data-t40s="native" title="${ASST.native==='text'?'Every model calls tools by text':'Models that support function calling use it; others use text'}">${ic40('code')}Calls ${ASST.native==='text'?'text':'auto'}</button>
@@ -58642,6 +59078,9 @@ function init40(){
     ASST.perMode=ASST.perMode||{};const per=ASST.perMode[ASST.mode]=Object.assign({},ASST.perMode[ASST.mode]);
     if(k==='model'||k==='mode'){$('#asst-settings').classList.add('open');renderAsstSettings();if(k==='mode'){const ms=$('#asst-modes');if(ms)ms.scrollIntoView({block:'nearest',inline:'nearest'});}return;}
     if(k==='out51'){out51Open(b,'assistant',asstCfg().model);return;}
+    if(k==='ultra'){const on=uc55On('assistant');out51Set('assistant','ultra',on?(OUT51.all.ultra?false:null):true);
+      if(!on){let w=[];try{w=gfx54Weak(asstCfg().model);}catch(_){}toast('Ultracode on: each message is planned, worked by up to '+UC55.workers+' workers, checked and combined'+(w.length?' — '+asstCfg().model.split('/').pop()+' '+w.join(', ')+', so a step may be too hard for it':''),w.length?6000:3200);}
+      else toast('Ultracode off',1800);renderAsst();return;}
     if(k==='fast'){const on=out51For('assistant').fast===true;out51Set('assistant','fast',on?(OUT51.all.fast?false:null):true);toast(on?'Fast mode off':'Fast mode on where the provider has one',2000);return;}
     if(k==='tools')trustCycle42();
     if(k==='app'){APP42.mode=APP42.mode==='off'?'on':'off';saveApp42();toast(APP42.mode==='off'?'Agents can no longer operate the app':'Agents may open and operate this app’s sections; changes follow your approval setting',3600);}
@@ -62227,7 +62666,7 @@ function dev47Ready(){try{const o=[];if(BAI47.avail==='available'&&bai47Support(
 function dev47CanRun(model){try{if(model===BAI47_ID)return BAI47.avail==='available'&&bai47Support().ok;if(/^gguf\//.test(model))return gg47Has(String(model).slice(5));}catch(_){}return false;}
 /* ── the rows in every model list, and the card on the Local page ── */
 function dev47Models(){
-  const rows=[];
+  const rows=cs55Rows();   /* pass 55: Claude on your plan, only inside a Claude Artifact */
   if(BAI47.avail&&BAI47.avail!=='unavailable')rows.push({id:BAI47_ID,name:'Gemini Nano · Chrome\'s built-in model (on this device)',_device:'chrome',
     context_length:BAI47.ctx||6144,pricing:{prompt:'0',completion:'0'},top_provider:{max_completion_tokens:null},supported_parameters:['max_tokens']});
   (GG47.models||[]).filter(m=>m.complete!==false&&gg47Has(m.name)).forEach(m=>{const n=gg47Name(m.name);rows.push({id:'gguf/'+m.name,name:m.name+' · your model, on this device',_device:'gguf',
@@ -63617,7 +64056,7 @@ function resp51Event(acc,j){
 /* ── 3. Output settings ── */
 let OUT51=Object.assign({all:{},views:{}},store.get('out51',{}));
 const saveOut51=()=>store.set('out51',OUT51);
-const OUT51_KEYS=['maxTokens','effort','fast','temperature','guard'];
+const OUT51_KEYS=['maxTokens','effort','fast','temperature','guard','ultra'];
 const set51=v=>v!=null&&v!==''&&v!=='auto';
 function curView51(){try{return typeof currentView==='function'?currentView()||'':'';}catch(_){return '';}}
 /* PURE. What applies in a section: its own setting, else the one for every section. */
@@ -63633,6 +64072,7 @@ function out51Set(scope,k,v){
 function out51Caps(model){
   let r={};try{r=routeFor(model)||{};}catch(_){}
   const m=String(model||'');
+  if(cs55Id(m))return{effort:'Claude on your plan: low, medium or high (xhigh asks for high)',fast:'auto — the platform may answer faster when that costs no more; it cannot be forced'};
   if(m==='browser/gemini-nano'||/^gguf\//.test(m))return{effort:'',fast:'',raw:'on-device models have no reasoning channel'};
   if(r.local)return{effort:'sent to the local server (models that think take it)',fast:''};
   if(isOpenAIDirect51(r))return{effort:oaReasoning51(r.model)?'OpenAI reasoning effort':'this OpenAI model does not reason — left out',fast:'OpenAI priority processing (faster, costs more per token)'};
@@ -63656,6 +64096,13 @@ function out51Open(anchor,scope,model){
     <p class="help">${esc(caps.effort||'This model takes no effort setting — it is left out.')}</p>
     <label class="chk"><input type="checkbox" data-k="fast"${own.fast===true?' checked':''}> Fast mode</label>
     <p class="help">${esc(caps.fast||'No fast mode for this model\'s provider; the setting is left out.')}</p>
+    ${UC55_VIEWS.includes(scope)?`<label class="chk"><input type="checkbox" data-k="ultra"${own.ultra===true?' checked':''}> Ultracode — a small team works each request</label>
+    <p class="help uc55-help">${esc(uc55Help(model))}${scope==='all'?' Used by the Assistant and Studio.':''}</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><label class="mini">Workers <input type="number" min="1" max="6" data-uc55="workers" value="${UC55.workers}" style="width:52px"></label>
+      <label class="mini">Most calls <input type="number" min="3" max="40" data-uc55="maxCalls" value="${UC55.maxCalls}" style="width:56px"></label>
+      <label class="mini">Stop at $<input type="number" min="0" step="0.25" data-uc55="cap" value="${UC55.cap}" style="width:60px"></label>
+      <label class="mini"><input type="checkbox" data-uc55="verify"${UC55.verify?' checked':''}> skeptics</label>
+      <label class="mini"><input type="checkbox" data-uc55="critic"${UC55.critic?' checked':''}> completeness critic</label></div>`:''}
     <label class="field">Temperature<input type="number" min="0" max="2" step="0.05" data-k="temperature" placeholder="auto" value="${v('temperature')}"></label>
     <label class="field">Warn when one request may cost more than $<input type="number" min="0" step="0.05" data-k="guard" placeholder="${esc(String(+settings.guard||0))}" value="${v('guard')}"></label>
     <p class="help">${scope==='all'?'For every section, unless a section sets its own.':'Blank = what every section uses. 0 = never warn.'} Model: <span class="mono">${esc(model||'—')}</span></p>
@@ -63665,8 +64112,10 @@ function out51Open(anchor,scope,model){
   p.style.cssText=`position:fixed;z-index:9000;width:${w}px;left:${Math.max(8,Math.min(r.left,innerWidth-w-8))}px;top:8px`;   /* width first, so the height read below is the real one */
   p.style.top=Math.max(8,Math.min(r.bottom+6,innerHeight-Math.min(p.offsetHeight,innerHeight-16)-8))+'px';
   p.addEventListener('change',e=>{const el=e.target.closest('[data-k]');if(!el)return;const k=el.dataset.k;
-    const val=el.type==='checkbox'?(el.checked?true:(scope!=='all'&&OUT51.all.fast?false:null)):el.type==='number'?(el.value===''?null:+el.value):el.value;
+    const val=el.type==='checkbox'?(el.checked?true:(scope!=='all'&&OUT51.all[k]?false:null)):el.type==='number'?(el.value===''?null:+el.value):el.value;
     out51Set(scope,k,val);});
+  p.addEventListener('change',e=>{const u=e.target.closest('[data-uc55]');if(!u)return;const k=u.dataset.uc55;
+    UC55[k]=u.type==='checkbox'?u.checked:Math.max(0,+u.value||0);saveUc55();const h=p.querySelector('.uc55-help');if(h)h.textContent=uc55Help(model);});
   p.addEventListener('click',e=>{if(e.target.closest('[data-out51x]'))return out51Close();
     if(e.target.closest('[data-out51reset]')){if(scope==='all')OUT51.all={};else if(OUT51.views)delete OUT51.views[scope];saveOut51();out51Paint();out51Close();toast('Output settings reset',1600);}});
   setTimeout(()=>document.addEventListener('click',out51Outside,true),0);
@@ -63684,10 +64133,12 @@ function out51MenuRow(anchor,model){
   const row=document.createElement('div');row.className='mp-out51';
   row.innerHTML=`<span class="mini muted">Effort</span><select class="mp-eff" aria-label="Reasoning effort${scope==='all'?'':' in this section'}" title="${esc(caps.effort||'not used by this model')}"><option value="">auto${eff.effort&&!own.effort?' ('+esc(eff.effort)+')':''}</option>${EFFORT51.map(e=>`<option value="${e}"${own.effort===e?' selected':''}>${e}</option>`).join('')}</select>
     <label class="chip" title="${esc(caps.fast||'no fast mode for this provider')}"><input type="checkbox" class="mp-fast"${eff.fast===true?' checked':''} style="margin:0"> Fast</label>
+    ${UC55_VIEWS.includes(scope)?`<label class="chip" title="${esc(uc55Help(model))}"><input type="checkbox" class="mp-ultra"${eff.ultra===true?' checked':''} style="margin:0"> Ultracode</label>`:''}
     <button type="button" class="chip mp-more51" data-out51>⚙ More</button>`;
   row.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('.mp-more51'))out51Open(e.target.closest('.mp-more51'),scope,model);});
   row.querySelector('.mp-eff').onchange=e=>out51Set(scope,'effort',e.target.value||null);
   row.querySelector('.mp-fast').onchange=e=>out51Set(scope,'fast',e.target.checked?true:(scope!=='all'&&OUT51.all.fast?false:null));
+  {const u=row.querySelector('.mp-ultra');if(u)u.onchange=e=>out51Set(scope,'ultra',e.target.checked?true:(scope!=='all'&&OUT51.all.ultra?false:null));}
   return row;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.out51-btn');if(!b)return;e.preventDefault();e.stopPropagation();
@@ -63760,7 +64211,12 @@ const LANG52=[
   ['csharp','C# (.NET)'],['unity','C# — Unity'],['java','Java'],['kotlin','Kotlin'],['android','Kotlin — Android (Jetpack Compose)'],['swift','Swift'],['swiftui','Swift — SwiftUI (iOS/macOS)'],
   ['dart','Dart'],['flutter','Flutter'],['godot','Godot 4 (GDScript)'],['lua','Lua'],['love','Lua — LÖVE game'],['ruby','Ruby'],['rails','Ruby on Rails'],['php','PHP'],['laravel','PHP — Laravel'],
   ['elixir','Elixir'],['haskell','Haskell'],['scala','Scala'],['r','R'],['julia','Julia'],['bash','Bash'],['powershell','PowerShell'],['sql','SQL (PostgreSQL)'],['solidity','Solidity'],
-  ['electron','Electron desktop app'],['tauri','Tauri desktop app (Rust + web)'],['react-native','React Native (Expo)'],['other','Other — type it']];
+  ['electron','Electron desktop app'],['tauri','Tauri desktop app (Rust + web)'],['react-native','React Native (Expo)'],
+  ['r3f','React Three Fiber (React + three.js)'],['three-webgpu','three.js with the WebGPU renderer (TSL)'],['babylon','Babylon.js 3D (single HTML file)'],['playcanvas','PlayCanvas engine'],
+  ['bevy','Rust — Bevy 3D game (ECS on wgpu)'],['wgpu','Rust — wgpu (WebGPU) renderer'],['three-d','Rust — three-d (WebGL2/WebGPU, also wasm)'],['fyrox','Rust — Fyrox 3D engine'],['macroquad','Rust — macroquad game'],
+  ['zig-mach','Zig — Mach engine'],['zig-raylib','Zig — raylib (raylib-zig)'],['panda3d','Python — Panda3D 3D game'],['ursina','Python — Ursina 3D game'],['moderngl','Python — ModernGL (OpenGL)'],
+  ['bpy','Python — Blender script (bpy; runs headless with blender -b -P)'],['g3n','Go — G3N 3D engine'],['raylib-go','Go — raylib-go'],['ebiten','Go — Ebitengine 2D game'],['unreal','C++ — Unreal Engine 5'],
+  ['nextrs','Next.RS (Rust-native React — forge, one offline HTML file)'],['other','Other — type it']];
 let STC52=Object.assign({lang:'same',other:'',mode:'convert',model:'',cap:0.5,maxOut:16000,refs:[],refBudget:24000},store.get('stc52',{}));
 const saveStc52=()=>store.set('stc52',{lang:STC52.lang,other:STC52.other,mode:STC52.mode,model:STC52.model||'',cap:STC52.cap,maxOut:STC52.maxOut,refs:(STC52.refs||[]).slice(0,20),refBudget:STC52.refBudget});
 let STC52_RUN=null,STC52_OUT=null,STC52_UP={};
@@ -63802,6 +64258,8 @@ async function ref52Add(raw){
   else r={kind:'text',label:'Pasted text · '+v.split('\n')[0].slice(0,40),src:'',text:v.slice(0,40000),chars:Math.min(40000,v.length)};
   r.id=uid();STC52.refs=[r].concat(STC52.refs||[]).slice(0,20);saveStc52();return r;
 }
+/* pass 55: the skills the target or the person's notes call for (Next.RS only when named or picked) */
+function conv55Extra(t){let d='';try{d=(document.querySelector('#stc52-desc')||{}).value||'';}catch(_){}const b=sk55Auto(t+'\n'+d,9000);return b?'\n\n'+b:'';}
 const CONV52_SYS=t=>'You convert and build software. Target: '+t+'. Keep the behaviour of what you are given exactly — every feature, every rule, every piece of text the user sees — '+
   'and write idiomatic, complete, runnable code for the target, with no placeholders and no "TODO: port this". Return files only, each as ===FILE: path=== followed by its full contents. '+
   'Add the files the target needs to run (entry point, manifest or build file such as package.json, Cargo.toml, pyproject.toml, go.mod, project.godot) exactly once, and a short README.md with how to run it. '+
@@ -63834,7 +64292,7 @@ async function stc52Run(){
         ?list+(Object.keys(out).length?'\nALREADY WRITTEN FOR THE TARGET: '+Object.keys(out).join(', '):'')+(desc.trim()?'\n\nNOTES FROM THE PERSON:\n'+desc.trim():'')+refs+
           '\n\nCONVERT THIS FILE to '+target+' (write the file or files it becomes; reuse names already written for shared code):\n===FILE: '+name+'===\n'+body
         :'BUILD THIS in '+target+':\n'+desc.trim()+refs;
-      const acc=await streamComplete({model,maxTokens:+STC52.maxOut||16000,messages:[{role:'system',content:CONV52_SYS(target)+skillBlockFor('factory')},{role:'user',content:user}],_view:'studio'},
+      const acc=await uc55Call({model,maxTokens:+STC52.maxOut||16000,messages:[{role:'system',content:CONV52_SYS(target)+skillBlockFor('factory')+conv55Extra(target)},{role:'user',content:user}],_view:'studio'},
         x=>st((names.length>1?'File '+(i+1)+' of '+names.length+': ':'')+String(x&&x.content||'').length.toLocaleString()+' characters…'),sig,'studio-convert');
       spent+=acc.cost||estCost(acc,model)||0;
       const f=parseFiles(acc.content);
@@ -66043,7 +66501,7 @@ function spill54Freeze(){
      • Every live preview frame reloads at most once per 0.7 s (the newest content wins), and fades in over a dark
        backdrop instead of flashing — well under the three-flashes-per-second line in WCAG 2.3.1. */
 function safeSrcdoc54(f,html,minGap){
-  if(!f)return;const st=f.__s54||(f.__s54={last:0,t:0,next:''});st.next=String(html==null?'':html);
+  if(!f)return;const st=f.__s54||(f.__s54={last:0,t:0,next:''});st.next=play56Doc(String(html==null?'':html));   /* pass 56: raw mouse for games */
   const apply=()=>{st.t=0;st.last=Date.now();if(f.srcdoc===st.next)return;
     f.classList.add('fade54');f.classList.remove('on54');
     const show=()=>{f.classList.add('on54');};f.addEventListener('load',show,{once:true});setTimeout(show,1500);
@@ -66130,6 +66588,7 @@ function gfx54Weakens(src,patches,allow){
 }
 /* PURE. Rough cost before running. */
 function gfx54Est(method,ctxChars,candidates,rounds,pin,pout){
+  if(method==='ultra'){const a=gfx54Est('guided',ctxChars,candidates,rounds,pin,pout),b=gfx54Est('agent',ctxChars,candidates,rounds,pin,pout);return{tin:a.tin+b.tin,tout:a.tout+b.tout,usd:a.usd+b.usd};}
   const tin=method==='agent'?rounds*(9000+ctxChars/8):candidates*(ctxChars/4+2500),tout=method==='agent'?rounds*1500:candidates*3000;
   return{tin:Math.round(tin),tout:Math.round(tout),usd:tin*(pin||0)+tout*(pout||0)};
 }
@@ -66243,7 +66702,11 @@ async function gfx54Fix(diag,say){
   try{
     say('Reading '+(window.__GB_ALT?'your saved build':'this app\'s own source')+'…');
     const self=await gfx54Source();const errs=selfValidate(self.src);if(errs.length)throw new Error('the source could not be read whole ('+errs[0]+') — open GlassBox from its usual address and try again');
-    const j=GFX54.method==='agent'?await gfx54Agent(self.src,diag,ids,model,run,say):await gfx54Guided(self.src,diag,ids,model,run,say);
+    let j=GFX54.method==='agent'?await gfx54Agent(self.src,diag,ids,model,run,say):await gfx54Guided(self.src,diag,ids,model,run,say);
+    /* pass 55: Ultracode — when no guided candidate passes, the Agent takes over with the budget that is left */
+    if(GFX54.method==='ultra'&&!(j.verdict&&j.verdict.ok)&&!run.ctl.signal.aborted&&run.spent<run.cap){
+      say('No guided candidate passed — the Agent takes over, searching and checking for itself…');
+      const j2=await gfx54Agent(self.src,diag,ids,model,run,say);if(j2&&(j2.verdict&&j2.verdict.ok||!j.patches||!j.patches.length))j=j2;}
     j.cost=run.spent;j.calls=run.calls;j.ids=ids;j.via=self.via;j.ms=Date.now()-run.t0;
     try{ledgerRecord({request:'fix '+ids.length+' gauntlet failure(s) in the browser',model,surface:'gauntlet fix',cluster:'debug',checks:{passed:j.verdict.ok?1:0,failed:j.verdict.ok?0:1},cost:run.spent});}catch(_){}
     return j;
@@ -66382,8 +66845,9 @@ function gfx54Open(){
       <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="mini muted">Fix with</span><div style="flex:1 1 220px"><div class="mp" id="gfx54-model"></div></div></div>
       <div id="gfx54-warn"></div>
       <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:6px;align-items:center">
-        <label class="row mini" style="gap:6px;align-items:flex-start;flex-wrap:nowrap"><input type="radio" name="gfx54-m" value="guided" ${GFX54.method!=='agent'?'checked':''}><span style="flex:1 1 0;min-width:0">Guided — edits from the diagnosis, a few candidates (cheapest; good for most models)</span></label>
-        <label class="row mini" style="gap:6px;align-items:flex-start;flex-wrap:nowrap"><input type="radio" name="gfx54-m" value="agent" ${GFX54.method==='agent'?'checked':''}><span style="flex:1 1 0;min-width:0">Agent — the model searches, reads, edits and runs the checks itself (best with strong models)</span></label></div>
+        <label class="row mini" style="gap:6px;align-items:flex-start;flex-wrap:nowrap"><input type="radio" name="gfx54-m" value="guided" ${GFX54.method!=='agent'&&GFX54.method!=='ultra'?'checked':''}><span style="flex:1 1 0;min-width:0">Guided — edits from the diagnosis, a few candidates (cheapest; good for most models)</span></label>
+        <label class="row mini" style="gap:6px;align-items:flex-start;flex-wrap:nowrap"><input type="radio" name="gfx54-m" value="agent" ${GFX54.method==='agent'?'checked':''}><span style="flex:1 1 0;min-width:0">Agent — the model searches, reads, edits and runs the checks itself (best with strong models)</span></label>
+        <label class="row mini" style="gap:6px;align-items:flex-start;flex-wrap:nowrap"><input type="radio" name="gfx54-m" value="ultra" ${GFX54.method==='ultra'?'checked':''}><span style="flex:1 1 0;min-width:0">Ultracode — guided candidates first; if none passes, the Agent takes over (most thorough, most calls)</span></label></div>
       <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:6px;align-items:center">
         <label class="mini">Candidates <input id="gfx54-cand" type="number" min="1" max="3" value="${GFX54.candidates}" style="width:56px"></label>
         <label class="mini">Agent turns <input id="gfx54-rounds" type="number" min="2" max="30" value="${GFX54.rounds}" style="width:60px"></label>
@@ -66466,6 +66930,531 @@ function gfx54Result(j){
   const sv=$('#gfx54-save');if(sv)sv.onclick=async()=>{sv.disabled=true;const o=$('#gfx54-saved');o.textContent='Saving…';
     const res=await gfx54Save(j);o.innerHTML=res.map(x=>(x.ok?'✓ ':'✗ ')+esc(x.msg)).join('<br>')+(res.some(x=>x.k==='alt'&&x.ok)?' <button class="btn small" type="button" id="gfx54-reload">Reload now to use it</button>':'');
     const rl=$('#gfx54-reload');if(rl)rl.onclick=()=>location.reload();sv.disabled=false;};
+}
+
+/* ═══════════════════ PASS 55 — Claude on your own plan (the Claude Artifact build) ═══════════════════
+   Opened as a Claude Artifact, the page can ask Claude through window.claude.use('sample'). That runs on the VIEWER's own
+   Claude plan (no API key; the first call asks them to allow it). Models are named by their API ids (Opus, Sonnet, Haiku,
+   Fable). Effort is low, medium or high. Fast is "auto" (the platform may answer faster when that costs no more) or off.
+   What the runtime does not offer is said in the app, not hidden:
+     • no xhigh/max effort (they ask for high), and no forced fast mode,
+     • no system prompt (instructions go first, as a standing user turn),
+     • 256 KB of text a call, a few calls at once, no network for the page itself,
+     • a model the plan cannot use is answered by its tier (the reply says which).
+   Anywhere else these models are listed nowhere and a call says where they work. */
+function cs55Models(){return[
+  ['claude-opus-5-5','Claude Opus 5.5','complex'],['claude-sonnet-5-5','Claude Sonnet 5.5','default'],
+  ['claude-haiku-5-5','Claude Haiku 5.5','quick'],['claude-fable-5-2','Claude Fable 5.2','complex']];}
+const cs55Here=()=>typeof window!=='undefined'&&!!window.claude&&typeof window.claude.use==='function';
+const cs55Id=m=>/^claudeai\//.test(String(m||''));
+/* PURE. GlassBox's effort words → what the runtime takes (null: the platform's own setting). */
+function cs55Effort(e){
+  e=String(e||'').toLowerCase();if(!e||e==='auto')return null;
+  if(e==='none'||e==='minimal'||e==='low')return'low';if(e==='medium')return'medium';return'high';
+}
+/* PURE. A GlassBox conversation as the runtime wants it: user/assistant turns, starting and ending on the user, the
+   instructions first as a standing user turn, within the byte budget (the oldest turns go first, never the instructions). */
+function cs55Turns(messages,system,maxBytes){
+  const txt=m=>typeof m.content==='string'?m.content:Array.isArray(m.content)?m.content.map(x=>x&&(x.text||'')).join(''):String(m.content==null?'':m.content);
+  const ms=(messages||[]).filter(m=>m&&txt(m).trim());
+  const sys=[system].concat(ms.filter(m=>m.role==='system').map(txt)).filter(x=>x&&String(x).trim()).join('\n\n');
+  let rest=ms.filter(m=>m.role!=='system').map(m=>({role:m.role==='assistant'?'assistant':'user',
+    content:m.role==='tool'?'TOOL RESULT:\n'+txt(m):txt(m)}));
+  const head=sys?[{role:'user',content:'STANDING INSTRUCTIONS — follow them for the whole conversation:\n\n'+sys}]:[];
+  const enc=s=>typeof TextEncoder!=='undefined'?new TextEncoder().encode(s).length:s.length*3;
+  const cap=(maxBytes||250000),size=l=>l.reduce((n,t)=>n+enc(t.content),0);
+  while(rest.length>1&&size(head.concat(rest))>cap)rest.shift();
+  if(size(head.concat(rest))>cap&&rest.length){const r=rest[rest.length-1];r.content=r.content.slice(-Math.floor(cap/4));}
+  let out=head.concat(rest);
+  if(!out.length||out[0].role!=='user')out.unshift({role:'user',content:'(The conversation so far.)'});
+  if(out[out.length-1].role!=='user')out.push({role:'user',content:'Continue.'});
+  return out;
+}
+/* PURE. The call options for a model id, effort and fast setting. */
+function cs55Opts(model,effort,fast){
+  const id=String(model||'').replace(/^claudeai\//,''),row=cs55Models().find(r=>r[0]===id);
+  const o={cache:false};
+  if(row){o.model=row[0];o.modelTier=row[2];}else o.modelTier=id==='quick'||id==='complex'?id:'default';
+  const e=cs55Effort(effort);if(e)o.effort=e;
+  if(fast===false)o.fast=false;
+  return o;
+}
+/* PURE. A runtime failure in words a person can act on. */
+function cs55Err(e){
+  const c=e&&e.code||'';
+  return({not_granted:'You (or your organization) have not allowed this artifact to use Claude. Reload and choose Allow to use it.',
+    sampling_disabled:'Claude is not available to this account here.',session_expired:'Your Claude session expired. Sign in again on claude.ai.',
+    rate_limited:e&&e.reason==='usage_limit'?'You have reached your Claude usage limit for now.':'Too many Claude calls at once. Wait a moment and try again.',
+    prompt_too_large:'That is more than one Claude call can read here (256 KB). Shorten the conversation or attach less.',
+    refused:'Claude declined this request. Rephrase it.',empty_completion:'Claude returned nothing. Simplify the request.',
+    cancelled:'stopped',not_declared:'This build of the artifact does not declare Claude access.',
+    upstream_error:'Claude could not be reached just now. Try again.'})[c]||('Claude call failed'+(c?' ('+c+')':'')+(e&&e.message?': '+e.message:''));
+}
+async function cs55Chat(a,onUpdate,signal){
+  if(!cs55Here())throw new Error('Claude-on-your-plan models run only in the Claude Artifact build of GlassBox, opened on claude.ai. Pick another model here.');
+  const sample=await window.claude.use('sample');
+  if(!sample)throw new Error('This view cannot reach Claude (opened outside a Claude viewer, or signed out).');
+  let ov={};try{ov=out51For(a._view||curView51());}catch(_){}
+  const o=cs55Opts(a.model,ov.effort||(a.reasoning&&a.reasoning.effort),ov.fast);
+  const acc=accInit();acc.model=a.model;const t0=performance.now();
+  o.onText=({text})=>{if(!acc.ttft)acc.ttft=performance.now()-t0;acc.content=text;onUpdate&&onUpdate(acc,false);};
+  if(signal)o.signal=signal;
+  let r;
+  try{r=await sample(cs55Turns(a.messages,a.system),o);}
+  catch(e){const err=new Error(cs55Err(e));if(e&&e.text)err.partial=e.text;if(e&&e.code==='cancelled')err.name='AbortError';err.code=e&&e.code;throw err;}
+  acc.content=r.text;acc.elapsed=performance.now()-t0;acc.finishReason=r.truncated?'length':'stop';acc.cost=0;
+  acc.tierApplied=r.modelTierApplied||'';acc.modelApplied=r.modelApplied||'';
+  if(o.model&&!r.modelApplied)acc.note=o.model+' was not available on this plan, so the '+(r.modelTierApplied||o.modelTier)+' tier answered';
+  onUpdate&&onUpdate(acc,true);return acc;
+}
+/* Rows for the model lists, only where the runtime exists. */
+function cs55Rows(){
+  if(!cs55Here())return[];
+  return cs55Models().map(r=>({id:'claudeai/'+r[0],name:r[1]+' · your Claude plan',_device:'claudeai',context_length:200000,
+    pricing:{prompt:'0',completion:'0'},top_provider:{max_completion_tokens:null},supported_parameters:['max_tokens','reasoning']}));
+}
+/* First open of the Artifact build: Claude on the plan becomes the model everything starts with (once; the person can change it). */
+function cs55Boot(){
+  if(!cs55Here())return;
+  try{dev47Models();}catch(_){}
+  if(!store.get('cs55init',false)){
+    const cur=primaryModel();let runnable=false;try{runnable=!!cur&&modelRunnable(cur);}catch(_){}
+    if(!runnable||window.__GB_ARTIFACT)setPrimaryModel('claudeai/claude-sonnet-5-5');
+    store.set('cs55init',true);
+  }
+}
+
+/* ═══════════════════ PASS 55 — Ultracode: one request worked by a small team, with any model ═══════════════════
+   Plan → workers in parallel → a skeptic checks each worker (one repair if it finds a problem) → synthesis → a
+   completeness critic (one more repair if something asked for is missing). It is a way of calling a model, so it
+   works with every model GlassBox can call: cloud APIs, local and free models, and Claude on your plan in the Artifact
+   build. A small model is warned about (gfx54Weak), because each step still needs a model that can do the step.
+   Bounded: at most UC55.workers workers, UC55.maxCalls calls and UC55.cap dollars, whichever comes first. Each phase is
+   written to 'uc55last' as it lands, so a stopped or failed run keeps what it had. Turned on per section in the output
+   settings (⚙ → Ultracode), from the model menu, or with the Assistant's Ultracode chip. Workers use no tools. */
+let UC55=Object.assign({workers:3,verify:true,critic:true,maxCalls:12,cap:1},store.get('uc55',{}));
+const saveUc55=()=>store.set('uc55',{workers:UC55.workers,verify:UC55.verify,critic:UC55.critic,maxCalls:UC55.maxCalls,cap:UC55.cap});
+function uc55On(view){try{return out51For(view).ultra===true;}catch(_){return false;}}
+/* PURE. The calls a setup makes at most. */
+function uc55Budget(workers,verify,critic){const w=Math.max(1,+workers||1);return 1+w+(verify?2*w:0)+1+(critic?2:0);}
+/* PURE. The planner's reply as 1..max independent parts. JSON first, then numbered or bulleted lines. */
+function uc55Plan(text,max){
+  const t=String(text||''),n=Math.max(1,+max||3);let list=[];
+  const tryJ=s=>{try{return JSON.parse(s);}catch(_){return null;}};
+  let j=tryJ(t)||tryJ((t.match(/```(?:json)?\s*([\s\S]*?)```/)||[])[1]||'')||tryJ((t.match(/\{[\s\S]*\}|\[[\s\S]*\]/)||[''])[0]);
+  if(j&&!Array.isArray(j))j=j.parts||j.tasks||j.steps||null;
+  if(Array.isArray(j))list=j.map(x=>typeof x==='string'?{title:x,task:x}:{title:String(x&&(x.title||x.name||x.task)||'').trim(),task:String(x&&(x.task||x.detail||x.title)||'').trim()});
+  if(!list.length)list=t.split('\n').map(l=>l.match(/^\s*(?:\d+[.)]|[-*•])\s+(.{3,})$/)).filter(Boolean).map(m=>({title:m[1].trim(),task:m[1].trim()}));
+  const seen=new Set();list=list.filter(p=>{const k=p.title.toLowerCase().slice(0,60);if(!p.title||seen.has(k))return false;seen.add(k);return true;});
+  return list.length?list.slice(0,n):[{title:'the whole request',task:''}];
+}
+/* PURE. A skeptic's or critic's reply as {ok, problems}. Anything unreadable counts as no problem found (it cannot block). */
+function uc55Verdict(text){
+  const t=String(text||'');let j=null;
+  try{j=JSON.parse((t.match(/\{[\s\S]*\}/)||[''])[0]);}catch(_){}
+  if(j&&typeof j==='object'){const p=(Array.isArray(j.problems)?j.problems:Array.isArray(j.gaps)?j.gaps:[]).map(String).filter(Boolean).slice(0,8);
+    return{ok:j.ok===true||(j.ok!==false&&!p.length),problems:p};}
+  const lines=t.split('\n').map(l=>l.replace(/^\s*(?:\d+[.)]|[-*•])\s+/,'').trim()).filter(l=>l.length>8&&!/^(ok|no problems?|none)\b/i.test(l));
+  return /^\s*(ok|no problems?|none found)\b/i.test(t)?{ok:true,problems:[]}:{ok:!lines.length,problems:lines.slice(0,8)};
+}
+/* Run thunks n at a time; a failed one is null. */
+async function uc55Pool(fns,n){
+  const out=new Array(fns.length).fill(null);let i=0;
+  const lane=async()=>{while(i<fns.length){const k=i++;try{out[k]=await fns[k]();}catch(e){if(e&&e.name==='AbortError')throw e;out[k]={error:String(e&&e.message||e)};}}};
+  await Promise.all(Array.from({length:Math.min(Math.max(1,n),fns.length)},lane));return out;
+}
+const UC55_PLAN=w=>'You plan work for a small team. Split the request below into at most '+w+' INDEPENDENT parts that can be done at the same time '+
+  '(no part needs another part\'s result). If it cannot be split, return one part. Cover everything asked for, including what is easy to forget '+
+  '(edge cases, errors, small screens, how to check it works). Reply with only JSON: {"parts":[{"title":"short name","task":"what this part must produce"}]}';
+const UC55_WORK=(p,all)=>'You are one member of a team answering the request below. YOUR PART: '+p.title+(p.task&&p.task!==p.title?' — '+p.task:'')+'.\n'+
+  'The other parts ('+all.filter(x=>x!==p).map(x=>x.title).join('; ')+') are done by others: do not do them. Do your part completely and concretely. '+
+  'If it is code, write all of it, runnable, with no placeholders. State any assumption you make in one line.';
+const UC55_SKEPTIC='You are a skeptical reviewer. Find what is WRONG in this team member\'s work for its part: errors, bugs, false claims, missing pieces of '+
+  'its own part, things that will not run. Ignore style. Do not invent problems. Reply with only JSON: {"ok":true|false,"problems":["…"]}';
+const UC55_SYN='Several team members each did one part of the request. Combine their results into ONE complete answer to the request, in the form the '+
+  'request needs. Keep everything correct and drop repetition; where members disagree, use the one that is right and say why in one line. '+
+  'Do not mention the team.';
+const UC55_CRIT='Check this answer against the request. List only what the request asked for that the answer is MISSING or gets WRONG. '+
+  'Reply with only JSON: {"ok":true|false,"problems":["…"]}';
+async function uc55Run(messages,o){
+  o=o||{};const W=Math.max(1,Math.min(6,+UC55.workers||3)),maxCalls=Math.max(3,+UC55.maxCalls||12),cap=+UC55.cap||0;
+  let calls=0,cost=0;const log=[];
+  const sys=(messages||[]).filter(m=>m.role==='system').map(m=>m.content).join('\n\n');
+  const convo=(messages||[]).filter(m=>m.role!=='system'&&String(m.content||'').trim()).slice(-8);
+  const ask=String((convo.filter(m=>m.role==='user').slice(-1)[0]||{}).content||'');
+  const note=(phase,d)=>{log.push(Object.assign({phase,ts:Date.now()},d||{}));
+    try{store.set('uc55last',{ts:Date.now(),model:o.model,ask:ask.slice(0,300),log:log.slice(-40)});}catch(e){console.warn('[uc55] the run log could not be saved',e);}
+    try{o.onStep&&o.onStep(phase,d||{});}catch(_){}};
+  const call=async(msgs,lab,upd,extra)=>{
+    if(calls>=maxCalls)throw new Error('Ultracode stopped at its '+maxCalls+'-call limit');
+    if(cap&&cost>=cap)throw new Error('Ultracode stopped at its $'+cap+' limit');
+    calls++;
+    const acc=await streamComplete(Object.assign({model:o.model,messages:msgs,maxTokens:o.maxTokens,_view:o.view},o.reasoning?{reasoning:o.reasoning}:{},extra||{}),upd||(()=>{}),o.signal,'ultracode:'+lab);
+    cost+=+acc.cost||0;return acc;};
+  const withSys=s=>[{role:'system',content:(sys?sys+'\n\n':'')+s}];
+  /* 1 · plan */
+  const plan=await call([{role:'system',content:UC55_PLAN(W)}].concat(convo),'plan',null,{temperature:0.2});
+  const parts=uc55Plan(plan.content,W);note('plan',{parts:parts.map(p=>p.title)});
+  /* 2 · workers, 3 at a time */
+  const work=await uc55Pool(parts.map((p,i)=>async()=>{
+    const r=await call(withSys(UC55_WORK(p,parts)).concat(convo),'worker '+(i+1));
+    note('worker',{i,title:p.title,chars:(r.content||'').length});return{p,text:r.content||''};}),3);
+  const good=work.filter(w=>w&&!w.error&&w.text.trim());
+  if(!good.length)throw new Error('Ultracode: every worker failed'+(work[0]&&work[0].error?' ('+work[0].error+')':''));
+  work.forEach((w,i)=>{if(w&&w.error)note('worker',{i,title:parts[i].title,error:w.error});});
+  /* 3 · a skeptic per worker; one repair where it finds a problem */
+  if(UC55.verify)await uc55Pool(good.map((w,i)=>async()=>{
+    const r=await call([{role:'system',content:UC55_SKEPTIC},{role:'user',content:'REQUEST:\n'+ask.slice(0,8000)+'\n\nPART: '+w.p.title+'\n\nWORK:\n'+w.text.slice(0,30000)}],'skeptic '+(i+1),null,{temperature:0});
+    const v=uc55Verdict(r.content);note('verify',{i,title:w.p.title,ok:v.ok,problems:v.problems});
+    if(!v.ok&&v.problems.length){
+      const fx=await call(withSys(UC55_WORK(w.p,parts)).concat(convo,[{role:'assistant',content:w.text},
+        {role:'user',content:'A reviewer found these problems in your part. Fix them and give your whole part again:\n- '+v.problems.join('\n- ')}]),'repair '+(i+1));
+      if(String(fx.content||'').trim()){w.text=fx.content;note('repair',{i,title:w.p.title});}
+    }}),3);
+  /* 4 · synthesis, streamed to the person */
+  const body=good.map((w,i)=>'### Part '+(i+1)+': '+w.p.title+'\n'+w.text).join('\n\n');
+  const syn=good.length===1&&parts.length===1?{content:good[0].text,cost:0}
+    :await call(withSys(UC55_SYN).concat(convo,[{role:'user',content:'THE TEAM\'S RESULTS:\n\n'+body.slice(0,180000)+'\n\nNow write the one complete answer.'}]),'synthesis',o.onUpdate);
+  let answer=syn.content||body;note('synthesis',{chars:answer.length});
+  if(good.length===1&&parts.length===1&&o.onUpdate)o.onUpdate({content:answer},false);
+  /* 5 · completeness critic; one repair */
+  if(UC55.critic&&calls<maxCalls){
+    try{const cr=await call([{role:'system',content:UC55_CRIT},{role:'user',content:'REQUEST:\n'+ask.slice(0,8000)+'\n\nANSWER:\n'+answer.slice(0,60000)}],'critic',null,{temperature:0});
+      const v=uc55Verdict(cr.content);note('critic',{ok:v.ok,problems:v.problems});
+      if(!v.ok&&v.problems.length&&calls<maxCalls){
+        const fx=await call(withSys('Revise the answer so it fixes exactly these gaps, keeping everything that is right. Give the whole revised answer.').concat(convo,
+          [{role:'assistant',content:answer},{role:'user',content:'Missing or wrong:\n- '+v.problems.join('\n- ')}]),'final repair',o.onUpdate);
+        if(String(fx.content||'').trim()){answer=fx.content;note('final repair',{});}
+      }
+    }catch(e){if(o.signal&&o.signal.aborted)throw e;note('critic',{error:String(e.message||e)});}
+  }
+  return{answer,cost,calls,log,parts:parts.map(p=>p.title)};
+}
+/* A run step as a row in the Assistant's tool list. */
+function uc55Tool(ph,d){
+  if(ph==='plan')return{name:'ultracode · plan',ok:true,note:(d.parts||[]).length+' part(s): '+(d.parts||[]).join('; ').slice(0,160)};
+  if(ph==='worker')return{name:'ultracode · worker '+((d.i||0)+1),ok:!d.error,note:d.error||d.title};
+  if(ph==='verify')return{name:'ultracode · skeptic '+((d.i||0)+1),ok:d.ok,note:d.ok?'no problem found':d.problems.length+' problem(s): '+d.problems.join('; ').slice(0,160)};
+  if(ph==='critic')return{name:'ultracode · critic',ok:!!d.ok&&!d.error,note:d.error||(d.ok?'nothing missing':'missing: '+(d.problems||[]).join('; ').slice(0,160))};
+  return{name:'ultracode · '+ph,ok:true,note:d.title||(d.chars?d.chars+' characters':'')};
+}
+/* The settings block for the ⚙ output popup and the Assistant: what ultracode will do and cost, and a warning for small models. */
+function uc55Help(model){
+  const n=uc55Budget(UC55.workers,UC55.verify,UC55.critic);let weak=[];try{weak=gfx54Weak(model);}catch(_){}
+  return 'Plans the request into up to '+UC55.workers+' parts, works them in parallel, has a skeptic check each, combines them and checks nothing is missing: up to '+
+    Math.min(n,UC55.maxCalls)+' calls instead of 1'+(UC55.cap?', stopping at $'+UC55.cap:'')+'. Workers use no tools.'+
+    (weak.length?' '+String(model).split('/').pop()+' '+weak.join(', ')+' — each step may be too hard for it.':'');
+}
+/* Where the switch does something: the Assistant, Studio (its builder, and Convert / Build), and every section at once. */
+const UC55_VIEWS=['all','assistant','studio'];
+/* A drop-in for streamComplete: with ultracode on in this section the call is worked by the team; otherwise it is one call.
+   A swarm member (label 🐝…) is already one of a team, so it stays one call. Web search and provider extras are not passed
+   to the team's calls. */
+async function uc55Call(opts,onUpdate,signal,label){
+  const view=(opts&&opts._view)||curView51();
+  if(!opts||opts._uc55||!uc55On(view)||/^\u{1F41D}/u.test(String(label||'')))return streamComplete(opts,onUpdate,signal,label);
+  const r=await uc55Run(opts.messages,{model:opts.model,maxTokens:opts.maxTokens,reasoning:opts.reasoning,view,signal,
+    onUpdate:a=>{if(onUpdate){const x=accInit();x.content=a&&a.content||'';onUpdate(x,false);}}});
+  const acc=accInit();acc.model=opts.model;acc.content=r.answer;acc.cost=r.cost;acc.finishReason='stop';acc.uc55={calls:r.calls,parts:r.parts};
+  if(onUpdate)onUpdate(acc,true);return acc;
+}
+
+/* ═══ PASS 56 — App Store starter apps: complete single-file apps, installed like any other (sandboxed, stored here) ═══ */
+const W56_BASE='<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{color-scheme:light dark;--bg:#f6f7fb;--fg:#14161f;--mut:#6b7186;--card:#fff;--line:#e3e6ef;--acc:#4f7cff}@media(prefers-color-scheme:dark){:root{--bg:#0e1017;--fg:#e9ecf5;--mut:#8a90a6;--card:#171a24;--line:#262b3a;--acc:#7c9cff}}*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer}button:hover{border-color:var(--acc)}input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}';
+const WOS56_STARTERS=[
+{id:'paint',name:'Paint',icon:'🎨',cat:'Create',desc:'Brushes, colours, undo and PNG export. Pen and touch pressure where the device has it.',
+html:'<!doctype html><html><head><title>Paint</title>'+W56_BASE+'#t{display:flex;gap:8px;align-items:center;padding:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)}canvas{display:block;width:100%;height:calc(100% - 52px);background:#fff;touch-action:none;cursor:crosshair}input[type=color]{padding:0;width:34px;height:30px}</style></head><body><div id=t><input type="color" id=c value="#1f6feb" aria-label="Colour"><label>Size <input type="range" id=s min="1" max="60" value="6"></label><button id=e>Eraser</button><button id=u>Undo</button><button id=x>Clear</button><button id=p>Save PNG</button></div><canvas id=cv></canvas><script>var cv=document.getElementById("cv"),g=cv.getContext("2d"),hist=[],er=false,dn=false,lx=0,ly=0;function fit(){var d=g.getImageData(0,0,cv.width||1,cv.height||1),r=cv.getBoundingClientRect(),k=devicePixelRatio||1;cv.width=r.width*k;cv.height=r.height*k;g.setTransform(k,0,0,k,0,0);g.fillStyle="#fff";g.fillRect(0,0,r.width,r.height);g.putImageData(d,0,0);g.lineCap=g.lineJoin="round"}addEventListener("resize",fit);fit();function snap(){hist.push(g.getImageData(0,0,cv.width,cv.height));if(hist.length>40)hist.shift()}cv.onpointerdown=function(e){cv.setPointerCapture(e.pointerId);snap();dn=true;lx=e.offsetX;ly=e.offsetY;cv.onpointermove(e)};cv.onpointermove=function(e){if(!dn)return;var p=e.pressure&&e.pointerType!=="mouse"?e.pressure*2:1;g.strokeStyle=er?"#fff":document.getElementById("c").value;g.lineWidth=document.getElementById("s").value*p;g.beginPath();g.moveTo(lx,ly);g.lineTo(e.offsetX,e.offsetY);g.stroke();lx=e.offsetX;ly=e.offsetY};cv.onpointerup=cv.onpointercancel=function(){dn=false};document.getElementById("e").onclick=function(){er=!er;this.textContent=er?"Brush":"Eraser"};document.getElementById("u").onclick=function(){var d=hist.pop();if(d)g.putImageData(d,0,0)};document.getElementById("x").onclick=function(){snap();var r=cv.getBoundingClientRect();g.fillStyle="#fff";g.fillRect(0,0,r.width,r.height)};document.getElementById("p").onclick=function(){var a=document.createElement("a");a.download="painting.png";a.href=cv.toDataURL("image/png");a.click()};addEventListener("keydown",function(e){if((e.metaKey||e.ctrlKey)&&e.key==="z"){e.preventDefault();document.getElementById("u").click()}})<\/script></body></html>'},
+{id:'tasks',name:'Tasks',icon:'✅',cat:'Productivity',desc:'A to-do list with due dates, filters and drag to reorder. Saved in this app.',
+html:'<!doctype html><html><head><title>Tasks</title>'+W56_BASE+'main{max-width:640px;margin:0 auto;padding:18px}h1{font-size:20px;margin:0 0 12px}form{display:flex;gap:8px}form input[type=text]{flex:1;min-width:0}ul{list-style:none;padding:0;margin:14px 0}li{display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}li.done span{text-decoration:line-through;color:var(--mut)}li span{flex:1;min-width:0;word-break:break-word}li small{color:var(--mut)}li small.late{color:#e5484d}.f{display:flex;gap:6px}.f button.on{border-color:var(--acc);color:var(--acc)}.x{border:none;background:none;color:var(--mut)}</style></head><body><main><h1>Tasks</h1><form id=f><input type="text" id=n placeholder="Add a task…" aria-label="New task" autocomplete="off"><input type="date" id=d aria-label="Due"><button>Add</button></form><ul id=l></ul><div class="f"><button data-f="all" class="on">All</button><button data-f="open">Open</button><button data-f="done">Done</button><span style="flex:1"></span><button id=cl>Clear done</button></div></main><script>var K="tasks56",T=[],F="all";try{T=JSON.parse(localStorage.getItem(K)||"[]")}catch(e){}function sv(){try{localStorage.setItem(K,JSON.stringify(T))}catch(e){}}function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}function draw(){var l=document.getElementById("l");l.textContent="";var today=new Date().toISOString().slice(0,10);T.filter(function(t){return F==="all"||(F==="done")===t.done}).forEach(function(t){var li=el("li",t.done?"done":"");li.draggable=true;li.dataset.id=t.id;var c=el("input");c.type="checkbox";c.checked=t.done;c.onchange=function(){t.done=c.checked;sv();draw()};li.appendChild(c);li.appendChild(el("span","",t.text));if(t.due)li.appendChild(el("small",!t.done&&t.due<today?"late":"",t.due));var x=el("button","x","✕");x.setAttribute("aria-label","Delete");x.onclick=function(){T=T.filter(function(y){return y!==t});sv();draw()};li.appendChild(x);li.ondragstart=function(e){e.dataTransfer.setData("text",t.id)};li.ondragover=function(e){e.preventDefault()};li.ondrop=function(e){e.preventDefault();var id=e.dataTransfer.getData("text"),a=T.findIndex(function(y){return y.id===id}),b=T.indexOf(t);if(a<0)return;var m=T.splice(a,1)[0];T.splice(b,0,m);sv();draw()};l.appendChild(li)});if(!l.children.length)l.appendChild(el("li","",F==="done"?"Nothing done yet.":"Nothing to do. Add a task above."))}document.getElementById("f").onsubmit=function(e){e.preventDefault();var n=document.getElementById("n"),v=n.value.trim();if(!v)return;T.unshift({id:Date.now().toString(36),text:v,due:document.getElementById("d").value,done:false});n.value="";sv();draw()};document.querySelectorAll("[data-f]").forEach(function(b){b.onclick=function(){F=b.dataset.f;document.querySelectorAll("[data-f]").forEach(function(x){x.classList.toggle("on",x===b)});draw()}});document.getElementById("cl").onclick=function(){T=T.filter(function(t){return!t.done});sv();draw()};draw()<\/script></body></html>'},
+{id:'focus',name:'Focus Timer',icon:'⏱',cat:'Productivity',desc:'Pomodoro-style work and break rounds with a gentle chime and a session count.',
+html:'<!doctype html><html><head><title>Focus Timer</title>'+W56_BASE+'body{display:grid;place-items:center}main{text-align:center}svg{width:min(70vw,260px);height:auto}#tm{font-size:46px;font-weight:700;font-variant-numeric:tabular-nums}#md{color:var(--mut);margin:4px 0 14px}.r{display:flex;gap:8px;justify-content:center}</style></head><body><main><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="8"/><circle id=ring cx="60" cy="60" r="52" fill="none" stroke="var(--acc)" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.7" transform="rotate(-90 60 60)"/><text id=tmS x="60" y="66" text-anchor="middle" font-size="0"></text></svg><div id=tm>25:00</div><div id=md>Focus · round 1</div><div class="r"><button id=go>Start</button><button id=sk>Skip</button><button id=rs>Reset</button></div></main><script>var W=25*60,B=5*60,L=15*60,mode="work",left=W,run=null,round=1;function tot(){return mode==="work"?W:(round%4===0?L:B)}function show(){var m=Math.floor(left/60),s=left%60;document.getElementById("tm").textContent=(m<10?"0":"")+m+":"+(s<10?"0":"")+s;document.getElementById("md").textContent=(mode==="work"?"Focus":"Break")+" · round "+round;document.getElementById("ring").style.strokeDashoffset=326.7*(1-left/tot());document.title=document.getElementById("tm").textContent+" · Focus"}function chime(){try{var a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=mode==="work"?660:880;g.gain.setValueAtTime(.2,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.2);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+1.2)}catch(e){}}function next(){chime();if(mode==="work"){mode="break"}else{mode="work";round++}left=tot();show()}var end=0;function tick(){left=Math.max(0,Math.round((end-Date.now())/1000));if(left<=0){next();end=Date.now()+left*1000}show()}document.getElementById("go").onclick=function(){if(run){clearInterval(run);run=null;this.textContent="Start"}else{end=Date.now()+left*1000;run=setInterval(tick,250);this.textContent="Pause"}};document.getElementById("sk").onclick=function(){next();end=Date.now()+left*1000};document.getElementById("rs").onclick=function(){mode="work";round=1;left=W;end=Date.now()+left*1000;show()};show()<\/script></body></html>'},
+{id:'mdpad',name:'Markdown Pad',icon:'📝',cat:'Create',desc:'Write Markdown on the left, see it on the right. Headings, lists, code, links, quotes and tables.',
+html:'<!doctype html><html><head><title>Markdown Pad</title>'+W56_BASE+'body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:100%}@media(max-width:640px){body{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}textarea{border:0;border-right:1px solid var(--line);border-radius:0;resize:none;padding:16px;font:13.5px/1.6 ui-monospace,Menlo,monospace;height:100%}#o{overflow:auto;padding:16px 22px}#o pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto}#o code{font-family:ui-monospace,Menlo,monospace;font-size:.92em}#o blockquote{border-left:3px solid var(--acc);margin:0;padding-left:12px;color:var(--mut)}#o table{border-collapse:collapse}#o td,#o th{border:1px solid var(--line);padding:4px 8px}#o a{color:var(--acc)}</style></head><body><textarea id=i aria-label="Markdown" spellcheck="true"></textarea><div id=o></div><script>var K="md56",i=document.getElementById("i");try{i.value=localStorage.getItem(K)||"# Hello\\n\\nWrite **Markdown** here.\\n\\n- lists\\n- `code`\\n\\n> quotes\\n\\n| a | b |\\n|---|---|\\n| 1 | 2 |\\n"}catch(e){}function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}function inl(s){return esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\\*\\*([^*]+)\\*\\*/g,"<b>$1</b>").replace(/\\*([^*]+)\\*/g,"<i>$1</i>").replace(/\\[([^\\]]+)\\]\\((https?:[^)\\s]+)\\)/g,"<a href=\\"$2\\" target=\\"_blank\\" rel=\\"noopener\\">$1</a>")}function md(t){var L=t.split("\\n"),o=[],k=0;while(k<L.length){var l=L[k];if(/^```/.test(l)){var b=[];k++;while(k<L.length&&!/^```/.test(L[k]))b.push(esc(L[k++]));k++;o.push("<pre><code>"+b.join("\\n")+"</code></pre>");continue}var h=l.match(/^(#{1,6})\\s+(.*)/);if(h){o.push("<h"+h[1].length+">"+inl(h[2])+"</h"+h[1].length+">");k++;continue}if(/^>\\s?/.test(l)){var q=[];while(k<L.length&&/^>\\s?/.test(L[k]))q.push(inl(L[k++].replace(/^>\\s?/,"")));o.push("<blockquote>"+q.join("<br>")+"</blockquote>");continue}if(/^\\s*[-*]\\s+/.test(l)){var u=[];while(k<L.length&&/^\\s*[-*]\\s+/.test(L[k]))u.push("<li>"+inl(L[k++].replace(/^\\s*[-*]\\s+/,""))+"</li>");o.push("<ul>"+u.join("")+"</ul>");continue}if(/^\\s*\\d+\\.\\s+/.test(l)){var n=[];while(k<L.length&&/^\\s*\\d+\\.\\s+/.test(L[k]))n.push("<li>"+inl(L[k++].replace(/^\\s*\\d+\\.\\s+/,""))+"</li>");o.push("<ol>"+n.join("")+"</ol>");continue}if(/^\\|/.test(l)&&k+1<L.length&&/^\\|[\\s:-]+\\|/.test(L[k+1])){var hd=l.split("|").slice(1,-1);var r="<table><tr>"+hd.map(function(c){return"<th>"+inl(c.trim())+"</th>"}).join("")+"</tr>";k+=2;while(k<L.length&&/^\\|/.test(L[k])){r+="<tr>"+L[k++].split("|").slice(1,-1).map(function(c){return"<td>"+inl(c.trim())+"</td>"}).join("")+"</tr>"}o.push(r+"</table>");continue}if(l.trim()){o.push("<p>"+inl(l)+"</p>")}k++}return o.join("")}function up(){document.getElementById("o").innerHTML=md(i.value);try{localStorage.setItem(K,i.value)}catch(e){}}i.oninput=up;up()<\/script></body></html>'},
+{id:'g2048',name:'2048',icon:'🎲',cat:'Games',desc:'Slide and merge tiles. Arrow keys or swipe. Best score kept.',
+html:'<!doctype html><html><head><title>2048</title>'+W56_BASE+'body{display:grid;place-items:center;touch-action:none}#b{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:#bbada0;padding:10px;border-radius:14px;width:min(86vw,380px);aspect-ratio:1}#b div{border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:clamp(16px,6vw,30px);background:#cdc1b4;color:#776e65;transition:background .1s}.h{display:flex;gap:12px;justify-content:space-between;align-items:center;width:min(86vw,380px);margin-bottom:10px}.h b{font-size:22px}</style></head><body><div><div class="h"><b>2048</b><span>Score <b id=s>0</b> · Best <b id=bs>0</b></span><button id=n>New</button></div><div id=b></div></div><script>var G,S,C={2:"#eee4da",4:"#ede0c8",8:"#f2b179",16:"#f59563",32:"#f67c5f",64:"#f65e3b",128:"#edcf72",256:"#edcc61",512:"#edc850",1024:"#edc53f",2048:"#edc22e"};function best(){try{return+localStorage.getItem("b2048")||0}catch(e){return 0}}function add(){var e=[];G.forEach(function(v,i){if(!v)e.push(i)});if(e.length)G[e[Math.random()*e.length|0]]=Math.random()<.9?2:4}function draw(){var b=document.getElementById("b");b.textContent="";G.forEach(function(v){var d=document.createElement("div");d.textContent=v||"";if(v){d.style.background=C[v]||"#3c3a32";d.style.color=v>4?"#f9f6f2":"#776e65"}b.appendChild(d)});document.getElementById("s").textContent=S;if(S>best())try{localStorage.setItem("b2048",S)}catch(e){}document.getElementById("bs").textContent=best()}function line(a){var f=a.filter(Boolean);for(var i=0;i<f.length-1;i++)if(f[i]===f[i+1]){f[i]*=2;S+=f[i];f.splice(i+1,1)}while(f.length<4)f.push(0);return f}function mv(d){var old=G.join(),R=[0,1,2,3];for(var r=0;r<4;r++){var idx=R.map(function(c){return d==="L"?r*4+c:d==="R"?r*4+3-c:d==="U"?c*4+r:(3-c)*4+r});var v=line(idx.map(function(i){return G[i]}));idx.forEach(function(i,k){G[i]=v[k]})}if(G.join()!==old){add();draw()}}function nw(){G=new Array(16).fill(0);S=0;add();add();draw()}addEventListener("keydown",function(e){var m={ArrowLeft:"L",ArrowRight:"R",ArrowUp:"U",ArrowDown:"D"}[e.key];if(m){e.preventDefault();mv(m)}});var sx,sy;addEventListener("pointerdown",function(e){sx=e.clientX;sy=e.clientY});addEventListener("pointerup",function(e){var dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;mv(Math.abs(dx)>Math.abs(dy)?(dx>0?"R":"L"):(dy>0?"D":"U"))});document.getElementById("n").onclick=nw;nw()<\/script></body></html>'},
+{id:'mines',name:'Mines',icon:'🚩',cat:'Games',desc:'Clear the field without hitting a mine. Right-click or long-press to flag. Three sizes.',
+html:'<!doctype html><html><head><title>Mines</title>'+W56_BASE+'body{display:grid;place-items:center}#g{display:grid;gap:2px;user-select:none}#g button{width:28px;height:28px;padding:0;border-radius:5px;font-weight:800;font-size:14px}#g button.o{background:var(--bg);border-color:transparent}#g button.m{background:#e5484d;color:#fff}.h{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}</style></head><body><div><div class="h"><button data-s="9,9,10">Easy</button><button data-s="16,16,40">Medium</button><button data-s="16,24,70">Hard</button><span id=st></span></div><div id=g></div></div><script>var R,C,M,cells,open,over,first,flags,N=["","#2563eb","#16a34a","#dc2626","#7c3aed","#b45309","#0891b2","#111","#555"];function nb(i){var r=i/C|0,c=i%C,o=[];for(var dr=-1;dr<2;dr++)for(var dc=-1;dc<2;dc++){var rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&cc>=0&&rr<R&&cc<C)o.push(rr*C+cc)}return o}function start(s){var a=s.split(",").map(Number);R=a[0];C=a[1];M=a[2];cells=new Array(R*C).fill(0);open=new Array(R*C).fill(0);flags=0;over=false;first=true;var g=document.getElementById("g");g.style.gridTemplateColumns="repeat("+C+",28px)";g.textContent="";for(var i=0;i<R*C;i++){(function(i){var b=document.createElement("button");b.oncontextmenu=function(e){e.preventDefault();flag(i)};var t;b.onpointerdown=function(e){if(e.pointerType!=="mouse")t=setTimeout(function(){t=null;flag(i)},420)};b.onpointerup=function(e){if(t){clearTimeout(t);t=null;dig(i)}else if(e.pointerType==="mouse"&&e.button===0)dig(i)};g.appendChild(b)})(i)}stat()}function lay(sf){var ban=nb(sf).concat([sf]),k=0;while(k<M){var i=Math.random()*R*C|0;if(cells[i]===-1||ban.indexOf(i)>=0)continue;cells[i]=-1;k++}for(var i=0;i<R*C;i++)if(cells[i]!==-1)cells[i]=nb(i).filter(function(j){return cells[j]===-1}).length}function el(i){return document.getElementById("g").children[i]}function flag(i){if(over||open[i]===1)return;open[i]=open[i]===2?0:2;flags+=open[i]===2?1:-1;el(i).textContent=open[i]===2?"⚑":"";stat()}function dig(i){if(over||open[i])return;if(first){first=false;lay(i)}var q=[i];while(q.length){var j=q.pop();if(open[j])continue;open[j]=1;var b=el(j);b.className="o";if(cells[j]===-1){b.className="m";b.textContent="✸";return end(false)}b.textContent=cells[j]||"";b.style.color=N[cells[j]];if(!cells[j])q=q.concat(nb(j))}if(open.filter(function(v,k){return v===1}).length===R*C-M)end(true);stat()}function end(w){over=true;cells.forEach(function(v,i){if(v===-1&&!w){el(i).textContent="✸"}});document.getElementById("st").textContent=w?"Cleared! 🎉":"Boom — try again"}function stat(){if(!over)document.getElementById("st").textContent="Mines "+(M-flags)}document.querySelectorAll("[data-s]").forEach(function(b){b.onclick=function(){start(b.dataset.s)}});start("9,9,10")<\/script></body></html>'},
+{id:'synth',name:'Synth',icon:'🎧',cat:'Create',desc:'A playable keyboard synth: four waveforms, filter, echo. Click, tap or use your computer keyboard.',
+html:'<!doctype html><html><head><title>Synth</title>'+W56_BASE+'body{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:16px}.c{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center}#k{display:flex;justify-content:center;height:180px;user-select:none;touch-action:none}#k div{flex:0 0 44px;border:1px solid #333;border-radius:0 0 8px 8px;background:#fafafa;position:relative}#k div.b{flex:0 0 28px;margin:0 -14px;height:110px;background:#222;z-index:2}#k div.on{background:var(--acc)!important}select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px}</style></head><body><div class="c"><label>Wave <select id=w><option>sawtooth</option><option>square</option><option>triangle</option><option>sine</option></select></label><label>Filter <input type="range" id=f min="200" max="8000" value="2400"></label><label>Echo <input type="range" id=e min="0" max="80" value="30"></label><label>Octave <input type="range" id=o min="2" max="6" value="4"></label></div><div id=k></div><p style="text-align:center;color:var(--mut);margin:0">Keys A W S E D F T G Y H U J K play the notes.</p><script>var A,out,fl,dl,fb,V={},KEYS="awsedftgyhujk",BL=[1,3,6,8,10];function init(){if(A)return;A=new AudioContext();fl=A.createBiquadFilter();fl.type="lowpass";dl=A.createDelay();dl.delayTime.value=.28;fb=A.createGain();out=A.createGain();out.gain.value=.25;fl.connect(out);fl.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(out);out.connect(A.destination);upd()}function upd(){if(!A)return;fl.frequency.value=+document.getElementById("f").value;fb.gain.value=document.getElementById("e").value/100}["f","e"].forEach(function(i){document.getElementById(i).oninput=upd});function on(n){init();if(V[n])return;var o=A.createOscillator(),g=A.createGain(),oc=+document.getElementById("o").value;o.type=document.getElementById("w").value;o.frequency.value=440*Math.pow(2,(n+(oc-4)*12-9)/12);g.gain.setValueAtTime(0,A.currentTime);g.gain.linearRampToValueAtTime(.6,A.currentTime+.01);o.connect(g).connect(fl);o.start();V[n]={o:o,g:g};var k=document.getElementById("k").children[n];if(k)k.classList.add("on")}function off(n){var v=V[n];if(!v)return;v.g.gain.cancelScheduledValues(A.currentTime);v.g.gain.setTargetAtTime(0,A.currentTime,.08);v.o.stop(A.currentTime+.5);delete V[n];var k=document.getElementById("k").children[n];if(k)k.classList.remove("on")}var K=document.getElementById("k");for(var n=0;n<13;n++){(function(n){var d=document.createElement("div");if(BL.indexOf(n%12)>=0)d.className="b";d.onpointerdown=function(e){d.setPointerCapture(e.pointerId);on(n)};d.onpointerup=d.onpointercancel=function(){off(n)};K.appendChild(d)})(n)}addEventListener("keydown",function(e){var n=KEYS.indexOf(e.key.toLowerCase());if(n>=0&&!e.repeat)on(n)});addEventListener("keyup",function(e){var n=KEYS.indexOf(e.key.toLowerCase());if(n>=0)off(n)})<\/script></body></html>'},
+];
+
+/* ═══════════════════ PASS 56 — WebOS: Liquid Glass, a real dock, an App Store, windows that keep running ═══════════════════
+   • Windows are reconciled by id (wos56Wins): opening, closing, minimising or snapping one no longer rebuilds every other
+     window, so a running app or game keeps its state. A window's body is rebuilt only when its content changes.
+   • The dock shows pinned apps (WOS.dock), then running ones, then minimised windows; right-click keeps or removes an app.
+     Its icons were invisible: `.wos-dockb span{display:none}` (meant for taskbar labels) also hid the icon wrapper.
+   • Liquid Glass themes and options (style, strength, magnify, icon tiles, glass on every theme), a widget column,
+     optional per-theme screensavers, the App Store (starter apps, Linux packages for a running Linux session, GlassBox
+     add-ons) and an Activity Monitor.
+   • Games: every app frame may capture the mouse (allow-pointer-lock); play56Doc asks for raw mouse movement where the
+     browser has it. A popped-out app runs in its own process and the desktop copy pauses (two copies competing for the
+     same thread made mouse-look choppy). */
+
+/* PURE. A stable hue for an app's tile. */
+function wos56Hue(id){let h=0;const s=String(id||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h%360;}
+/* PURE. Dock order: pinned apps that exist, then running apps that are not pinned. */
+function wos56DockList(pins,appIds,openIds){
+  const have=new Set(appIds),out=[];
+  (pins||[]).forEach(id=>{if(have.has(id)&&!out.includes(id))out.push(id);});
+  (openIds||[]).forEach(id=>{if(have.has(id)&&!out.includes(id))out.push(id);});
+  return out;
+}
+/* PURE. A game document that asks for raw mouse movement when it locks the pointer (no OS acceleration, no jumps), and
+   falls back to a plain lock where the browser refuses the option. Idempotent. */
+const PLAY56_TAG='<script data-gb-play56>(function(){try{var P=Element.prototype,r=P.requestPointerLock;if(!r||r.__gb56)return;'+
+  'var w=function(o){var t=this,a=Object.assign({unadjustedMovement:true},o||{});var p;try{p=r.call(t,a);}catch(e){return r.call(t,o);}'+
+  'if(p&&typeof p.catch==="function")return p.catch(function(){return r.call(t,o);});return p;};w.__gb56=1;P.requestPointerLock=w;}catch(e){}})();<\/script>';
+function play56Doc(html){
+  const s=String(html==null?'':html);if(!s||s.indexOf('data-gb-play56')>=0)return s;
+  return /<head[^>]*>/i.test(s)?s.replace(/<head[^>]*>/i,m=>m+PLAY56_TAG):PLAY56_TAG+s;
+}
+const WOS56_PINS=['appstore','files','browser','studio','notes','term','music','arcade','monitor','settings'];
+function wos56Glass(){return Object.assign({style:'tinted',blur:26,magnify:true,tiles:true,all:false},WOS.glass||{});}
+/* ── rendering ── */
+function wos56Bar(w,a){
+  return `<span class="wos-dots"><button class="wd close" data-wclose="${esc(w.id)}" title="Close" aria-label="Close"></button>`+
+    `<button class="wd min" data-wmin="${esc(w.id)}" title="Minimise" aria-label="Minimise"></button>`+
+    `<button class="wd max" data-wmaxb="${esc(w.id)}" title="Maximise" aria-label="Maximise"></button></span>`+
+    `<b>${esc(a?a.icon+' '+a.name:'Missing app')}</b><span style="flex:1"></span>`+
+    `<button class="wos-x" data-wsnapl="${esc(w.id)}" title="Snap left">◧</button><button class="wos-x" data-wsnapr="${esc(w.id)}" title="Snap right">◨</button>`+
+    (a&&(a.kind==='single'||a.kind==='project')?`<button class="wos-x" data-wpop="${esc(w.id)}" title="Open in its own window">↗</button>`:'');
+}
+function wos56Wins(host,open){
+  if(!host)return;const keep=new Set();
+  open.forEach(w=>{
+    const a=wosApp(w.app);keep.add(w.id);
+    let el=null;for(const c of host.children)if(c.dataset.w===w.id){el=c;break;}
+    if(!el){el=document.createElement('div');el.dataset.w=w.id;el.setAttribute('role','dialog');el.tabIndex=-1;
+      el.innerHTML=`<div class="wos-bar" data-wbar="${esc(w.id)}"></div><div class="wos-body" data-wbody="${esc(w.id)}"></div>`+
+        ['n','s','e','w','ne','nw','se','sw'].map(d=>`<i class="wos-rz r-${d}" data-wrz="${esc(w.id)}" data-wdir="${d}"></i>`).join('');
+      host.appendChild(el);}
+    const focus=el.classList.contains('focus');
+    el.className='wos-win'+(w.max?' max':'')+(focus?' focus':'');
+    el.setAttribute('aria-label',a?a.name:'Missing app');
+    el.style.cssText=(w.max?'left:0;top:0;width:100%;height:100%':`left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px`)+`;z-index:${w.z}`;
+    el.hidden=!!w.min;
+    const bar=el.firstElementChild,bh=wos56Bar(w,a);if(bar._h!==bh){bar.innerHTML=bh;bar._h=bh;}
+    const body=bar.nextElementSibling,html=wosWinBody(a,w);if(body._h!==html){body.innerHTML=html;body._h=html;}
+  });
+  [...host.children].forEach(el=>{if(!keep.has(el.dataset.w))el.remove();});
+}
+function wos56Popped(w){
+  return `<div class="wos-pad wos-popped"><div class="wos-bigic">↗</div><h3>Running in its own window</h3>
+    <p class="wos-desc">Paused here, so the two copies do not compete for the same processor — that is what made mouse-look choppy.</p>
+    <div class="wos-frow wrap"><button class="wos-btn primary" data-w56back="${esc(w.id)}">Run it here again</button>
+    <button class="wos-btn" data-wpop="${esc(w.id)}">Open the window again</button></div></div>`;
+}
+/* ── widgets (glass themes, or anywhere when switched on) ── */
+let WOS56_WT=0;
+function wos56Widgets(){
+  const el=$('#wos-widgets'),root=$('#wos-root');if(!el||!root)return;
+  const on=(WOS.widgets===true||(WOS.widgets!==false&&root.hasAttribute('data-wglassy')))&&root.clientWidth>900;   /* 'auto': glass themes */
+  el.hidden=!on;if(!on){clearInterval(WOS56_WT);WOS56_WT=0;return;}
+  const d=new Date(),open=(WOS.wins||[]).filter(w=>!w.closed);
+  el.innerHTML=`<section class="wos-wd wos-wclock"><b>${esc(d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}</b>
+      <span>${esc(d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'}))}</span></section>
+    <section class="wos-wd"><h4>Storage</h4><div class="wos-wbar"><i id="wos-wst" style="width:0"></i></div><span id="wos-wstt" class="wos-wsub">measuring…</span></section>
+    <section class="wos-wd"><h4>Windows</h4>${open.length?open.slice(0,6).map(w=>{const a=wosApp(w.app);
+      return `<button class="wos-wrow" data-w56focus="${esc(w.id)}"><span>${esc(a?a.icon:'▫')}</span>${esc(a?a.name:'?')}${w.min?' <i>minimised</i>':''}</button>`;}).join('')
+      :'<span class="wos-wsub">Nothing open. Double-click an icon, or open the App Store.</span>'}</section>
+    <section class="wos-wd"><h4>Shortcuts</h4><span class="wos-wsub">⌘K palette · Esc closes the front window · right-click a dock icon to keep it</span></section>`;
+  try{navigator.storage&&navigator.storage.estimate&&navigator.storage.estimate().then(e=>{const b=$('#wos-wst'),t=$('#wos-wstt');if(!b||!t)return;
+    const pct=e.quota?Math.min(100,e.usage/e.quota*100):0;b.style.width=Math.max(1,pct).toFixed(1)+'%';
+    t.textContent=(e.usage/1048576).toFixed(1)+' MB used'+(e.quota?' of '+(e.quota/1073741824).toFixed(1)+' GB':'');}).catch(()=>{});}catch(_){}
+  if(!WOS56_WT)WOS56_WT=setInterval(()=>{const v=$('.view.active');if(!v||v.id!=='view-webos'||document.hidden)return;
+    const c=$('#wos-widgets .wos-wclock b');if(c)c.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});},20000);
+}
+/* ── screensavers (off unless chosen; never while a window is being used) ── */
+const WOS56_SAVERS=[['off','Off'],['auto','Match the theme'],['bubbles','Glass bubbles'],['stars','Starfield'],['flurry','Flurry'],['rain','Code rain'],['aurora','Aurora drift']];
+function wos56SaverFor(theme){
+  if(/^liquid/.test(theme))return'bubbles';if(/win95|vista|luna|fluent/.test(theme))return'stars';
+  if(/aqua|platinum|sequoia|gnome|yaru/.test(theme))return'flurry';if(/phosphor|matrix|cyber|tokyo/.test(theme))return'rain';return'aurora';
+}
+let WOS56_IDLE=0,WOS56_SV=null;
+function wos56Idle(){
+  WOS56_IDLE=Date.now();if(WOS56_SV)wos56SaverStop();
+}
+function wos56SaverTick(){
+  const min=+WOS.saverMin||0,mode=WOS.saver||'off';if(mode==='off'||!min||WOS56_SV)return;
+  const v=$('.view.active');if(!v||v.id!=='view-webos'||document.hidden)return;
+  if(Date.now()-WOS56_IDLE>min*60000)wos56SaverStart();
+}
+function wos56SaverStart(force){
+  const desk=$('#wos-desk');if(!desk||WOS56_SV)return;
+  const mode=(force||WOS.saver)==='auto'||!(force||WOS.saver)?wos56SaverFor(WOS.theme):(force||WOS.saver);
+  const c=document.createElement('canvas');c.className='wos-saver';c.setAttribute('aria-hidden','true');desk.appendChild(c);
+  const g=c.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fit=()=>{const k=Math.min(2,devicePixelRatio||1);c.width=desk.clientWidth*k;c.height=desk.clientHeight*k;g.setTransform(k,0,0,k,0,0);};fit();
+  const W=()=>desk.clientWidth,H=()=>desk.clientHeight,R=Math.random;
+  const P=Array.from({length:mode==='rain'?Math.ceil(W()/16):mode==='stars'?220:mode==='bubbles'?26:60},(_,i)=>({x:R()*W(),y:R()*H(),z:R(),v:R(),i}));
+  let t0=performance.now(),raf=0;
+  const draw=now=>{if(!c.isConnected||c.offsetParent===null||document.hidden){wos56SaverStop();return;}
+    now=+now||performance.now();const t=Math.max(0,(now-t0)/1000),w=W(),h=H();
+    if(!(w>0&&h>0)){if(!reduce)raf=requestAnimationFrame(draw);return;}   /* a frame where the desk has no size: skip it (WebKit, mid-layout) */
+    if(mode==='rain'){g.fillStyle='rgba(0,0,0,.12)';g.fillRect(0,0,w,h);g.fillStyle='#3cff72';g.font='15px ui-monospace,monospace';
+      P.forEach(p=>{g.fillText(String.fromCharCode(0x30a0+((R()*96)|0)),p.i*16,p.y);p.y+=8+p.v*10;if(p.y>h&&R()>.97)p.y=0;});}
+    else if(mode==='stars'){g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#fff';
+      P.forEach(p=>{p.z-=.006;if(p.z<=.01){p.z=1;p.x=R()*w;p.y=R()*h;}const k=.12/p.z,x=w/2+(p.x-w/2)*k,y=h/2+(p.y-h/2)*k,s=Math.max(.6,(1-p.z)*3);g.fillRect(x,y,s,s);});}
+    else if(mode==='bubbles'){g.clearRect(0,0,w,h);const bg=g.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#1b2a6b');bg.addColorStop(1,'#6a2a8a');g.fillStyle=bg;g.fillRect(0,0,w,h);
+      P.forEach(p=>{const r=30+p.z*90,x=(p.x+Math.sin(t*.2+p.i)*60+w)%w,y=(p.y-t*(12+p.v*20)%(h+2*r)+h+2*r)%(h+2*r)-r;
+        const gr=g.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(.6,'rgba(255,255,255,.08)');gr.addColorStop(1,'rgba(255,255,255,.22)');
+        g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();});}
+    else if(mode==='flurry'){g.fillStyle='rgba(0,0,0,.08)';g.fillRect(0,0,w,h);g.globalCompositeOperation='lighter';
+      P.forEach(p=>{const a=t*(.4+p.v*.6)+p.i,x=w/2+Math.cos(a*1.3+p.z*6)*w*.32*Math.sin(a*.21),y=h/2+Math.sin(a*1.7)*h*.32*Math.cos(a*.17);
+        g.fillStyle=`hsla(${(p.i*9+t*30)%360},90%,60%,.35)`;g.beginPath();g.arc(x,y,2+p.z*4,0,7);g.fill();});g.globalCompositeOperation='source-over';}
+    else{g.fillStyle='#05040c';g.fillRect(0,0,w,h);for(let k=0;k<3;k++){const gr=g.createRadialGradient(w*(.3+.4*Math.sin(t*.07+k*2)),h*(.4+.3*Math.cos(t*.05+k)),0,w/2,h/2,Math.max(w,h)*.7);
+      gr.addColorStop(0,['rgba(62,232,200,.35)','rgba(139,120,255,.32)','rgba(255,90,180,.22)'][k]);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}}
+    g.fillStyle='rgba(255,255,255,.85)';g.font='600 42px system-ui,sans-serif';g.textAlign='center';g.fillText(new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),w/2,h-48);g.textAlign='start';
+    if(!reduce)raf=requestAnimationFrame(draw);};
+  /* a saver left running when WebOS is left stops itself: nothing may draw off screen */
+  raf=requestAnimationFrame(draw);
+  WOS56_SV={c,stop:()=>{cancelAnimationFrame(raf);c.remove();}};
+}
+function wos56SaverStop(){if(WOS56_SV){WOS56_SV.stop();WOS56_SV=null;}}
+/* ── App Store ── */
+const WOS56_LINUX=[
+  ['htop','htop','htop','Process viewer'],['nvim','neovim','neovim','Vim, modernised'],['nano','nano','nano','Simple editor'],
+  ['tmux','tmux','tmux','Terminal multiplexer'],['git','git','git','Version control'],['curl','curl','curl','Transfer URLs'],
+  ['jq','jq','jq','JSON processor'],['rg','ripgrep','ripgrep','Fast search'],['python3','python3','python3','Python'],
+  ['node','nodejs npm','nodejs npm','Node.js and npm'],['go','go','golang','Go toolchain'],['cargo','rust cargo','rustc cargo','Rust toolchain'],
+  ['zig','zig','','Zig compiler'],['gcc','build-base','build-essential','C/C++ compilers and make'],['sqlite3','sqlite','sqlite3','SQLite shell'],
+  ['ffmpeg','ffmpeg','ffmpeg','Audio and video converter'],['lynx','lynx','lynx','Text web browser'],['figlet','figlet','figlet','Big ASCII letters'],
+  ['fastfetch','fastfetch','fastfetch','System info, nicely'],['cmatrix','cmatrix','cmatrix','The falling-code screensaver'],['bc','bc','bc','Calculator language']];
+let WOS56_LX={have:{},busy:{},err:{},checked:0};
+function wos56LinuxOn(){return typeof UK!=='undefined'&&!!UK.vm;}
+async function wos56LinuxCheck(){
+  if(!wos56LinuxOn())return;
+  const r=await UK.vm.exec('sh',['-lc','for c in '+WOS56_LINUX.map(x=>x[0]).join(' ')+'; do command -v $c >/dev/null 2>&1 && echo $c; done']).catch(()=>({stdout:''}));
+  const got=String(r.stdout||'').split(/\s+/).filter(Boolean);WOS56_LX.have={};got.forEach(b=>WOS56_LX.have[b]=true);WOS56_LX.checked=Date.now();wos56StorePaint();
+}
+async function wos56LinuxInstall(bin){
+  const p=WOS56_LINUX.find(x=>x[0]===bin);if(!p)return;
+  if(!wos56LinuxOn()){wosToast('Start Linux first','Open the Linux app, start a session, then install. Linux apps live inside that session.','warn');wosOpen('linux');return;}
+  const deb=typeof UK46!=='undefined'&&UK46.distro==='debian',pkg=deb?p[2]:p[1];
+  if(!pkg){WOS56_LX.err[bin]='not packaged for '+(deb?'Debian':'Alpine')+' here';wos56StorePaint();return;}
+  WOS56_LX.busy[bin]=true;delete WOS56_LX.err[bin];wos56StorePaint();
+  const cmd=deb?'DEBIAN_FRONTEND=noninteractive apt-get install -y -qq '+pkg+' 2>&1 | tail -n 3':'apk add -q '+pkg+' 2>&1 | tail -n 3';
+  const r=await UK.vm.exec('sh',['-c',cmd],{user:'root'}).catch(e=>({stdout:'',stderr:String(e&&e.message||e)}));
+  delete WOS56_LX.busy[bin];
+  await wos56LinuxCheck();
+  if(!WOS56_LX.have[bin])WOS56_LX.err[bin]=(String(r.stderr||r.stdout||'').trim().split('\n').pop()||'install failed').slice(0,160);
+  else wosNotify('Installed '+bin+' in Linux','Open it from the App Store, or type '+bin+' in a Linux terminal.','good');
+  wos56StorePaint();
+}
+function wos56LinuxOpen(bin){
+  if(!wos56LinuxOn())return wos56LinuxInstall(bin);
+  wosOpen('linux');setTimeout(()=>{try{uk46NewTerm(bin);}catch(e){wosToast('Could not open '+bin,String(e.message||e),'warn');}},450);
+}
+let WOS56_TAB='featured',WOS56_Q='';
+function wos56StoreView(){
+  return `<div class="wos-store56"><div class="wos-s56h"><b>App Store</b><input type="search" placeholder="Search apps" value="${esc(WOS56_Q)}" data-w56q aria-label="Search apps">
+    <nav>${[['featured','Featured'],['apps','Apps & games'],['linux','Linux'],['addons','GlassBox add-ons']].map(([k,l])=>
+      `<button class="${WOS56_TAB===k?'on':''}" data-w56tab="${k}">${l}</button>`).join('')}</nav></div>
+    <div class="wos-s56b" id="wos-s56b">${wos56StoreBody()}</div></div>`;
+}
+function wos56Installed(id){return (WOS.apps||[]).find(a=>a.store56===id);}
+function wos56Card(s){
+  const inst=wos56Installed(s.id);
+  return `<div class="wos-s56c"><span class="wos-s56i" style="--h:${wos56Hue(s.id)}">${esc(s.icon)}</span><div><b>${esc(s.name)}</b><i>${esc(s.cat)}</i><p>${esc(s.desc)}</p></div>
+    ${inst?`<button class="wos-btn" data-wopen="${esc(inst.id)}">Open</button>`:`<button class="wos-btn primary" data-w56get="${esc(s.id)}">Get</button>`}</div>`;
+}
+function wos56StoreBody(){
+  const q=WOS56_Q.trim().toLowerCase(),m=x=>!q||(x.name+' '+(x.desc||'')+' '+(x.cat||'')).toLowerCase().includes(q);
+  const apps=WOS56_STARTERS.filter(m),lx=WOS56_LINUX.filter(x=>!q||(x[0]+' '+x[3]).toLowerCase().includes(q)),ad=WOS_EXTRAS.filter(m);
+  const lxRow=x=>{const b=x[0],have=WOS56_LX.have[b],busy=WOS56_LX.busy[b],err=WOS56_LX.err[b];
+      return `<div class="wos-s56c"><span class="wos-s56i mono" style="--h:${wos56Hue(b)}">$_</span><div><b>${esc(b)}</b><i>Linux · ${esc(x[3])}</i>${err?`<p class="bad">${esc(err)}</p>`:''}</div>
+        ${busy?'<span class="wos-desc">installing…</span>':have?`<button class="wos-btn" data-w56lxopen="${esc(b)}">Open</button>`:`<button class="wos-btn${wos56LinuxOn()?' primary':''}" data-w56lx="${esc(b)}">${wos56LinuxOn()?'Install':'Needs Linux'}</button>`}</div>`;};
+  const note=()=>`<div class="wos-s56note">${wos56LinuxOn()?'Linux is running — packages install into this session'+(typeof UK46!=='undefined'?' ('+esc(UK46.distro)+')':'')+'. They are terminal apps; Open starts one in a Linux terminal.'
+      :'These are real Linux programs. They install into the Linux session in this tab, so start Linux first. <button class="wos-btn primary" data-wopen="linux">Start Linux</button>'}</div>`;
+  const linux=()=>note()+lx.map(lxRow).join('');
+  if(WOS56_TAB==='apps')return apps.map(wos56Card).join('')||'<p class="wos-none">No app matches.</p>';
+  if(WOS56_TAB==='linux')return linux();
+  if(WOS56_TAB==='addons')return ad.map(e=>`<div class="wos-s56c"><span class="wos-s56i" style="--h:${wos56Hue(e.id)}">${esc(e.icon)}</span><div><b>${esc(e.name)}</b><i>GlassBox · from ${esc(e.from)}</i><p>${esc(e.desc)}</p></div>
+      <button class="wos-btn${wosExtraOn(e.id)?'':' primary'}" data-w56addon="${esc(e.id)}">${wosExtraOn(e.id)?'Remove':'Add'}</button></div>`).join('');
+  return `<div class="wos-s56hero"><div><b>Make this desktop yours</b><p>Starter apps install in one click and run sandboxed. Linux programs install into your Linux session. Add-ons put GlassBox systems on the desktop.</p></div>
+      <button class="wos-btn primary" data-w56tab="apps">Browse apps</button></div>
+    <h4>Starter apps</h4>${apps.slice(0,4).map(wos56Card).join('')}
+    <h4>Linux</h4>${note()}${WOS56_LINUX.slice(0,3).map(lxRow).join('')}
+    <h4>Build your own</h4><div class="wos-s56c"><span class="wos-s56i" style="--h:210">✦</span><div><b>Describe an app</b><i>App Studio</i><p>Say what you want and a model builds it as an app on this desktop.</p></div><button class="wos-btn primary" data-wnew="ai">Describe one</button></div>`;
+}
+function wos56StorePaint(){const b=$('#wos-s56b');if(b)b.innerHTML=wos56StoreBody();}
+/* ── Activity Monitor ── */
+let WOS56_MON=null;
+function wos56MonitorView(){
+  return `<div class="wos-pad wos-mon"><div class="wos-mong">
+    <div><h3>Frame rate</h3><b id="wos-mfps">—</b><i>this page, while the monitor is open</i></div>
+    <div><h3>Memory</h3><b id="wos-mmem">—</b><i id="wos-mmemi">JavaScript heap where the browser reports it</i></div>
+    <div><h3>Long tasks</h3><b id="wos-mlong">0</b><i>over 50 ms, since this window opened</i></div>
+    <div><h3>Storage</h3><b id="wos-mst">—</b><i>this browser, for GlassBox</i></div></div>
+    <h3 style="margin-top:12px">Windows</h3><div id="wos-mwins"></div></div>`;
+}
+function wos56MonitorTick(){
+  const host=$('#wos-mfps');if(!host){if(WOS56_MON){cancelAnimationFrame(WOS56_MON.raf);try{WOS56_MON.po&&WOS56_MON.po.disconnect();}catch(_){}WOS56_MON=null;}return;}
+  if(!WOS56_MON){const M=WOS56_MON={n:0,t:performance.now(),long:0,raf:0,po:null};
+    try{M.po=new PerformanceObserver(l=>{M.long+=l.getEntries().length;});M.po.observe({type:'longtask',buffered:false});}catch(_){}
+    const loop=now=>{const el=document.getElementById('wos-mfps');
+      /* stops when the window closes or WebOS is left (a hidden page must not keep asking for frames); the next render restarts it */
+      if(!el||el.offsetParent===null||document.hidden){cancelAnimationFrame(M.raf);try{M.po&&M.po.disconnect();}catch(_){}WOS56_MON=null;return;}M.n++;
+      if(now-M.t>=1000){const f=Math.round(M.n*1000/(now-M.t));M.n=0;M.t=now;
+        const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};set('wos-mfps',f+' fps');set('wos-mlong',String(M.long));
+        if(performance.memory)set('wos-mmem',(performance.memory.usedJSHeapSize/1048576).toFixed(0)+' MB');else set('wos-mmemi','not reported by this browser');
+        const wl=document.getElementById('wos-mwins');if(wl)wl.innerHTML=(WOS.wins||[]).filter(w=>!w.closed).map(w=>{const a=wosApp(w.app);
+          return `<div class="wos-frow"><span class="wos-sic">${esc(a?a.icon:'▫')}</span><span><b>${esc(a?a.name:'?')}</b><i>${w.min?'minimised':w.popped?'in its own window':'on screen'}</i></span><span style="flex:1"></span><button class="wos-btn danger" data-wclose="${esc(w.id)}">Quit</button></div>`;}).join('')||'<p class="wos-none">Nothing open.</p>';}
+      M.raf=requestAnimationFrame(loop);};M.raf=requestAnimationFrame(loop);
+    try{navigator.storage.estimate().then(e=>{const s=document.getElementById('wos-mst');if(s)s.textContent=(e.usage/1048576).toFixed(1)+' MB';});}catch(_){}}
+}
+/* ── Customise: the Liquid Glass and desktop options ── */
+function wos56SettingsHtml(){
+  const g=wos56Glass();
+  return `<h3 style="margin-top:14px">Liquid Glass</h3>
+    <div class="wos-frow wrap">${[['clear','Clear'],['tinted','Tinted'],['frosted','Frosted']].map(([k,l])=>`<button class="wos-btn${g.style===k?' primary':''}" data-w56gstyle="${k}">${l}</button>`).join('')}
+      <label class="wos-lbl">Strength<input type="range" min="8" max="48" value="${g.blur}" data-w56gblur></label></div>
+    <div class="wos-frow wrap">
+      <label class="wos-chk"><input type="checkbox" data-w56gopt="magnify" ${g.magnify?'checked':''}> magnify the dock</label>
+      <label class="wos-chk"><input type="checkbox" data-w56gopt="tiles" ${g.tiles?'checked':''}> icons as glass tiles</label>
+      <label class="wos-chk"><input type="checkbox" data-w56gopt="all" ${g.all?'checked':''}> glass dock and bars on every theme</label>
+      <label class="wos-chk"><input type="checkbox" data-w56widgets ${WOS.widgets===true||(WOS.widgets!==false&&!!wosPreset().glass)?'checked':''}> widgets</label></div>
+    <h3 style="margin-top:14px">Screensaver</h3>
+    <div class="wos-frow wrap">${WOS56_SAVERS.map(([k,l])=>`<button class="wos-btn${(WOS.saver||'off')===k?' primary':''}" data-w56saver="${k}">${l}</button>`).join('')}
+      <label class="wos-lbl">after<input type="number" min="1" max="60" value="${+WOS.saverMin||5}" data-w56savermin style="width:58px"> min</label>
+      <button class="wos-btn" data-w56savernow>Preview</button></div>`;
+}
+/* Delegated handlers for everything above; returns true when it handled the click. */
+function wos56Click(ev,root){
+  const g=sel=>{const el=ev.target.closest('['+sel+']');return (el&&el!==root)?el:null;};let el;
+  if((el=g('data-w56back'))){const w=(WOS.wins||[]).find(x=>x.id===el.dataset.w56back);if(w){w.popped=false;saveWos();wosRender();}return true;}
+  if((el=g('data-w56focus'))){const w=(WOS.wins||[]).find(x=>x.id===el.dataset.w56focus);if(w){w.min=false;w.z=++WOS.z;saveWos();wosRender();wosFocusEl(w.id);}return true;}
+  if((el=g('data-w56tab'))){WOS56_TAB=el.dataset.w56tab;if(!$('#wos-s56b'))wosOpen('appstore');
+    $$('#wos-root [data-w56tab]').forEach(b=>b.classList.toggle('on',b.dataset.w56tab===WOS56_TAB&&!!b.closest('nav')));wos56StorePaint();
+    if(WOS56_TAB==='linux'||WOS56_TAB==='featured')wos56LinuxCheck();return true;}
+  if((el=g('data-w56get'))){const s=WOS56_STARTERS.find(x=>x.id===el.dataset.w56get);if(!s)return true;
+    const a=wosInstall({name:s.name,icon:s.icon,html:s.html,src:'App Store'});a.store56=s.id;saveWos();wos56StorePaint();return true;}
+  if((el=g('data-w56lx'))){wos56LinuxInstall(el.dataset.w56lx);return true;}
+  if((el=g('data-w56lxopen'))){wos56LinuxOpen(el.dataset.w56lxopen);return true;}
+  if((el=g('data-w56addon'))){const id=el.dataset.w56addon;wosExtraToggle(id,!wosExtraOn(id));wos56StorePaint();return true;}
+  if((el=g('data-w56gstyle'))){WOS.glass=Object.assign(wos56Glass(),{style:el.dataset.w56gstyle});saveWos();wosRender();return true;}
+  if((el=g('data-w56saver'))){WOS.saver=el.dataset.w56saver;if(!WOS.saverMin)WOS.saverMin=5;saveWos();wosRender();return true;}
+  if(g('data-w56savernow')){setTimeout(()=>{WOS56_IDLE=Date.now();wos56SaverStart(WOS.saver&&WOS.saver!=='off'?WOS.saver:'auto');},120);return true;}
+  return false;
+}
+function wos56Change(t){
+  if(t.matches('[data-w56gblur]')){WOS.glass=Object.assign(wos56Glass(),{blur:+t.value});saveWos();wosApplyTheme();return true;}
+  if(t.matches('[data-w56gopt]')){WOS.glass=Object.assign(wos56Glass(),{[t.dataset.w56gopt]:t.checked});saveWos();wosRender();return true;}
+  if(t.matches('[data-w56widgets]')){WOS.widgets=t.checked?true:false;saveWos();wosRender();return true;}
+  if(t.matches('[data-w56savermin]')){WOS.saverMin=Math.max(1,Math.min(60,+t.value||5));saveWos();return true;}
+  return false;
+}
+function wos56Init(root){
+  if(wos56Init._d)return;wos56Init._d=true;
+  ['pointerdown','pointermove','keydown','wheel'].forEach(t=>root.addEventListener(t,wos56Idle,{passive:true}));
+  wos56Idle();setInterval(wos56SaverTick,15000);
+  root.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('[data-w56q]')){WOS56_Q=t.value;wos56StorePaint();}});
+  root.addEventListener('contextmenu',e=>{const b=e.target.closest('.wos-dockb[data-wicon],.wos-icon[data-wicon]');if(!b||!root.contains(b))return;e.preventDefault();
+    const id=b.dataset.wicon,pins=(WOS.dock||WOS56_PINS).slice(),i=pins.indexOf(id),a=wosApp(id);
+    if(i>=0)pins.splice(i,1);else pins.push(id);WOS.dock=pins;saveWos();wosRender();
+    wosToast(i>=0?'Removed from the Dock':'Kept in the Dock',a?a.name:'','good');});
+  if(!store.get('wos56news',false)){store.set('wos56news',true);
+    setTimeout(()=>{try{wosNotify('New: Liquid Glass, an App Store and a real dock','Customise → pick a Liquid Glass theme. Windows now keep running when you open others, and games can capture the mouse.','good');}catch(_){}},1500);}
 }
 
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
@@ -66746,6 +67735,18 @@ async function asstSend(text){
       if(!r.ok)slot.error=r.error;
     }catch(e){slot.error=e.message;}
     slot.streaming=false;saveAChats();renderAsst();
+    return slot;
+  }
+  /* pass 55: Ultracode — the message is planned, worked by a small team, checked and combined (uc55Run) */
+  if(uc55On('assistant')&&!asstMode().moa){
+    const hist=[{role:'system',content:asstSystem()}].concat(c.msgs.filter(m=>m!==slot&&(m.role!=='assistant'||m.content))
+      .map(m=>({role:m.role,content:m.content})).slice(-cfg.history));
+    try{const r=await uc55Run(hist,{model:cfg.model,maxTokens:cfg.maxTokens,view:'assistant',signal:ASST_ABORT.signal,
+        reasoning:cfg.effort?{effort:cfg.effort}:null,
+        onUpdate:a=>{slot.content=a.content||'';renderAsstStream();},onStep:(ph,d)=>{slot.tools.push(uc55Tool(ph,d));renderAsstStream();}});
+      slot.content=r.answer;slot.cost=r.cost;c.cost=(c.cost||0)+(r.cost||0);slot.mode='ultracode · '+r.calls+' calls';
+    }catch(e){slot.error=(ASST_ABORT&&ASST_ABORT.signal.aborted)?'stopped':e.message;}
+    slot.streaming=false;slot.t1=Date.now();saveAChats();renderAsst();
     return slot;
   }
   if(asstMode().cascade||asstMode().scouts){
@@ -77695,6 +78696,16 @@ function sandboxDoc(doc,name,subtitle){
    blocked the pop-up — in which case it says so rather than failing silently. */
 function openSandboxed(html,name,subtitle,winName){
   const touch=(()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(_){return false;}})();
+  html=play56Doc(String(html||''));
+  /* pass 56: a window opened with noopener gets its own browsing context group, so its own process and main thread. The old
+     about:blank popup shared this page's thread, so everything GlassBox did (and the copy of the app still running on
+     the desktop) delayed the game's input: mouse-look turned choppy while its frame counter looked fine. noopener returns
+     no window, so a blocked pop-up cannot be detected here; the toast says what to do. */
+  if(!touch&&typeof Blob!=='undefined'&&typeof URL!=='undefined'&&URL.createObjectURL){
+    try{const u=URL.createObjectURL(new Blob([sandboxDoc(html,name||'Preview',subtitle||'')],{type:'text/html'}));
+      window.open(u,'_blank','noopener,width=1280,height=860');setTimeout(()=>{try{URL.revokeObjectURL(u);}catch(_){}},600000);
+      toast('Opened in its own window, with its own processor time. If nothing appeared, allow pop-ups for this site.',4200);return true;}catch(_){}
+  }
   let w=null;
   try{
     w=touch?window.open('','_blank')
@@ -78349,6 +79360,9 @@ function connToLaunch(p){
    Withholding same-origin is the entire protection — it is what stops an installed app reading
    this page's localStorage, where the user's API keys live. */
 const WOS_THEMES=[
+  {id:'liquiddark', name:'Liquid Glass Dark', sw:'radial-gradient(circle at 25% 30%,#4f46e5,transparent 55%),radial-gradient(circle at 80% 70%,#db2777,transparent 55%),#090a18'},
+  {id:'liquid',     name:'Liquid Glass Light',sw:'radial-gradient(circle at 25% 30%,#8fb0ff,transparent 55%),radial-gradient(circle at 80% 70%,#ffb1d8,transparent 55%),#e6ebf8'},
+  {id:'liquidclear',name:'Liquid Glass Clear',sw:'radial-gradient(circle at 20% 30%,#ff6a3d,transparent 50%),radial-gradient(circle at 80% 60%,#7a5cff,transparent 55%),radial-gradient(circle at 50% 100%,#00c8ff,transparent 55%),#120c2e'},
   {id:'aurora',  name:'Aurora Mycelium',  sw:'linear-gradient(135deg,#07060f,#3ee8c8 40%,#8b78ff)'},
   {id:'platinum',name:'Mac OS Platinum',  sw:'linear-gradient(180deg,#ddd,#73739c)'},
   {id:'aqua',    name:'Mac OS X Aqua',    sw:'linear-gradient(180deg,#7eb6ff,#2d6bdc)'},
@@ -78374,6 +79388,8 @@ const WOS_THEMES=[
   {id:'gruvbox', name:'Gruvbox',          sw:'linear-gradient(160deg,#282828,#fabd2f)'},
   {id:'synth',   name:'Synthwave Grid',   sw:'linear-gradient(180deg,#2b1055,#ff2bd6 70%,#ffb703)'},
   {id:'matrix',  name:'Matrix Rain',      sw:'linear-gradient(180deg,#000,#00ff41)'},
+  {id:'luna',    name:'Windows XP Luna',  sw:'radial-gradient(ellipse 140% 55% at 28% 100%,#5da130 0 54%,transparent 55%),linear-gradient(180deg,#2f6fd6,#c7dff8)'},
+  {id:'gnome',   name:'GNOME Adwaita',    sw:'linear-gradient(160deg,#1d2433,#3d5a98)'},
 ];
 const WOS_ICONPACKS=[
   {id:'aurora',name:'Aurora glyphs'},{id:'classic',name:'Classic Mac'},
@@ -78386,6 +79402,11 @@ const WOS_ICONPACKS=[
 /* A theme is a whole desktop, not a tint: chrome shape, whether the sky animates, which icon
    pack pairs with it, and whether the bottom bar is a dock, a taskbar, or absent. */
 const WOS_PRESETS={
+  liquiddark:{sky:false,chrome:'glass',icons:'aurora',dock:'dock',glass:true},
+  liquid:{sky:false,chrome:'glass',icons:'aurora',dock:'dock',glass:true},
+  liquidclear:{sky:false,chrome:'glass',icons:'aurora',dock:'dock',glass:true},
+  luna:{sky:false,chrome:'luna',icons:'luna',dock:'taskbar'},
+  gnome:{sky:false,chrome:'adwaita',icons:'flat',dock:'dock',glass:true},
   aurora:{sky:true,chrome:'aurora',icons:'aurora',dock:'dock'},
   platinum:{sky:false,chrome:'mac9',icons:'classic',dock:'none'},
   aqua:{sky:false,chrome:'aqua',icons:'aqua',dock:'dock'},
@@ -78429,6 +79450,8 @@ const WOS_BUILTIN=[
   {id:'settings',name:'Customise',  icon:'✦',  kind:'builtin', desc:'Themes, icons, wallpaper and extra features'},
   {id:'glassbox',name:'All of GlassBox',icon:'▣',kind:'builtin', desc:'Open any section of the app as a window on this desktop'},
   {id:'toolbox', name:'Web Toolbox', icon:'🧰',kind:'builtin', desc:'Fifty free web tools, filed by what they are for'},
+  {id:'appstore',name:'App Store',  icon:'🛍', kind:'builtin', desc:'Starter apps, Linux programs and GlassBox add-ons, one click each'},
+  {id:'monitor', name:'Activity Monitor',icon:'📊',kind:'builtin', desc:'Frame rate, memory, long tasks, storage and every open window'},
 ];
 /* Aurora's remaining apps. Every one of these is a window onto a system GlassBox ALREADY has,
    which is why they are off by default rather than duplicated: switching one on opens the real
@@ -78453,7 +79476,7 @@ const WOS_EXTRAS=[
   {id:'gallery', name:'Gallery',       icon:'🖼', native:'gallery',desc:'Images and video you have generated', from:'Nexus'},
 ];
 const WOS_DEFAULTS={
-  theme:'aurora',icons:'aurora',iconLock:false,iconSize:84,wallpaper:'',
+  theme:'liquiddark',icons:'aurora',iconLock:false,glass:{style:'tinted',blur:26,magnify:true,tiles:true,all:false},widgets:'auto',saver:'off',saverMin:5,iconSize:84,wallpaper:'',
   apps:[],wins:[],iconPos:{},notes:'',notifs:[],z:10,
   extras:{},petOn:true,pet:{x:70,y:420,name:'Spore'},openFolders:{},
   dockSize:44,animate:true,
@@ -78768,68 +79791,57 @@ function wosApplyTheme(){
   root.setAttribute('data-wdock',pre.dock);
   root.classList.toggle('has-sky',!!pre.sky);   // NOT 'wos-sky' — that is the sky element's class
   root.classList.toggle('no-anim',WOS.animate===false);
+  /* pass 56: Liquid Glass — on glass themes, or every theme when chosen; options as attributes and one variable */
+  const gl=wos56Glass(),glassy=!!pre.glass||!!gl.all;
+  root.toggleAttribute('data-wglassy',glassy);root.setAttribute('data-wgstyle',gl.style||'tinted');
+  root.style.setProperty('--g-blur',(+gl.blur||26)+'px');
+  root.classList.toggle('g-mag',gl.magnify!==false);root.classList.toggle('g-tiles',glassy&&gl.tiles!==false);
 }
 let WOS_GRID39={rows:7,w:104};
 function wosIconPos(id,i){
   if(WOS.iconPos[id])return WOS.iconPos[id];
-  return{x:18+Math.floor(i/WOS_GRID39.rows)*WOS_GRID39.w,y:16+(i%WOS_GRID39.rows)*92};
+  return{x:18+Math.floor(i/WOS_GRID39.rows)*WOS_GRID39.w,y:16+(i%WOS_GRID39.rows)*(WOS_GRID39.h||92)};
 }
 function wosRender(){
   const root=$('#wos-root');if(!root)return;
   wosKeys();                                   // idempotent; binds once, on first real render
   wosApplyTheme();
   const apps=wosAllApps();
-  const sz=WOS.iconSize||84;
-  {const desk=root.querySelector('.wos-desk');const h=desk&&desk.clientHeight?desk.clientHeight:(root.clientHeight||0)-170;
-    const gw=innerWidth<500?Math.max(sz+4,88):104,dw=desk&&desk.clientWidth?desk.clientWidth:(root.clientWidth||innerWidth);
-    const cols=Math.max(1,Math.floor((dw-18)/gw)),rows=h>0?Math.max(3,Math.min(7,Math.floor((h-sz-16)/92)+1)):7;
-    WOS_GRID39={rows:Math.max(rows,Math.ceil(apps.length/cols)),w:gw};}
+  /* phones: a slightly narrower icon, so four columns fit and the rows clear the floating dock */
+  const sz=innerWidth<500?Math.min(WOS.iconSize||84,76):(WOS.iconSize||84);
+  {const desk=root.querySelector('.wos-desk');
+    /* a floating glass dock sits over the desktop: keep icons out from under it */
+    const h=(desk&&desk.clientHeight?desk.clientHeight:(root.clientHeight||0)-170)-(root.hasAttribute('data-wglassy')?90:0);
+    const gw=innerWidth<500?Math.max(sz+4,80):104,dw=desk&&desk.clientWidth?desk.clientWidth:(root.clientWidth||innerWidth);
+    /* pass 56: glass tiles are taller than glyphs, so the rows are further apart (a two-line name ran into the next icon) */
+    const pitch=root.classList.contains('g-tiles')?114:92;
+    const cols=Math.max(1,Math.floor((dw-18)/gw)),rows=h>0?Math.max(3,Math.min(7,Math.floor((h-sz-16)/pitch)+1)):7;
+    WOS_GRID39={rows:Math.max(rows,Math.ceil(apps.length/cols)),w:gw,h:pitch};}
   const icons=apps.map((a,i)=>{
     const p=wosIconPos(a.id,i);
     const folder=a.kind==='project';
     return `<button class="wos-icon${folder?' folder':''}" data-wicon="${esc(a.id)}"
       title="${esc(a.desc||a.name)}" style="left:${p.x}px;top:${p.y}px;width:${sz}px">
-      <span class="wos-glyph">${esc(folder?'📁':a.icon)}</span>
+      <span class="wos-glyph" style="--h:${wos56Hue(a.id)}">${esc(folder?'📁':a.icon)}</span>
       <span class="wos-name">${esc(a.name)}</span>
       ${folder?`<span class="wos-fcount">${a.fileCount||0}</span>`:''}</button>`;
   }).join('');
   const open=(WOS.wins||[]).filter(w=>!w.closed);
-  const wins=open.filter(w=>!w.min).map(w=>{
-    const a=wosApp(w.app);
-    const style=w.max?'left:0;top:0;width:100%;height:100%'
-      :`left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px`;
-    return `<div class="wos-win${w.max?' max':''}" data-w="${esc(w.id)}" style="${style};z-index:${w.z}"
-      role="dialog" tabindex="-1" aria-label="${esc(a?a.name:'Missing app')}">
-      <div class="wos-bar" data-wbar="${esc(w.id)}">
-        <span class="wos-dots">
-          <button class="wd close" data-wclose="${esc(w.id)}" title="Close"></button>
-          <button class="wd min" data-wmin="${esc(w.id)}" title="Minimise"></button>
-          <button class="wd max" data-wmaxb="${esc(w.id)}" title="Maximise"></button>
-        </span>
-        <b>${esc(a?a.icon+' '+a.name:'Missing app')}</b>
-        <span style="flex:1"></span>
-        <button class="wos-x" data-wsnapl="${esc(w.id)}" title="Snap left">◧</button>
-        <button class="wos-x" data-wsnapr="${esc(w.id)}" title="Snap right">◨</button>
-        ${a&&(a.kind==='single'||a.kind==='project')?
-          `<button class="wos-x" data-wpop="${esc(w.id)}" title="Open in a real browser tab">↗</button>`:''}
-      </div>
-      <div class="wos-body" data-wbody="${esc(w.id)}">${wosWinBody(a,w)}</div>
-      ${w.max?'':['n','s','e','w','ne','nw','se','sw'].map(d=>
-        `<i class="wos-rz r-${d}" data-wrz="${esc(w.id)}" data-wdir="${d}"></i>`).join('')}
-    </div>`;
-  }).join('');
+  /* pass 56: the dock is pinned apps, then running ones, then minimised windows */
   const taskbar=wosPreset().dock==='taskbar';
-  const dockItems=apps.slice(0,16).map(a=>{
-    const on=open.some(w=>w.app===a.id);
-    return `<button class="wos-dockb${on?' on':''}" data-wicon="${esc(a.id)}" title="${esc(a.name)}">
-      ${esc(a.kind==='project'?'📁':a.icon)}${taskbar?'<span>'+esc(a.name)+'</span>':''}</button>`;
-  }).join('');
+  const byId=new Map(apps.map(a=>[a.id,a]));
+  const ids=wos56DockList(WOS.dock||WOS56_PINS,apps.map(a=>a.id),open.map(w=>w.app));
+  const dockBtn=a=>{const on=open.some(w=>w.app===a.id);
+    return `<button class="wos-dockb${on?' on':''}" data-wicon="${esc(a.id)}" data-label="${esc(a.name)}" aria-label="${esc(a.name)}" title="${taskbar?'':esc(a.name)}" style="--h:${wos56Hue(a.id)}">`+
+      `<span class="wos-dglyph">${esc(a.kind==='project'?'📁':a.icon)}</span>${taskbar?'<span class="wos-dlabel">'+esc(a.name)+'</span>':''}<i class="wos-run" aria-hidden="true"></i></button>`;};
+  const dockItems=ids.map(id=>byId.get(id)).filter(Boolean).map(dockBtn).join('');
+  const mins=open.filter(w=>w.min).map(w=>{const a=wosApp(w.app);
+    return `<button class="wos-dockb min" data-wrestore="${esc(w.id)}" data-label="${esc(a?a.name+' (minimised)':'')}" aria-label="${esc(a?'Restore '+a.name:'Restore')}" style="--h:${wos56Hue(w.app)}"><span class="wos-dglyph">${esc(a?a.icon:'▫')}</span></button>`;}).join('');
   const unread=(WOS.notifs||[]).filter(n=>!n.read).length;
-  root.innerHTML=`
-    <div class="wos-menubar">
+  const menubar=`
       <button class="wos-mb strong" data-wstart>🪟 <b>Start</b></button>
       <button class="wos-mb" data-wicon="studio">Build</button>
-      <button class="wos-mb" data-wicon="store">Apps</button>
+      <button class="wos-mb" data-wicon="appstore">App Store</button>
       <button class="wos-mb" data-wicon="settings">Customise</button>
       <button class="wos-mb" data-wpal title="Command palette (⌘K)">⌘K</button>
       <span style="flex:1"></span>
@@ -78838,13 +79850,17 @@ function wosRender(){
       <button class="wos-mb" data-wbell title="Notifications">🔔${unread?'<span class="wos-badge">'+unread+'</span>':''}</button>
       <button class="wos-mb" data-wfs title="Fullscreen">⛶</button>
       <button class="wos-mb" data-wpopos title="Open the desktop in its own window">↗</button>
-      <span class="wos-clock">${esc(new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}</span>
-    </div>
-    <div class="wos-desk" id="wos-desk"${WOS.wallpaper?` style="background-image:url('${esc(WOS.wallpaper)}')"`:''}>
-      <div class="wos-sky"></div>
-      <div class="wos-icons">${icons}</div>
-      <div class="wos-wins">${wins}</div>
-      <div id="wos-pet" class="wos-pet" ${WOS.petOn?'':'hidden'}>
+      <span class="wos-clock">${esc(new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}</span>`;
+  /* The shell is built once; after that only the parts that change are written, and windows are reconciled by id so a
+     running app is never torn down because another window opened (wos56Wins). */
+  if(!root.querySelector(':scope>.wos-desk')){
+    root.innerHTML=`<div class="wos-menubar"></div>
+    <div class="wos-desk" id="wos-desk">
+      <div class="wos-sky"></div><div class="wos-blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="wos-icons"></div>
+      <div class="wos-widgets" id="wos-widgets" hidden></div>
+      <div class="wos-wins"></div>
+      <div id="wos-pet" class="wos-pet">
         <div class="wos-petbubble" id="wos-petbubble" hidden></div>
         <div class="wos-petbody"><span id="wos-petface">◕ ◡ ◕</span></div>
         <div class="wos-petname" id="wos-petname">Spore</div>
@@ -78854,12 +79870,18 @@ function wosRender(){
       <div class="wos-pal" id="wos-palette" hidden></div>
       <div class="wos-toasts" id="wos-toasts"></div>
     </div>
-    <div class="wos-dock">${taskbar?'<button class="wos-start-btn" data-wstart>Start</button>':''}
-      <div class="wos-dockin">${dockItems}</div>
-      ${open.filter(w=>w.min).map(w=>{const a=wosApp(w.app);
-        return `<button class="wos-dockb min" data-wrestore="${esc(w.id)}" title="${esc(a?a.name:'')}">${esc(a?a.icon:'▫')}</button>`;}).join('')}
-    </div>`;
-  wosRenderNotifs();wosRenderPet();wosFillFrames();wosQuotaMeter();
+    <div class="wos-dock"></div>`;
+  }
+  const q=s=>root.querySelector(s);
+  const mb=q(':scope>.wos-menubar');if(mb._h!==menubar){mb.innerHTML=menubar;mb._h=menubar;}
+  const desk=q(':scope>.wos-desk');desk.style.backgroundImage=WOS.wallpaper?'url("'+String(WOS.wallpaper).replace(/["\\\n\r]/g,'')+'")':'';
+  const ic=q('.wos-icons');if(ic._h!==icons){ic.innerHTML=icons;ic._h=icons;}
+  const pet=q('#wos-pet');if(pet)pet.hidden=!WOS.petOn;
+  const dock=`${taskbar?'<button class="wos-start-btn" data-wstart>Start</button>':''}<div class="wos-dockin">${dockItems}${mins?'<span class="wos-dsep" aria-hidden="true"></span>'+mins:''}</div>`;
+  const dk=q(':scope>.wos-dock');if(dk._h!==dock){dk.innerHTML=dock;dk._h=dock;}
+  wos56Wins(q('.wos-wins'),open);
+  wosRenderNotifs();wosRenderPet();wosFillFrames();wosQuotaMeter();wos56Widgets();wos56MonitorTick();
+  if(q('#wos-s56b')&&!WOS56_LX.checked)wos56LinuxCheck();
   /* Views that need work AFTER their HTML exists. The studio's textarea and preview are built
      empty by the template and filled here; the clock has to start ticking. Without this the
      App Studio opened blank and the clock showed nothing. */
@@ -78875,15 +79897,16 @@ async function wosFillFrames(){
   $$('#wos-root [data-wgame]').forEach(f=>{
     if(f.dataset.filled==='1')return;
     f.dataset.filled='1';
-    f.srcdoc=wosGameSrc(f.dataset.wgame);
+    f.srcdoc=play56Doc(wosGameSrc(f.dataset.wgame));
   });
   for(const f of $$('#wos-root [data-wapp]')){
+    if(f.dataset.filled==='1')continue;f.dataset.filled='1';   /* pass 56: windows are kept, so fill once */
     const id=f.dataset.wapp,a=wosApp(id);
     if(a&&a.url){f.src=a.url;continue;}
     let html;
     if(a&&a.kind==='project'){const files=await wosFiles(id);html=wosCompose(files||{});}
     else html=await wosBody(id);
-    f.srcdoc=html||'<!doctype html><body style="font-family:system-ui;padding:24px">This app has no content yet.</body>';
+    f.srcdoc=play56Doc(html)||'<!doctype html><body style="font-family:system-ui;padding:24px">This app has no content yet.</body>';
   }
 }
 
@@ -78905,16 +79928,17 @@ function wosWinBody(app,w){
   }
   if(app.kind==='builtin'&&app.feat)return wosFeatureBody(app.feat,app.name);   /* pass 48: Linux on the desktop */
   if(app.kind==='feature')return wosFeatureBody(app.tab,app.name);
+  if(w&&w.popped&&(app.kind==='single'||app.kind==='project'))return wos56Popped(w);   /* pass 56 */
   if(app.kind==='project')return wosFolderView(app);
   if(app.kind==='single'||app.kind==='link')
     return `<iframe class="wos-frame" data-wapp="${esc(app.id)}"
-      sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"
+      sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads allow-pointer-lock"
       allow="fullscreen;autoplay;gamepad;clipboard-write"></iframe>`;
   return ({
     studio:wosStudioView, store:wosStoreView, files:wosFilesView, browser:wosBrowserView,
     notes:wosNotesView, term:wosTermView, calc:wosCalcView, clock:wosClockView,
     music:wosMusicView, arcade:wosArcadeView, pet:wosPetView, settings:wosSettingsView,
-    glassbox:wosGlassboxView, toolbox:()=>webToolboxHtml(),
+    glassbox:wosGlassboxView, toolbox:()=>webToolboxHtml(), appstore:wos56StoreView, monitor:wos56MonitorView,
   }[app.id]||(()=>'<div class="wos-empty">Not built yet.</div>'))(w);
 }
 /* Every section of the app, built from the live tab registry so nothing has to be kept in step. */
@@ -78956,7 +79980,7 @@ function wosStudioView(){
       <button data-wsaddfile>＋</button></div>
     <div class="wos-smain">
       <textarea class="wos-code" data-wscode spellcheck="false" aria-label="App source code"></textarea>
-      <iframe class="wos-preview" data-wspreview sandbox="allow-scripts allow-forms allow-modals"></iframe>
+      <iframe class="wos-preview" data-wspreview sandbox="allow-scripts allow-forms allow-modals allow-pointer-lock"></iframe>
     </div>
     <div class="wos-srow">
       <button class="wos-btn primary" data-wsrun>▶ Preview</button>
@@ -79039,7 +80063,7 @@ function wosBrowserView(w){
       ['three.js','https://threejs.org/examples/'],
       ['OpenRouter','https://openrouter.ai/models'],
     ].map(([n,u])=>`<button class="wos-chip" data-wbm="${esc(u)}">${esc(n)}</button>`).join('')}</div>
-    <iframe class="wos-frame" data-wbrowframe sandbox="allow-scripts allow-forms allow-popups allow-downloads"></iframe>
+    <iframe class="wos-frame" data-wbrowframe sandbox="allow-scripts allow-forms allow-popups allow-downloads allow-pointer-lock"></iframe>
     <p class="wos-note" data-wbnote>Many large sites send <code>X-Frame-Options</code> and will stay blank
       here — that is their choice, not a fault in this window. The bookmarks above are ones that do allow
       framing. Use <b>Real tab</b> for anything that refuses.</p>
@@ -79124,6 +80148,7 @@ function wosSettingsView(){
       keep my icon pack when I change theme</label>
     <div class="wos-frow wrap" style="margin-top:8px">${WOS_ICONPACKS.map(p=>
       `<button class="wos-btn${WOS.icons===p.id?' primary':''}" data-wpack="${p.id}">${esc(p.name)}</button>`).join('')}</div>
+    ${wos56SettingsHtml()}
     <h3 style="margin-top:14px">Desktop</h3>
     <div class="wos-frow wrap">
       <label class="wos-lbl">Icon size<input type="range" min="60" max="140" value="${WOS.iconSize||84}" data-wiconsize></label>
@@ -79564,6 +80589,7 @@ function wosInit(){
   if(typeof LOG_LISTENERS!=='undefined'&&Array.isArray(LOG_LISTENERS))LOG_LISTENERS.push(wosFromLog);
   if(!WOS_STUDIO.files['index.html'])WOS_STUDIO.files['index.html']=WOS_SAMPLE;
   const root=$('#wos-root');if(!root)return;
+  wos56Init(root);
 
   root.addEventListener('click',async ev=>{
     /* `closest()` walks all the way up to #wos-root, and wosApplyTheme writes STATE attributes
@@ -79575,6 +80601,7 @@ function wosInit(){
        fixes the whole class, not just the one that bit. */
     const g=sel=>{const el=ev.target.closest('['+sel+']');return (el&&el!==root)?el:null;};
     let el;
+    if(wos56Click(ev,root))return;
     if((el=g('data-wicon'))){
       if(WOS_DRAG&&WOS_DRAG.moved)return;
       const a=wosApp(el.dataset.wicon);
@@ -79611,15 +80638,16 @@ function wosInit(){
         /* The desktop is careful to run installed apps in a sandboxed frame — and then this
            handed the same app a blob: URL, which inherits this origin, undoing all of it the
            moment someone popped a window out. Same shell as everywhere else now. */
-        openSandboxed(html,(a&&a.name)||'App','WebOS app','gb-wosapp');}
+        /* pass 56: the copy on the desktop pauses while the app runs in its own window */
+        if(openSandboxed(html,(a&&a.name)||'App','WebOS app','gb-wosapp')){w.popped=true;saveWos();wosRender();}}
       return;}
     if((el=g('data-wrun'))){
       const a=wosApp(el.dataset.wrun);if(!a)return;
       const f=await wosFiles(a.id);
       const w=wosOpen(a.id);
       setTimeout(()=>{const host=$(`#wos-root [data-wbody="${w.id}"]`);
-        if(host)host.innerHTML=`<iframe class="wos-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups"
-          srcdoc="${esc(wosCompose(f||{}))}"></iframe>`;},60);
+        if(host)host.innerHTML=`<iframe class="wos-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock"
+          srcdoc="${esc(play56Doc(wosCompose(f||{})))}"></iframe>`;},60);
       return;}
     if((el=g('data-wtostudio'))){
       const a=wosApp(el.dataset.wtostudio);const f=await wosFiles(a.id);
@@ -79718,6 +80746,7 @@ function wosInit(){
 
   root.addEventListener('input',ev=>{
     const t=ev.target;
+    if(wos56Change(t))return;
     if(t.matches('[data-wnotes]')){WOS.notes=t.value;
       const s=root.querySelector('[data-wnstatus]');if(s)s.textContent='Saving…';
       clearTimeout(wosInit._nt);wosInit._nt=setTimeout(()=>{saveWos();if(s)s.textContent='Saved';},350);}
@@ -81697,7 +82726,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='bd0ceb5dec575859';
+const APP_BUILD='9367091aa1a8cab8';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -82338,7 +83367,7 @@ function renderStxCandidate(){
       <span style="color:${warn?'var(--bad)':delta>0?'var(--good)':'var(--ink3)'}">${delta>=0?'+':''}${pct}%</span>
       ${warn?'<b style="color:var(--bad)">⚠ much smaller — check nothing was dropped</b>':''}
     </div>
-    <iframe class="stx-frame" id="stx-frame" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
+    <iframe class="stx-frame" id="stx-frame" sandbox="allow-scripts allow-modals allow-forms allow-popups allow-pointer-lock"></iframe>
     <div class="row" style="gap:8px;margin-top:8px">
       <button class="btn good" id="stx-apply">Apply this</button>
       <button class="btn ghost" id="stx-discard">Discard</button>
@@ -84901,7 +85930,7 @@ function dsSites(host){
       }else{
         out.innerHTML=`<p class="help">✓ built${acc.cost?' · '+money(acc.cost):''}</p>
           <iframe style="width:100%;height:56vh;border:1px solid var(--edge);border-radius:12px;background:#fff"
-            sandbox="allow-scripts" srcdoc="${esc(raw)}"></iframe>
+            sandbox="allow-scripts allow-pointer-lock" srcdoc="${esc(play56Doc(raw))}"></iframe>
           <div class="row" style="gap:8px;margin-top:8px">
             <button class="btn small" id="dss-dl">⬇ HTML</button>
             ${connMenu(connMake('html',raw,DSS.kind,'design'))}
@@ -85408,6 +86437,7 @@ async function boot(){
   bootSafe(a11yNamePass,a11yObserve);
   bootSafe(upd52Boot);
   bootSafe(gfx54AltBoot);
+  bootSafe(cs55Boot);
   bootSafe(hub53Boot,flow53Boot,replay53Boot);
   sim53Boot().catch(e=>console.warn('[sim53] boot',e));
   plug53Boot().catch(e=>console.warn('[plug53] boot',e));
@@ -85599,7 +86629,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},sk55Want,sk55Auto,sk55Held,cs55Effort,cs55Turns,cs55Opts,cs55Err,cs55Models,uc55Plan,uc55Verdict,uc55Budget,get UC55(){return UC55},wos56Hue,wos56DockList,play56Doc,wos56SaverFor,WOS56_STARTERS,shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,

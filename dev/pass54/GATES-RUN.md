@@ -16,3 +16,6 @@
 - steady44, hscroll47 (both engines, 375 and 390): PASS.
 - dev47, uk47 (both engines), gb48 g1–g4 and g6–g13, p49, menu49, uk50 L1/L2/S1/L3, pick50: PASS.
 - p51, p52, p53, p54 on Chromium and WebKit: PASS.
+
+## Live
+- glassbox-jet.vercel.app serves APP_BUILD `bd0ceb5dec575859` (6,741,073 bytes), the pass-54 build.

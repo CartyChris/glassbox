@@ -83,6 +83,21 @@ in, how to prove nothing broke, and how to ship. Per-pass rules are in [`AGENTS.
 
 ## What the latest passes added
 
+**A new WebOS, games that capture the mouse, Ultracode, and GlassBox inside Claude (passes 55–56).** WebOS has Liquid Glass
+themes (dark, light, clear) with options — clear, tinted or frosted glass, strength, a magnifying dock, icons as glass tiles,
+glass on every theme — plus Windows XP Luna and GNOME next to every earlier skin, a widget column, optional screensavers per
+theme, an App Store (seven starter apps, Linux programs that install into your Linux session, and GlassBox add-ons) and an
+Activity Monitor. The dock shows apps you keep (right-click to keep or remove) and running ones; its icons were invisible
+before. Opening or closing a window no longer restarts every other app or game. Every app and game preview can capture the
+mouse when you click into it, with raw mouse movement where the browser has it, and an app popped out into its own window
+gets its own process (the desktop copy pauses), which fixes choppy mouse-look. Ultracode works a request with a small team
+— plan, parallel workers, a skeptic for each, synthesis and a completeness check — with any model, in the Assistant, Studio
+and the health-check fixer, within limits you set. A Claude Artifact build runs GlassBox inside Claude with Opus, Sonnet,
+Haiku and Fable on your own Claude plan (effort low, medium or high; fast mode where the platform allows it). Design, 3D asset
+and headless-3D skills attach themselves when a request needs them; the 3D connectors (Blender, Unity, Unreal, Godot, headless
+Blender, three.js) use their projects' current commands; Studio can target Bevy, wgpu, three-d, Fyrox, Mach, raylib, Panda3D,
+Ursina, ModernGL, G3N, Ebitengine, Unreal and Blender scripts; Next.RS is used only when you ask for it.
+
 **Fix the health check with any model, and previews that never flash (pass 54).** When the health check finds a failing case,
 Fix can now repair GlassBox right in the tab with any model you have — a cloud API, Ollama or another local server, a free
 model, or one on the device — with no bridge or CLI. Guided mode tries a few candidate edits; Agent mode searches, reads, edits
