@@ -189,7 +189,10 @@ Full detail and history are in `AGENTS.md` (passes 39, 43, 44 and 47).
 4. In `go()`, next to the others, add `if(view==='mytab')panelGuard(view,myRender);`.
 5. Make `myRender()` idempotent and quick: build once, update in place, no layout reads after writes. Make it phone-safe:
    `minmax(0,1fr)` grids, wrapping rows.
-6. `check.py` must report one more tab and one more section. `hscroll47` and the crawl must stay at 0.
+6. Anything driven by pointer moves, scroll or a timer paints at most once per frame (`requestAnimationFrame` coalescing, as
+   in `flow53Paint`), and never rebuilds a form or a picker inside that paint. Rebuild only when what it shows changed. Measure
+   it: `dev/pass53/pw/drag53.mjs` caught 92 inspector rebuilds in one drag.
+7. `check.py` must report one more tab and one more section. `hscroll47` and the crawl must stay at 0.
 
 ### 7b. A feature that calls a model
 - Use `streamComplete({model, messages, maxTokens, _view:'mytab'}, onUpdate, signal, 'mytab: step')`.

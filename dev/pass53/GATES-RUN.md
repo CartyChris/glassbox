@@ -68,3 +68,31 @@ uk50 H1: PASS. uk46 on Chromium and WebKit: PASS.
 - gates42 live: PASS. Build f515a80b2f0fc07a is the same bytes as the repo file (sha256 0eb5eba8ce0315f4), and index.html is
   identical. The live gauntlet gives 567/567 at 420 and at 1440.
 - p53 on Chromium against the live origin (`GB48_LNA=1`, local stand-ins): PASS on every gate.
+
+## Performance pass after the manual (build after f515a80b…, the drag fix)
+Pass 52 (`base53.html`) against pass 53, back to back with `ab42.mjs`: medians of 3 alternating runs, 4× CPU throttle. This
+machine swings ±30%.
+
+| | Pass 52 | Pass 53 | |
+|---|---|---|---|
+| boot long tasks | 502 ms | 594 ms | +18% |
+| boot ready | 915 ms | 949 ms | +4% |
+| idle per 5 s | 5 ms | 6 ms | noise |
+| tab switch p50 / p95 | 47 / 133 ms | 49 / 141 ms | noise |
+| stream render | 258 ms | 243 ms | noise |
+| thread re-render | 37 ms | 62 ms | see below |
+| DOM nodes | 15,673 | 16,083 | +3% (four new sections) |
+
+- **Boot.** Profiled with `boot53.mjs` (busy time, 3 runs each): 881 → 940 ms median, about 15 ms in real time. Pass-53
+  functions account for under 5 ms of that; the rest is compiling the extra code.
+  - Converting the 126 KB seeded-skills literal to `JSON.parse` measured 1.05 → 0.97 ms. Not done: it's not worth it.
+- **Thread re-render.** Measured directly (`thr53.mjs`, 7 alternating runs): `renderAsst()` 6.0 → 7.3 ms at 4× throttle (about
+  0.3 ms real). The CPU profile (`prof53.mjs`) shows no pass-53 code in the render, which points to the larger DOM. Not changed.
+- **Fixed: Flows drag.** Each pointer move repainted the chart and rebuilt the inspector (including a model picker). Paint is now
+  coalesced to one per frame, and the inspector rebuilds only when the selection or its last result changes. Measured with
+  `drag53.mjs` (90 pointer moves):
+  - Chromium (4× throttle): 92 → 1 inspector rebuilds; drag 2,444 → 2,112 ms.
+  - WebKit: 92 → 1 rebuilds; drag 512 → 288 ms (−44%).
+  - The node still moves.
+- **After the fix:** crawl gauntlet 567/567 with no errors; p53 PASS on Chromium and WebKit; steady44 PASS; hscroll47 WebKit 390
+  PASS (0 of 70 pages); sabotage 415/415 caught; layout TOTAL 0 (WebKit 440, Chromium 375).

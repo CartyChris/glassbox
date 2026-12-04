@@ -393,7 +393,9 @@ const NW53=170,NH53=54;
 function flow53Fit(){const fl=flow53Cur(),c=$('#f53-canvas');if(!fl||!c||!fl.nodes.length)return flow53Paint();
   const xs=fl.nodes.map(n=>n.position[0]),ys=fl.nodes.map(n=>n.position[1]);const x0=Math.min(...xs)-30,y0=Math.min(...ys)-30,x1=Math.max(...xs)+NW53+30,y1=Math.max(...ys)+NH53+30;
   const W=c.clientWidth||600,H=c.clientHeight||400;FV53.k=Math.max(0.25,Math.min(1.4,Math.min(W/(x1-x0),H/(y1-y0))));FV53.tx=-x0*FV53.k+(W-(x1-x0)*FV53.k)/2;FV53.ty=-y0*FV53.k+(H-(y1-y0)*FV53.k)/2;flow53Paint();}
-function flow53Paint(){
+/* One paint per frame: pointer moves arrive at up to 120 Hz on phones, and each paint rebuilds the chart's SVG. */
+function flow53Paint(){if(FV53.raf)return;FV53.raf=requestAnimationFrame(()=>{FV53.raf=0;flow53PaintNow();});}
+function flow53PaintNow(){
   const fl=flow53Cur(),c=$('#f53-canvas');if(!fl||!c||!c.isConnected)return;
   const run=fl.lastRun||{nodes:{}},now=Date.now();
   const pos=new Map(fl.nodes.map(n=>[n.name,n]));
@@ -446,11 +448,14 @@ function flow53Wire(){
 }
 function flow53Insp(){
   const box=$('#f53-insp'),fl=flow53Cur();if(!box||!fl)return;
-  if(FV53.edgeSel){box.innerHTML=`<div class="row" style="gap:8px;margin-top:6px;align-items:center"><span class="mini">${esc(FV53.edgeSel.from)} → ${esc(FV53.edgeSel.to)}</span><button class="btn ghost small" id="f53-edel" type="button">Remove connection</button></div>`;
+  if(FV53.edgeSel){const ek='e|'+FV53.edgeSel.from+'|'+FV53.edgeSel.to+'|'+FV53.edgeSel.out;if(box.dataset.node===ek)return;box.dataset.node=ek;box.innerHTML=`<div class="row" style="gap:8px;margin-top:6px;align-items:center"><span class="mini">${esc(FV53.edgeSel.from)} → ${esc(FV53.edgeSel.to)}</span><button class="btn ghost small" id="f53-edel" type="button">Remove connection</button></div>`;
     $('#f53-edel').onclick=()=>{const e=FV53.edgeSel,c=fl.connections[e.from];if(c&&c.main[e.out])c.main[e.out]=c.main[e.out].filter(x=>x.node!==e.to);FV53.edgeSel=null;saveFlow53();flow53Paint();};return;}
-  const n=fl.nodes.find(x=>x.name===FV53.sel);if(!n){box.innerHTML='<div class="mini muted" style="margin-top:6px">Tap a node to edit it. Drag from its right dot to another node to connect. Drag the background to move around; pinch or use ± to zoom.</div>';return;}
-  if(box.dataset.node===fl.id+'|'+n.name&&box.contains(document.activeElement))return;   // do not rebuild under the person's cursor
-  box.dataset.node=fl.id+'|'+n.name;const i=fn53Info(n.type),p=n.parameters||{};
+  const n=fl.nodes.find(x=>x.name===FV53.sel);if(!n){if(box.dataset.node==='none')return;box.dataset.node='none';box.innerHTML='<div class="mini muted" style="margin-top:6px">Tap a node to edit it. Drag from its right dot to another node to connect. Drag the background to move around; pinch or use ± to zoom.</div>';return;}
+  /* Rebuilt only when the selection or its last result changes — never per paint (a drag paints every frame), and never
+     under the person's cursor. */
+  const st0=fl.lastRun&&fl.lastRun.nodes[n.name],key=fl.id+'|'+n.name+'|'+(st0?(st0.ok===false?'x':st0.ok?'v':'r')+(fl.lastRun.t||0):'');
+  if(box.dataset.node===key||(box.dataset.node&&box.dataset.node.startsWith(fl.id+'|'+n.name+'|')&&box.contains(document.activeElement)))return;
+  box.dataset.node=key;const i=fn53Info(n.type),p=n.parameters||{};
   const field=(k,v)=>{const long=/prompt|system|jsCode|body|fields|instructions|args/.test(k);const id='f53p-'+k;
     if(k==='model')return`<label class="mini" for="${id}">${k}</label><div class="mp" id="${id}" data-f53model="1"></div>`;
     if(k==='op')return`<label class="mini" for="${id}">test</label><select id="${id}" data-f53k="op">${['contains','not contains','equals','not equals','gt','lt','exists','empty','matches'].map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
