@@ -96,3 +96,8 @@ machine swings ±30%.
   - The node still moves.
 - **After the fix:** crawl gauntlet 567/567 with no errors; p53 PASS on Chromium and WebKit; steady44 PASS; hscroll47 WebKit 390
   PASS (0 of 70 pages); sabotage 415/415 caught; layout TOTAL 0 (WebKit 440, Chromium 375).
+
+## Live after the performance pass (commit 657511e)
+- gates42 live: PASS. Build 1f404a738f43e282 is the same bytes as the repo file (sha256 1b2297b201996b9e), and index.html is
+  identical. The live gauntlet gives 567/567 at 420 and at 1440.
+- p53 on Chromium against the live origin: PASS.
