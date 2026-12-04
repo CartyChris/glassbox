@@ -1,5 +1,10 @@
 # Working on Glassbox Jet (for coding agents and people)
 
+**Start with `MANUAL.md`.** It covers the doors every feature goes through, what cannot change without a migration, recipes
+for tabs, tools, plugin events, settings, skills and kernels, the verification ladder, shipping and the known traps. This file
+keeps the detailed rules pass by pass. `node tools/check-manual.mjs` proves the manual still matches the code, and
+`bash tools/devtree.sh` makes every `dev/pass*/pw` check runnable from a fresh clone.
+
 One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No build step ships it — the page is the build.
 
 ## Change it

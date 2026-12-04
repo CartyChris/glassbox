@@ -75,6 +75,12 @@ one reports *why*, because an unexplained warning is noise.
 
 ---
 
+## Developing GlassBox Jet
+
+Start with [`MANUAL.md`](MANUAL.md), written for people and AI agents alike: what is load-bearing, where new features plug
+in, how to prove nothing broke, and how to ship. Per-pass rules are in [`AGENTS.md`](AGENTS.md); Claude Code also reads
+[`CLAUDE.md`](CLAUDE.md).
+
 ## What the latest passes added
 
 **Plugins, Flows & Boards, Agent Replay, Games in five tiers, and a Rust kernel (pass 53).**
@@ -96,8 +102,9 @@ one reports *why*, because an unexplained warning is noise.
   feature passes. Rounds send patches rather than whole files, and a spending limit is checked before every call.
 - *Skills.* Fable Mode, Ponytail (Unlazy was already in), the Ashfall 3D game pack and the harness skills, switched on per
   pack in Plugins.
-- *Faster similarity.* The response cache and the repeat detectors use a 5 KB Rust/WebAssembly kernel: about 13× faster on a
-  long prompt than before, with an identical JS fallback.
+- *Faster similarity.* The response cache and the repeat detectors use a 5 KB Rust/WebAssembly kernel, measured in the
+  browser on the build: 3.7–8.1× faster in Chromium and 5–6× in WebKit than before, with identical results and an identical JS
+  fallback (see `native/LEDGER.md`).
 
 **Studio in any language, references, small models that work, the S1 Harness and Decision Lab, settings that survive updates (pass 52).**
 - *Install as app from anything you paste.* A file counts as a web page by what is in it, not only by a name ending in

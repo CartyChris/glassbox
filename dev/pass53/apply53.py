@@ -26,7 +26,15 @@ for n in SEED:
     m=re.match(r'^---\n(.*?)\n---\n(.*)$',t,re.S)
     if not m: sys.exit('skill without frontmatter: '+n)
     fm,body=m.group(1),m.group(2).strip()
-    d=re.search(r'^description:\s*(.*)$',fm,re.M); desc=d.group(1).strip().strip('"') if d else ''
+    d=re.search(r'^description:[ \t]*(.*)$',fm,re.M); desc=d.group(1).strip() if d else ''
+    if desc in ('>','|','>-','|-'):              # a YAML block scalar: the description is the indented lines that follow
+        tail=fm[d.end():].split('\n')[1:]; lines=[]
+        for ln in tail:
+            if ln.strip() and not ln.startswith((' ','\t')): break
+            lines.append(ln.strip())
+        desc=(' ' if desc.startswith('>') else '\n').join(x for x in lines if x).strip()
+    desc=desc.strip('"')
+    if len(desc)<30: sys.exit('skill %s: description too short to say when to use it (%r)'%(n,desc))
     if n=='img2threejs': body+='\n\n---\nimg2threejs — MIT License, Copyright (c) 2026 hoainho.'
     if re.search(r'/Users/[A-Za-z]|/home/[a-z]|C:\\Users\\|[\w.+-]+@(gmail|icloud|outlook|yahoo)\.com',body,re.I): sys.exit('personal path or address in skill '+n)
     if 'name:"'+n+'"' in s: sys.exit('skill already shipped: '+n)
@@ -50,7 +58,8 @@ if(!store.get('skillsSeeded6',false)){
 rep("const SEED_ALL=[].concat(SEED_SKILLS,SEED_SKILLS_2,SEED_SKILLS_3,SEED_SKILLS_4,SEED_SKILLS_5);","const SEED_ALL=[].concat(SEED_SKILLS,SEED_SKILLS_2,SEED_SKILLS_3,SEED_SKILLS_4,SEED_SKILLS_5,SEED_SKILLS_6);")
 
 # ── the similarity kernel (Rust → WebAssembly) and its callers ──
-wasm=open(W+'wasm53/target/wasm32-unknown-unknown/release/gbsim.wasm','rb').read()
+_wp=[os.environ.get('SIM53_WASM',''),W+'wasm53/target/wasm32-unknown-unknown/release/gbsim.wasm',W+'../../native/out/sim53.wasm']
+wasm=open(next(p for p in _wp if p and os.path.exists(p)),'rb').read()   # in the repo: bash native/build.sh first
 module_src=rd('sim53.js').replace('__SIM53_WASM__',base64.b64encode(wasm).decode())
 rep(MOD_ANCHOR,module_src+"\n"+MOD_ANCHOR)
 rep("  const qs=shingles(task,3);\n  const tri=bullets.map(b=>qs.size?jaccard(shingles(b.text,3),qs):0);",

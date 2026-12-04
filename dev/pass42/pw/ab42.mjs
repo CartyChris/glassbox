@@ -1,7 +1,7 @@
 // Old build vs new build, measured back to back (three alternating runs each, 4x CPU throttle), medians.
 // usage: node ab42.mjs [baseUrl] [newUrl]   → writes ../ab42-summary.json and prints the table
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
-const W = path.join(os.homedir(), 'glassbox-work'), [base = 'http://127.0.0.1:8839/base42.html', neu = 'http://127.0.0.1:8839/GlassBox.html'] = process.argv.slice(2);
+const W = process.env.GB_WORK || path.join(os.homedir(), 'glassbox-work'), [base = 'http://127.0.0.1:8839/base42.html', neu = 'http://127.0.0.1:8839/GlassBox.html'] = process.argv.slice(2);
 const one = u => JSON.parse(execFileSync('node', [path.join(W, 'pw', 'perf42.mjs'), u, '4'], { encoding: 'utf8', timeout: 600000, maxBuffer: 64 << 20 }));
 const B = [], N = []; for (let i = 0; i < 3; i++) { B.push(one(base)); N.push(one(neu)); }
 const med = a => [...a].sort((x, y) => x - y)[1];

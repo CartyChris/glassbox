@@ -26,6 +26,24 @@ principle collide (about 1 in 10¹⁹ per pair); a lone UTF-16 surrogate becomes
 
 Rebuild and prove the shipped bytes came from this source: `bash native/build.sh --verify`.
 
+### Rust → WebAssembly: word-trigram similarity (`native/rust/sim53`, 5,064 bytes, pass 53)
+
+Replaces the Set-of-strings shingling behind the **semantic response cache**, bullet ranking, task de-duplication and drift
+checks (`shingles(text,3)` + `jaccard`). Shingles become sorted, unique u32 hashes, and Jaccard becomes a merge. The JS path
+`sim53HashJs` is bit-identical and runs until the module compiles or when WebAssembly is missing; `sim53Boot` refuses a kernel
+whose output differs from it. Measured on the build (`dev/pass53/pw/nat53.mjs`): one query shingled, then compared with 60
+cached entries.
+
+| Prompt | Old JS (Chromium) | Rust/WASM | Speed-up | Old JS (WebKit) | Rust/WASM | Speed-up | Identical |
+|---|---|---|---|---|---|---|---|
+| 300 words | 0.073 ms | 0.020 ms | 3.7× | 0.067 ms | <1 ms timer | — | yes |
+| 4,000 words | 0.387 ms | 0.053 ms | 7.2× | 0.4 ms | 0.067 ms | 6× | yes |
+| 40,000 words | 3.5 ms | 0.43 ms | 8.1× | 3.3 ms | 0.67 ms | 5× | yes |
+
+Honest note: a hashed JS version alone gets about half of this (0.04 / 0.08 / 0.8 ms in Chromium). Both ship, because the
+JS hash is the fallback and the reference. Known limit: 32-bit hashes, so two different trigrams could collide (about 1 in 4
+billion per pair); the similarity changes only by that pair.
+
 ## Measured and not shipped
 
 ### C + WebAssembly SIMD: byte scanner for Reverse (strings + entropy) — deleted

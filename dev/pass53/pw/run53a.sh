@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Pass 53 regression batch A (no bridge pairing needed). Each line: <test> PASS|FAIL plus the deciding numbers.
-cd ~/glassbox-work/pw
+cd "${GB_WORK:-$HOME/glassbox-work}/pw"
 U=http://127.0.0.1:8839/GlassBox.html
 for g in gauntlet sabotage layout tabbar iosbar ui agent platforms trust upgrade core; do
   echo "gates42 $g: $(node gates42.mjs $g 2>&1 | tail -1 | cut -c1-300)"

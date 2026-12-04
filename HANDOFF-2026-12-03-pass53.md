@@ -81,7 +81,7 @@ runs.
   3. Final simple game (9 features).
   4. Indie / AA (16 features).
   5. AAA looped like Ashfall (26 features, the Ashfall skills, the art bible first).
-- Tiers 3–5 drive the long-horizon runner that existed since pass 25 but had no caller (`buildManifest`, `lhBrief`,
+- Tiers 3–5 drive the long-horizon runner that existed with no caller (it had UI-less code only) (`buildManifest`, `lhBrief`,
   `lhJudgeFeature`, `lhRestore`).
 - **Probe.** It runs the game in a visible, sandboxed 390-px frame and measures errors, fps, draw calls (WebGL hooked), the
   canvas, touch and keys, sideways overflow, and a screenshot.
@@ -108,6 +108,11 @@ runs.
   | 40,000 words | 6.6 ms | 1.0 ms | 0.42 ms | 6.1 → 0.52 ms |
 
   Similarity values are identical (for example 0.7714 / 0.7714, 0.667 / 0.667).
+- **In the browser, on the build** (`dev/pass53/pw/nat53.mjs`, 60-entry cache lookup): Chromium 0.073 → 0.020 ms
+  (300 words, 3.7×), 0.387 → 0.053 ms (4,000, 7.2×), 3.5 → 0.43 ms (40,000, 8.1×). WebKit 0.4 → 0.067 ms (6×) and
+  3.3 → 0.67 ms (5×); its 1 ms timer cannot resolve the 300-word case. Identical similarity in every case. These are the
+  figures to quote; the Node table above runs faster than a browser.
+- The source is also `native/rust/sim53`, built and byte-verified with the existing kernel by `bash native/build.sh --verify`.
 - **Rejected:** moving anything else to WASM without a measured hot path. The game loop and rendering in generated games are
   not GlassBox's cost.
 
