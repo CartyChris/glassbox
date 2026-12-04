@@ -24,7 +24,7 @@ const srv = http.createServer((q, r) => { r.setHeader('Access-Control-Allow-Orig
 await new Promise(res => srv.listen(8897, '127.0.0.1', res));
 const b = await E.launch(); const R = {}, ok = {}, errs = [];
 async function page(fake) {
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); if (process.env.GB48_LNA) await ctx.grantPermissions(['local-network-access']).catch(() => {}); const p = await ctx.newPage();
   await ctx.route(/:(8791|11434|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort());
   await p.addInitScript(fake => { try { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); } catch (_) {}
     if (fake) { window.__cs55calls = []; const sample = async (input, opts) => { window.__cs55calls.push({ input, opts: Object.assign({}, opts, { onText: !!opts.onText, signal: !!opts.signal }) });

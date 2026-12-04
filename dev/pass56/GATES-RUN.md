@@ -27,3 +27,8 @@ Build `9367091aa1a8cab8` (passes 55 and 56).
   in the loaded battery and passed alone (earlier g2 and g3 did the same).
 - p51, p52, p53, p54, p55, p56 on Chromium and WebKit: PASS.
 - stream50 rich, run back to back with the pass-54 build: 3 long tasks / 280–300 ms versus 4 / 352–392 ms (no regression).
+
+## Live
+- glassbox-jet.vercel.app serves APP_BUILD `9367091aa1a8cab8` (6,859,420 bytes, the same as the build).
+- p56 against the live site (Chromium): PASS p56.
+- p55 against the live site (Chromium, with GB48_LNA=1 so the public page may reach the stand-in on 127.0.0.1): PASS p55.
