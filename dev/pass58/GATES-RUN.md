@@ -28,3 +28,8 @@ Build `8be55d3d1b94f388`.
   iosbar, ui, agent, platforms, trust, upgrade, core, steady44, hscroll47 (both engines, 375 and 390), dev47, uk47, gb48, p49,
   menu49, uk50, pick50, p51–p58, canary58: PASS.
 - stream50: plain 1 long task / 73 ms; rich 1 / 143 ms.
+
+## Live
+- glassbox-jet.vercel.app serves APP_BUILD `8be55d3d1b94f388` (6,945,206 bytes, the same as the build).
+- p58 against the live site (Chromium, GB48_LNA=1 so the public page may reach the stand-in on 127.0.0.1): PASS p58.
+- canary58 against the live site: PASS.

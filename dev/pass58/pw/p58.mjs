@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => { r.setHeader('Access-Control-Allow-Orig
     if (/You design a cute pixel pet/.test(sys)) return sse(r, '{"name":"Lavender","species":"dragon","body":"#b8a1e3","accent":"#ffd166","belly":"#f1e8ff","eye":"#2b2d42","acc":"crown"}');
     sse(r, 'OK'); }); });
 await new Promise(res => srv.listen(8898, '127.0.0.1', res));
-const b = await E.launch(); const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+const b = await E.launch(); const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); if (process.env.GB48_LNA) await ctx.grantPermissions(['local-network-access']).catch(() => {}); const p = await ctx.newPage();
 await ctx.route(/:(8791|11434|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort());
 await p.addInitScript(() => { try { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); } catch (_) {} });
 const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
