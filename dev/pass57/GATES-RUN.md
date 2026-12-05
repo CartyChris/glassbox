@@ -22,3 +22,7 @@ Build `99be22fbe8b1245d`.
   now yields when anything navigated in between; p56 WebKit then passed 3 of 3, and ui (Home is still the landing page),
   steady44, p57 and the gauntlet passed again.
 - stream50: plain 1 long task / 80 ms; rich 1 / 170 ms.
+
+## Live
+- glassbox-jet.vercel.app serves APP_BUILD `99be22fbe8b1245d` (6,889,550 bytes, the same as the build).
+- p57 against the live site (Chromium): PASS p57.
