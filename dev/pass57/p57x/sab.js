@@ -1,0 +1,5 @@
+  {id:'tab-drop-always-first',export:'drag57Slot',why:'every dragged tab lands at the top of its list',broken:()=>()=>0},
+  {id:'update-reloads-forever',export:'upd57Plan',why:'"Update" reloads the same old build forever',broken:()=>()=>({tries:1,mode:'reload'})},
+  {id:'panes-never-collapse',export:'pane57Clamp',why:'a pane dragged to the edge stays a sliver',broken:()=>a=>+a},
+  {id:'spill-hold-writes-everything',export:'spill54Set',why:'the self-test leaves the whole chat list in localStorage',broken:()=>(k,v)=>{const s=JSON.stringify(v);SPILL54.mem[k]=s;try{localStorage.setItem('gb.'+k,s);}catch(_){}return true;}},
+  {id:'fixer-blames-the-code',export:'gfx57Env',why:'cases that only fail in this browser are sent to a model to "fix"',broken:()=>(b,ids)=>({real:(ids||[]).slice(),only:[]})},

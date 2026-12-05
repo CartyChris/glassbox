@@ -83,6 +83,15 @@ in, how to prove nothing broke, and how to ship. Per-pass rules are in [`AGENTS.
 
 ## What the latest passes added
 
+**Resizable previews, tabs you can carry, updates that land (pass 57).** In Generative UI and Studio, drag the bar between the
+code and the preview to resize them (to either edge to hide one; double-click to reset), drag the preview's bottom edge or
+corner to make it taller, and use ⛶ for full screen or ↗ to open it in a new tab; sizes are remembered. Dragging a tab in the
+sidebar now carries it under your pointer and drops it exactly where you let go, within its section. "Update to latest"
+replaces the banner that could keep coming back: it reloads, clears the app's cache if that did not land, and otherwise tells
+you why instead of asking again. The health-check fixer now tests an untouched copy first: cases that only fail in your
+browser (two of which were the self-test's own false alarms, now fixed) are reported as "nothing to fix in the code" without
+spending anything, and its Agent mode knows how many turns it has left.
+
 **A new WebOS, games that capture the mouse, Ultracode, and GlassBox inside Claude (passes 55–56).** WebOS has Liquid Glass
 themes (dark, light, clear) with options — clear, tinted or frosted glass, strength, a magnifying dock, icons as glass tiles,
 glass on every theme — plus Windows XP Luna and GNOME next to every earlier skin, a widget column, optional screensavers per

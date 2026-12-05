@@ -112,6 +112,8 @@ change the manual or rename something it mentions.
 | Calling a model several times for one request | `uc55Call(opts, onUpdate, signal, label)` | Ultracode when the section has it on; otherwise exactly `streamComplete`. | …feature that should support Ultracode: call `uc55Call` where you would call `streamComplete`, with `_view`. |
 | WebOS windows | `wosRender` → `wos56Wins` | Windows are reconciled by id; a body is rebuilt only when its HTML changes; frames fill once. | …WebOS view: return stable HTML from its view function; update live parts yourself. Never replace `#wos-root` wholesale. |
 | Game and app frames | `play56Doc(html)` and `allow-pointer-lock` | Clicking into a game captures the mouse; raw movement where supported. | …frame that can show a game: add `allow-pointer-lock` (never `allow-same-origin`) and pass the document through `play56Doc` (or `safeSrcdoc54`). |
+| Resizable panes | `pane57Attach(box, key, opts)` | A splitter, edge and corner handles, collapse, full screen, sizes kept per pane; widths are CSS of the container. | …two-pane layout: call `pane57Attach` after it renders, with the same `stack` breakpoint as its CSS. |
+| Updates | `pwaCheckUpdate` → `upd57Served` / `upd57Apply` | Compares this page's own address; escalates instead of looping. | …update path: go through `upd57Apply`; never reload and hope. |
 | Long-horizon work | `buildManifest`, `lhBrief`, `lhJudgeFeature`, `lhRestore` | One feature per round. The harness, never the model, marks a feature passed. Checkpoints. | …autonomous builder: drive these (Games does). |
 
 ---

@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+await p.addInitScript(() => { try { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); } catch (_) {} });
+await p.goto('http://127.0.0.1:8839/GlassBox.html'); await p.waitForFunction(() => window.__gb && document.querySelector('.view.active'));
+await p.evaluate(() => go('genui')); await p.waitForTimeout(700);
+await p.evaluate(() => { const s = document.querySelector('.gu-panes'); s.scrollIntoView({ block: 'start' }); });
+const sp = await p.evaluate(() => { const r = document.querySelector('.gu-panes .p57-split').getBoundingClientRect(); return { x: r.left + 8, y: r.top + 150 }; });
+await p.mouse.move(sp.x, sp.y); await p.waitForTimeout(250);
+await p.screenshot({ path: './shot57-genui.png' });
+const t = await p.evaluate(() => { const r = document.querySelector('#tabs .tab[data-view="council"]').getBoundingClientRect(); return { x: r.left + 40, y: r.top + r.height / 2 }; });
+await p.mouse.move(t.x, t.y); await p.mouse.down(); await p.mouse.move(t.x + 30, t.y - 90, { steps: 10 }); await p.waitForTimeout(250);
+await p.screenshot({ path: './shot57-drag.png', clip: { x: 0, y: 140, width: 520, height: 460 } });
+await p.mouse.up(); await b.close();

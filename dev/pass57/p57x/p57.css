@@ -1,0 +1,34 @@
+/* ═══ pass 57 — resizable panes, a tab that is carried while dragged ═══ */
+.p57{position:relative}
+.gu-panes.p57{grid-template-columns:var(--p57a,minmax(0,1fr)) minmax(0,1fr)}
+.gu-panes.p57[data-p57="b"]{grid-template-columns:minmax(0,1fr)}.gu-panes.p57[data-p57="b"]>.gu-code{display:none}
+.gu-panes.p57[data-p57="a"]{grid-template-columns:minmax(0,1fr)}.gu-panes.p57[data-p57="a"]>.gu-prev{display:none}
+.studio.p57{grid-template-columns:190px var(--p57a,minmax(0,1fr)) minmax(0,1fr)}
+.studio.p57[data-p57="b"]{grid-template-columns:190px minmax(0,1fr)}.studio.p57[data-p57="b"]>.st-edit{display:none}
+.studio.p57[data-p57="a"]{grid-template-columns:190px minmax(0,1fr)}.studio.p57[data-p57="a"]>.st-prev{display:none}
+@media(max-width:900px){.gu-panes.p57{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.studio.p57{grid-template-columns:minmax(0,1fr)}}
+.p57-split{position:absolute;top:0;bottom:0;width:16px;margin-left:-8px;cursor:col-resize;z-index:6;touch-action:none;outline:none}
+.p57-split::after{content:"";position:absolute;left:6px;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:4px;background:var(--ink3,#667);opacity:.35;transition:opacity .15s,height .15s,margin .15s,background .15s}
+.p57-split:hover::after,.p57-split:focus-visible::after,.p57-split.on::after{opacity:1;height:72px;margin-top:-36px;background:var(--accent,#4f7cff)}
+.p57-card{position:relative}
+.p57-h{position:absolute;left:24px;right:24px;bottom:0;height:12px;cursor:row-resize;z-index:6;touch-action:none}
+.p57-h::after{content:"";position:absolute;left:50%;bottom:3px;width:44px;height:4px;margin-left:-22px;border-radius:4px;background:var(--ink3,#667);opacity:.3;transition:opacity .15s,background .15s}
+.p57-h:hover::after,.p57-h.on::after{opacity:1;background:var(--accent,#4f7cff)}
+.p57-c{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;z-index:7;touch-action:none;
+  background:linear-gradient(135deg,transparent 55%,var(--ink3,#667) 55% 62%,transparent 62% 72%,var(--ink3,#667) 72% 79%,transparent 79%);opacity:.45}
+.p57-c:hover,.p57-c.on{opacity:1}
+.gu-prev.p57-sized .gu-preview{max-height:none;height:var(--p57h)}
+.gu-prev:fullscreen{background:var(--bg,#0b0d12);overflow:auto}.gu-prev:fullscreen .gu-preview{max-height:none;height:calc(100vh - 52px)}
+.p57-max{position:fixed!important;inset:0;z-index:9000;border-radius:0!important;margin:0!important;overflow:auto;background:var(--bg,#0b0d12)}
+.p57-max .gu-preview{max-height:none!important;height:calc(100vh - 52px)!important}
+html.p57-dragging,html.p57-dragging *{user-select:none!important;-webkit-user-select:none!important}
+html.p57-dragging iframe{pointer-events:none}
+/* a tab being moved: a copy is carried under the pointer, the original waits faded in its slot */
+.tab-ghost{position:fixed!important;z-index:9999;pointer-events:none;will-change:transform;border-radius:10px;
+  background:var(--panel2,#1b2030);box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.12);opacity:.97}
+#tabs .tab.tab-lift{opacity:.28}
+#tabs.tab-reordering{user-select:none;-webkit-user-select:none;touch-action:none}
+#tabs.tab-reordering .tab{cursor:grabbing}
+/* a collapsed pane: the splitter stays visible at the edge as the way back */
+.p57-split.p57-edge::after{opacity:.85;height:88px;margin-top:-44px;background:var(--accent,#4f7cff)}

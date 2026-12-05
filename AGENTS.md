@@ -135,6 +135,18 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 57 (dev/pass57): updates (`upd57*`, store key `gb.upd57`), the fixer's clean-copy check (`gfx57Env`,
+  `gfx57Recheck`, verdict states `environment` and `no-bug`), tab drag (`drag57*`, `tabDropTarget(nav,held,x,y)`), and
+  resizable panes (`pane57*`, store key `pane57`).
+  - `pwaCheckUpdate` asks for the page's OWN address (`upd57SelfUrl`); never compare with another file. "Update to latest"
+    (`upd57Apply`) escalates: reload → clear this app's worker and caches → stop and explain (`upd57Plan`).
+  - While the self-test runs (`SPILL54.hold`), `spill54Set` still writes only the head to localStorage.
+  - Hit-testing cases use `elementsFromPoint`, so an overlay over a control is not the control ignoring taps.
+  - `gfx54Fix` evaluates an untouched copy first; cases that pass there are never sent to a model.
+  - Drop targets are chosen in 2-D and within the tab's own section; the slot comes from layout positions (`offsetTop/Left`)
+    so slide animations never make it jitter; the release point always decides the slot.
+  - `pane57Attach(box,key,{a,fixed,gaps,stack,first,card,body})`: column widths are `calc()` of the container, so the page
+    re-flows without measuring; `stack` is the same breakpoint as the CSS that stacks the panes.
 - Pass 56 (dev/pass56): WebOS (`wos56*`, `WOS56_*`, `play56Doc`) and the Claude Artifact build (`make_artifact56.py`,
   `p56x/art56-head.html`).
   - `wosRender` builds the desktop shell once, then writes only what changed; windows are reconciled by id (`wos56Wins`),

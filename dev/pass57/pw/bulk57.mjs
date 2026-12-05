@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const U = process.argv[2] || 'http://127.0.0.1:8839/GlassBox.html';
+const b = await chromium.launch(); const ctx = await b.newContext(); const p = await ctx.newPage();
+await ctx.route(/:(8791|11434|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort());
+await p.addInitScript(() => { if (sessionStorage.getItem('planted')) return; sessionStorage.setItem('planted', '1');
+  localStorage.setItem('gb.onboarding', JSON.stringify({ done: true }));
+  const chats = []; for (let i = 0; i < 60; i++) chats.push({ id: 'c' + i, title: 'chat ' + i, ts: '2026-12-0' + (i % 9 + 1), msgs: [{ role: 'user', content: 'q' + i }, { role: 'assistant', content: 'z'.repeat(4900) }] });
+  localStorage.setItem('gb.assistantchats', JSON.stringify(chats)); });
+const errs = []; p.on('console', m => { if (/spill54/.test(m.text())) errs.push(m.text().slice(0, 200)); });
+await p.goto(U); await p.waitForFunction(() => window.__gb && document.querySelector('.view.active')); await p.waitForTimeout(2500);
+console.log(JSON.stringify(await p.evaluate(() => { const r = gauntletRun(); const c = r.results.find(x => x.id === 'store-no-bulk-in-localstorage');
+  return { ls: (localStorage.getItem('gb.assistantchats') || '').length, meta: localStorage.getItem('gb.spill54'), ok: SPILL54.ok, probe: IDB.mode, achats: ACHATS.length, caseOk: c && c.ok, detail: c && c.detail && c.detail.slice(0, 200) }; })), errs);
+await p.reload(); await p.waitForFunction(() => window.__gb && document.querySelector('.view.active')); await p.waitForTimeout(1500);
+console.log('after reload', JSON.stringify(await p.evaluate(() => ({ ls: (localStorage.getItem('gb.assistantchats') || '').length, achats: ACHATS.length }))));
+await b.close();
