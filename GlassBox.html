@@ -2677,6 +2677,24 @@ html.p57-dragging iframe{pointer-events:none}
 #tabs.tab-reordering .tab{cursor:grabbing}
 /* a collapsed pane: the splitter stays visible at the edge as the way back */
 .p57-split.p57-edge::after{opacity:.85;height:88px;margin-top:-44px;background:var(--accent,#4f7cff)}
+/* ═══ pass 58 — Favorites, pets ═══ */
+.fav58chip{display:flex;align-items:center;gap:6px;width:100%;background:transparent;border:0;color:var(--ink3,#8a93a6);font:inherit;font-size:12px;font-weight:600;
+  letter-spacing:.02em;padding:10px 12px 4px;cursor:pointer;text-align:left}
+.fav58chip .tg-ico{color:#f9c74f}.fav58chip:hover{color:var(--ink,#e8ecf6)}
+.fav58chip .tg-car{display:inline-grid;transition:transform .15s}.fav58chip.folded .tg-car{transform:rotate(-90deg)}
+.fav58-empty{font-size:11.5px;color:var(--ink3,#8a93a6);padding:6px 12px 8px 14px;border:1px dashed rgba(127,127,140,.35);border-radius:10px;margin:2px 8px 6px;line-height:1.35}
+#tabs.fav58-over .fav58chip,#tabs.fav58-over .fav58,#tabs.fav58-over .fav58-empty{background:rgba(249,199,79,.12);border-radius:10px}
+#tabs.fav58-over .fav58-empty{border-color:#f9c74f;color:var(--ink,#e8ecf6)}
+#pet58-overlay{position:fixed;right:18px;bottom:72px;z-index:8800;width:88px;height:88px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+#pet58-overlay:active{cursor:grabbing}
+.pet58-say{position:absolute;bottom:calc(100% - 4px);right:0;max-width:220px;width:max-content;padding:6px 10px;border-radius:12px 12px 2px 12px;font-size:12px;line-height:1.3;
+  background:var(--panel,#171a24);color:var(--ink,#e8ecf6);border:1px solid rgba(127,127,140,.3);box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none}
+.pet58-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.pet58-cell{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;background:rgba(127,127,140,.07);border:1px solid rgba(127,127,140,.16);text-align:center;min-width:0}
+.pet58-cell b{font-size:12.5px}.pet58-cell .row{justify-content:center}
+.pet58-prev{width:120px;height:120px;border-radius:16px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,rgba(127,127,140,.18),rgba(127,127,140,.05));cursor:pointer}
+@media (prefers-reduced-motion:reduce){#pet58-overlay{filter:none}}
 </style>
 <style id="ds36">
 /* ═══════════════════ PASS 36 — DESIGN SYSTEM ═══════════════════
@@ -7537,12 +7555,14 @@ function modelListAttrs(o){const x=o||{};
 function modelListsRepaint(){
   clearTimeout(modelListsRepaint._t);
   modelListsRepaint._t=setTimeout(()=>{
+    /* pass 58: each distinct list is built once per repaint, and a list whose HTML would not change is left alone */
+    const memo=new Map(),put=(el,h)=>{if(el._mh58===h&&el.childElementCount===el._mn58)return false;el.innerHTML=h;el._mh58=h;el._mn58=el.childElementCount;return true;};
     document.querySelectorAll('select[data-models],datalist[data-models]').forEach(el=>{
       if(el===document.activeElement)return;
-      if(el.tagName==='DATALIST'){el.innerHTML=modelDatalistHTML(el.dataset.models);return;}
-      const v=el.value;
-      el.innerHTML=modelOptionsHTML(v,{kind:el.dataset.models,blank:el.dataset.mblank!=null?el.dataset.mblank:null,custom:!!el.dataset.mcustom});
-      el.value=v;
+      if(el.tagName==='DATALIST'){const k='dl\u0001'+el.dataset.models;let h=memo.get(k);if(h==null){h=modelDatalistHTML(el.dataset.models);memo.set(k,h);}put(el,h);return;}
+      const v=el.value,o={kind:el.dataset.models,blank:el.dataset.mblank!=null?el.dataset.mblank:null,custom:!!el.dataset.mcustom};
+      const k=JSON.stringify([v,o.kind,o.blank,o.custom]);let h=memo.get(k);if(h==null){h=modelOptionsHTML(v,o);memo.set(k,h);}
+      if(put(el,h))el.value=v;
     });
     try{document.dispatchEvent(new CustomEvent('gb:catalog',{detail:{n:(CATALOG||[]).length}}));}catch(_){}
   },60);
@@ -8310,8 +8330,8 @@ async function renderOllamaHelp(results){
 }
 function supports(id,p){const m=CATMAP.get(id);return !m||(m.supported_parameters||[]).includes(p);}
 function canReason(id){const m=CATMAP.get(id);if(!m)return true;const s=m.supported_parameters||[];return s.includes('reasoning')||s.includes('include_reasoning');}
-function priceIn(id){const m=CATMAP.get(id);return m&&m.pricing?parseFloat(m.pricing.prompt)||0:0;}
-function priceOut(id){const m=CATMAP.get(id);return m&&m.pricing?parseFloat(m.pricing.completion)||0:0;}
+function priceIn(id){const m=CATMAP.get(id);if(!m||!m.pricing)return 0;const p=m.pricing.prompt;if(m._pi58k!==p){m._pi58k=p;m._pi58=parseFloat(p)||0;}return m._pi58;}   /* pass 58: parsed once per price */
+function priceOut(id){const m=CATMAP.get(id);if(!m||!m.pricing)return 0;const p=m.pricing.completion;if(m._po58k!==p){m._po58k=p;m._po58=parseFloat(p)||0;}return m._po58;}
 /* the model's own hard ceiling on completion tokens — never request more than this */
 function maxOut(id){const m=CATMAP.get(id);return (m&&m.top_provider&&m.top_provider.max_completion_tokens)||null;}
 function reasoningFamily(id){const p=providerOf(id);return (p==='openai'||p==='x-ai')?'effort':'budget';}
@@ -22030,7 +22050,7 @@ function callPathVerdict(err){
 async function callPathSmoke(){
   const ctl=new AbortController();ctl.abort();
   let err=null;
-  try{await streamComplete({model:OLLAMA_PREFIX+'__callpath_canary__',maxTokens:1,shortOk:true,noCache:true,
+  try{await streamComplete({model:OLLAMA_PREFIX+'__callpath_canary__',maxTokens:1,shortOk:true,noCache:true,_hub53skip:1,   /* pass 58: a self-check, not a run to replay */
     messages:[{role:'user',content:'canary'}]},null,ctl.signal,'callpath-canary');}
   catch(e){err=e;}
   const v=callPathVerdict(err);
@@ -25027,9 +25047,10 @@ function chatWithSystem(messages,system){
 /* pass 53: the one door every model call passes — plugins' model.call hooks, then one record in the activity hub. */
 async function streamChat(a,onUpdate,signal,label){
   const t0=performance.now();let acc=null,err=null;
+  try{pet58Busy(1,a);}catch(_){}   /* pass 58: the on-screen pet thinks while a model answers */
   try{acc=await plug53Model(a,onUpdate,signal,label,streamChat0);return acc;}
   catch(e){err=e;throw e;}
-  finally{if(!(a&&a._lr48))hub53Call(a,label,acc,err,performance.now()-t0);}
+  finally{if(!(a&&a._lr48))hub53Call(a,label,acc,err,performance.now()-t0);try{pet58Busy(-1,a,err);}catch(_){}}
 }
 async function streamChat0(a,onUpdate,signal,label){
   const m=a&&a.model;
@@ -36269,6 +36290,39 @@ function gauntletCases(g){
     antiWhat:'and with no clean-copy result it assumes every case is real',
     anti:()=>g.gfx57Env(null,['a','b']).real.length,antiExpect:v=>v===2});
 
+  add({id:'favorites-add-move-remove',sub:'ui',uses:['fav58List','fav58Without'],
+    what:'a tab added to Favorites goes where it was dropped, is never listed twice, and can be removed',
+    run:()=>[g.fav58List(['a','b'],'c',1).join(','),g.fav58List(['a','b','c'],'c',0).join(','),g.fav58List(['a'],'a',5).join(','),g.fav58Without(['a','b'],'a').join(',')].join('|'),
+    expect:v=>v==='a,c,b|c,a,b|a|b',
+    antiWhat:'and with no position it goes to the end',
+    anti:()=>g.fav58List(['a','b'],'z').join(','),antiExpect:v=>v==='a,b,z'});
+  add({id:'pets-are-whole-and-safe',sub:'pets',uses:['pet58Clean','pet58Grid','PET58_DEFAULTS'],
+    what:'any pet spec is made safe (known creature and accessory, real colours, a plain name), and every default pet rasterises to a solid, symmetric, outlined body',
+    run:()=>{const c=g.pet58Clean({species:'unicorn',body:'red',name:'<b>Bo</b>',acc:'cape'});
+      const sym=G=>G.every(r=>r.every((px,x)=>!!px===!!r[19-x]));const full=G=>G.flat().filter(Boolean).length;
+      const frog=g.pet58Grid({species:'frog'}),okAll=g.PET58_DEFAULTS.every(p=>{const G=g.pet58Grid(p);return G.length===20&&G[0].length===20&&full(G)>120;});
+      return [c.species,c.body,c.name,c.acc,sym(frog),okAll,g.PET58_DEFAULTS.length>=10].join('|');},
+    expect:v=>v==='cat|#f4a261|bBo/b|none|true|true|true',
+    antiWhat:'and a valid spec keeps its own choices',
+    anti:()=>{const c=g.pet58Clean({species:'owl',body:'#112233',acc:'crown',name:'Hoot'});return [c.species,c.body,c.acc,c.name].join('|');},antiExpect:v=>v==='owl|#112233|crown|Hoot'});
+  add({id:'pet-mood-follows-activity',sub:'pets',uses:['pet58Mood','pet58Frame','replay58State'],
+    what:'a pet thinks or types while a model answers, shows a tool or an error while it happens, rests when nothing does, and sleeps after a while; a finished run makes it hop',
+    run:()=>[g.pet58Mood({busy:1,code:true,flashUntil:0,last:0},10),g.pet58Mood({busy:1,code:false,flashUntil:0,last:0},10),g.pet58Mood({busy:0,flash:'tool',flashUntil:20,last:0},10),
+      g.pet58Mood({busy:0,flashUntil:0,last:1000},2000),g.pet58Mood({busy:0,flashUntil:0,last:0},200000),g.pet58Frame('done',160).hop,
+      g.replay58State([{t:0,s:{kind:'tool'}}],100,{kind:'talk',r:{status:'running'},total:9e9})].join('|'),
+    expect:v=>v==='code|think|tool|idle|sleep|-2|tool',
+    antiWhat:'and an error flash outranks a model call that is still running',
+    anti:()=>g.pet58Mood({busy:2,code:true,flash:'error',flashUntil:50,last:0},10),antiExpect:v=>v==='error'});
+  add({id:'replay-story-and-looks',sub:'replay',uses:['replay58Chapters','replay58ThemeClean'],
+    what:'a run is told in chapters (setting out, trouble, a hand-over), and a described look is reduced to safe colours, effects and fonts',
+    run:()=>{const it=[{t:0,s:{agent:'A',kind:'call',what:'plan it'}},{t:1000,s:{agent:'A',kind:'call'}},{t:2000,s:{agent:'A',kind:'error',what:'tests fail'}},
+        {t:3000,s:{agent:'A',kind:'call'}},{t:4000,s:{agent:'A',kind:'call'}},{t:5000,s:{agent:'A',kind:'call'}},{t:6000,s:{agent:'B',kind:'call'}}];
+      const ch=g.replay58Chapters(it),th=g.replay58ThemeClean({bg:['#000000'],fx:'lasers',font:'wingdings',pal:['red'],name:'<x>'});
+      return [ch.length,/Setting out — plan it/.test(ch[0].title),/Trouble — tests fail/.test(ch[1].title),/B takes over/.test(ch[2].title),th.bg.length,th.fx,th.font,th.pal.length>=3,th.name].join('|');},
+    expect:v=>v==='3|true|true|true|2|none|sans|true|x',
+    antiWhat:'and a good look keeps its colours',
+    anti:()=>g.replay58ThemeClean({bg:['#101010','#202020'],fx:'snow',font:'pixel'}).bg.join(',')+'|'+g.replay58ThemeClean({fx:'snow'}).fx,antiExpect:v=>v==='#101010,#202020|snow'});
+
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -42895,6 +42949,12 @@ const GAUNTLET_SABOTAGE=[
   {id:'panes-never-collapse',export:'pane57Clamp',why:'a pane dragged to the edge stays a sliver',broken:()=>a=>+a},
   {id:'spill-hold-writes-everything',export:'spill54Set',why:'the self-test leaves the whole chat list in localStorage',broken:()=>(k,v)=>{const s=JSON.stringify(v);SPILL54.mem[k]=s;try{localStorage.setItem('gb.'+k,s);}catch(_){}return true;}},
   {id:'fixer-blames-the-code',export:'gfx57Env',why:'cases that only fail in this browser are sent to a model to "fix"',broken:()=>(b,ids)=>({real:(ids||[]).slice(),only:[]})},
+
+  {id:'favorites-duplicate',export:'fav58List',why:'a favourite can be listed twice and lands at the end whatever the drop',broken:()=>(l,v)=>(l||[]).concat([v])},
+  {id:'pets-unchecked',export:'pet58Clean',why:'an AI-made pet with an unknown creature or a bad colour breaks drawing',broken:()=>s=>s||{}},
+  {id:'pets-never-react',export:'pet58Mood',why:'the on-screen pet ignores what the agents are doing',broken:()=>()=>'idle'},
+  {id:'replay-no-chapters',export:'replay58Chapters',why:'story mode has no chapters',broken:()=>()=>[]},
+  {id:'replay-style-unchecked',export:'replay58ThemeClean',why:'a described look can carry anything into the drawing code',broken:()=>t=>t||{}},
 
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
@@ -60145,7 +60205,7 @@ function emo42Visit(view){
 
 function tabSigNow42(nav,mode){
   return tabSig42({mode,rank:tabOrderedIds(),folded:UI.foldedGroups||[],groups:groupsOrdered().map(g=>g.id),
-    active:(typeof currentView==='function'&&currentView())||'',tabs:nav.querySelectorAll('.tab[data-view]').length,icons:UI.iconStyle||'',shell:nav.children.length});
+    active:(typeof currentView==='function'&&currentView())||'',tabs:nav.querySelectorAll('.tab[data-view]').length,icons:UI.iconStyle||'',favs:(UI.favs||[]).join(','),shell:nav.children.length});
 }
 
 const OR42={authUrl:'https://openrouter.ai/auth',keysUrl:'https://openrouter.ai/api/v1/auth/keys',busy:false,note:''};
@@ -64965,7 +65025,10 @@ function hub53Persist(){
   },800);
 }
 async function hub53Load(){
-  try{const old=await IDB.get('runs53',[]);if(Array.isArray(old)&&old.length){const have=new Set(RUNS53.map(r=>r.id));RUNS53=old.filter(r=>!have.has(r.id)).concat(RUNS53);}}
+  try{const old=await IDB.get('runs53',[]);if(Array.isArray(old)&&old.length){const have=new Set(RUNS53.map(r=>r.id));
+      /* pass 58: runs recorded from the call-path self-check before it was marked are dropped */
+      const probe=r=>{const a=Object.keys(r&&r.agents||{});return a.length>0&&a.every(n=>/__callpath_canary__/.test(n));};
+      RUNS53=old.filter(r=>!have.has(r.id)&&!probe(r)).concat(RUNS53);}}
   catch(e){console.warn('[hub53] run history unreadable',e);}
 }
 /* Tool calls, errors and swarm notes that the log already records join the run of the area that is working. */
@@ -66138,6 +66201,7 @@ function replay53Render(){
   $('#rp53-story').onclick=replay53Story;
   $('#rp53-flow').onclick=()=>{const r=replay53Run();if(!r||r.demo)return toast('Pick a recorded run');const f=flow53Map(r.area);FLOW53.flows.push(f);FLOW53.ui.flow=f.id;FLOW53.ui.tab='flows';saveFlow53();go('flows');};
   $('#rp53-video').onclick=replay53Video;
+  try{replay58Decorate();}catch(e){console.warn('[replay58]',e);}
   replay53Load();
 }
 let RP53_SCENE=null;
@@ -66149,7 +66213,7 @@ function replay53Load(){
 }
 /* Build the scene once per run: lanes, and a precomputed place for every step. */
 function replay53Scene(r){
-  const ags=Object.keys(r.agents),kind=replay53Kind(r),steps=r.steps.slice(),times=replay53Times(steps);
+  const ags=Object.keys(r.agents),kind=REPLAY58.scene&&REPLAY58.scene!=='auto'?REPLAY58.scene:replay53Kind(r),steps=r.steps.slice(),times=replay53Times(steps);
   const seed=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)>>>0;return h;};
   const per={};ags.forEach(a=>per[a]=0);
   const items=steps.map((s,i)=>{const lane=Math.max(0,ags.indexOf(s.agent)),k=per[s.agent]=(per[s.agent]||0)+1;const h=seed(String(s.tool||s.what||'')+i);return{s,t:times[i],lane,k,h};});
@@ -66183,8 +66247,9 @@ function replay53Draw(){
   if(seek)seek.value=String(Math.round(1000*Math.min(1,REPLAY53.t/S.total)));
   const n=Math.max(1,S.ags.length),laneH=(H-34)/n;
   /* sky */
+  if(!replay58Sky(g,W,H,T,S)){   /* pass 58: a chosen look draws its own background */
   const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,S.kind==='research'?'#05060d':S.kind==='decide'?'#0b1a24':'#0d1220');sky.addColorStop(1,S.kind==='build'?'#1d2433':'#0b0e16');g.fillStyle=sky;g.fillRect(0,0,W,H);
-  if(S.kind==='research'){for(let i=0;i<90;i++){const x=(i*733)%W,y=(i*397)%(H-34),tw=0.4+0.6*Math.abs(Math.sin(T/900+i));g.fillStyle=`rgba(255,255,255,${0.15*tw})`;g.fillRect(x,y,1.5,1.5);}}
+  if(S.kind==='research'){for(let i=0;i<90;i++){const x=(i*733)%W,y=(i*397)%(H-34),tw=0.4+0.6*Math.abs(Math.sin(T/900+i));g.fillStyle=`rgba(255,255,255,${0.15*tw})`;g.fillRect(x,y,1.5,1.5);}}}
   S.ags.forEach((a,li)=>{
     const y0=li*laneH,col=RP53_PAL[li%RP53_PAL.length],mine=S.items.filter(x=>x.lane===li),done=mine.filter(x=>x.t<=T);
     if(n>1){g.fillStyle='rgba(255,255,255,0.03)';if(li%2)g.fillRect(0,y0,W,laneH);g.fillStyle=col;g.font='600 11px system-ui';g.textAlign='left';g.fillText(a.slice(0,28),8,y0+14);}
@@ -66195,13 +66260,14 @@ function replay53Draw(){
     else rp53Orbit(g,done,T,W,y0,laneH,col);
     /* the agent itself: a small robot that walks with the clock, and bobs while it works */
     const active=mine.some(x=>T>=x.t&&T<x.t+700);const bob=RP53_STILL?0:Math.sin(T/120+li)*(active?3:1);
-    rp53Bot(g,S.kind==='build'?Math.min(W-30,40+((done.length%14)*((W-80)/14))):ax,y0+laneH-26+bob,col,active,mine.some(x=>x.s.kind==='error'&&T>=x.t&&T<x.t+900));
+    replay58Avatar(g,S.kind==='build'?Math.min(W-30,40+((done.length%14)*((W-80)/14))):ax,y0+laneH-26+bob,col,active,mine.some(x=>x.s.kind==='error'&&T>=x.t&&T<x.t+900),li,mine,T,S);   /* pass 58: robot, a pet, or a pet per lane */
   });
   /* hand-offs between agents */
   S.arcs.forEach(a=>{const age=T-a.t;if(age<0||age>1400)return;const y1=a.from.lane*laneH+laneH/2,y2=a.to.lane*laneH+laneH/2,x=W*0.5;
     g.strokeStyle=`rgba(255,255,255,${0.7*(1-age/1400)})`;g.lineWidth=2;g.setLineDash([6,5]);g.beginPath();g.moveTo(x-60,y1);g.quadraticCurveTo(x+80,(y1+y2)/2,x-60,y2);g.stroke();g.setLineDash([]);});
   /* the finish */
   if(T>=S.total-1700&&S.r.status!=='running'){const age=T-(S.total-1700);rp53Finish(g,W,H-34,S.r.status==='failed',age);}
+  try{replay58Story(g,W,H,T,S);}catch(e){console.warn('[replay58] story',e);}
   /* timeline */
   const ty=H-26;g.fillStyle='rgba(255,255,255,0.08)';g.fillRect(10,ty,W-20,6);
   S.items.forEach(x=>{const px=10+(W-20)*x.t/S.total;g.fillStyle=x.s.kind==='error'?'#ff4d6d':RP53_PAL[x.lane%RP53_PAL.length];g.fillRect(px-1,ty-(x.s.kind==='tool'?5:2),2,x.s.kind==='tool'?16:10);});
@@ -67725,6 +67791,461 @@ function pane57Boot(){
   }
   const st=document.querySelector('#view-studio .studio');
   if(st&&!st._p57)pane57Attach(st,'studio',{a:50,fixed:190,gaps:0,stack:1000,first:()=>st.querySelector('.st-edit')});
+}
+
+/* ═══ PASS 58 — Favorites: a section of your own at the top of the sidebar ═══
+   Add a tab by dragging it onto the section, or from its menu (right-click, or press and hold on touch). Drag a favourite to
+   reorder it; drag it out of the section to remove it. The buttons here are their own (data-fav58), not .tab[data-view], so
+   nothing that counts or orders the real tabs sees them twice. Kept in UI.favs. */
+/* PURE. The list with `view` placed at `at` (moved if already there). */
+function fav58List(list,view,at){const l=(list||[]).filter(v=>v!==view);const i=Math.max(0,Math.min(l.length,at==null?l.length:+at));l.splice(i,0,view);return l;}
+/* PURE. The list without `view`. */
+const fav58Without=(list,view)=>(list||[]).filter(v=>v!==view);
+const fav58Has=view=>(UI.favs||[]).includes(view);
+function fav58Save(list,msg){UI.favs=list;saveUI();const nav=$('#tabs');if(nav)nav._sig42=null;applyTabMode();if(msg)toast(msg,1800);}
+function fav58Add(view,at){if(!view)return;const had=fav58Has(view);fav58Save(fav58List(UI.favs,view,at),had?'Moved in Favorites':'Added to Favorites');}
+function fav58Remove(view){fav58Save(fav58Without(UI.favs,view),'Removed from Favorites');}
+function fav58Toggle(view){fav58Has(view)?fav58Remove(view):fav58Add(view);}
+/* Draw the section: a header that folds, the favourites, or a hint when there are none. Called at the end of applyTabMode. */
+function fav58Render(nav){
+  nav.querySelectorAll('.fav58chip,.fav58,.fav58-empty').forEach(x=>x.remove());
+  const favs=(UI.favs||[]).filter(v=>{const t=nav.querySelector(`.tab[data-view="${CSS.escape(v)}"]`);return t&&!(typeof tabHidden==='function'&&tabHidden(v));});
+  const folded=(UI.foldedGroups||[]).includes('favs'),cur=typeof currentView==='function'?currentView():'';
+  const frag=document.createDocumentFragment();
+  const chip=document.createElement('button');chip.type='button';chip.className='fav58chip'+(folded?' folded':'');
+  chip.setAttribute('aria-expanded',folded?'false':'true');chip.title=folded?'Show your favourites':'Fold Favorites — drag any tab here to add it';
+  chip.innerHTML=`<span class="tg-car" aria-hidden="true">${UI.iconStyle==='emoji'?(folded?'▸':'▾'):ic36('ui:chev')}</span><span class="tg-ico">★ </span>Favorites`+(folded&&favs.length?`<span class="tg-n">${favs.length}</span>`:'');
+  frag.appendChild(chip);
+  if(!folded){
+    favs.forEach(v=>{const src=nav.querySelector(`.tab[data-view="${CSS.escape(v)}"]`);const b=document.createElement('button');b.type='button';
+      b.className='tab fav58'+(v===cur?' active':'');b.dataset.fav58=v;b.dataset.tabaction='fav';b.innerHTML=src.innerHTML;b.title=(src.title||src.textContent.trim())+' — favourite (drag to reorder, out to remove)';
+      b.setAttribute('aria-label',src.textContent.trim()+' (favourite)');frag.appendChild(b);});
+    if(!favs.length){const e=document.createElement('div');e.className='fav58-empty';e.textContent='Drag a tab here, or right-click it → Add to Favorites';frag.appendChild(e);}
+  }
+  const s42=nav.querySelector('#side42');nav.insertBefore(frag,s42?s42.nextSibling:nav.firstChild);
+}
+function fav58Sync(){const cur=currentView();document.querySelectorAll('#tabs .fav58').forEach(b=>b.classList.toggle('active',b.dataset.fav58===cur));}
+/* Where a tab dropped at (x,y) would go among the favourites, or -1 when the point is not over the section. */
+function fav58Zone(x,y){
+  const nav=$('#tabs');if(!nav)return -1;const chip=nav.querySelector('.fav58chip');if(!chip)return -1;
+  const items=[...nav.querySelectorAll('.fav58,.fav58-empty')];const rs=[chip,...items].map(e=>e.getBoundingClientRect());
+  const top=Math.min(...rs.map(r=>r.top))-6,bottom=Math.max(...rs.map(r=>r.bottom))+10,left=Math.min(...rs.map(r=>r.left))-8,right=Math.max(...rs.map(r=>r.right))+8;
+  if(x<left||x>right||y<top||y>bottom)return -1;
+  const favs=[...nav.querySelectorAll('.fav58')];if(!favs.length)return 0;
+  const fr=favs.map(e=>e.getBoundingClientRect());return drag57Slot(fr,x,y,drag57Vertical(fr)||fr.length<2);
+}
+function fav58Init(){
+  const nav=$('#tabs');if(!nav||fav58Init._d)return;fav58Init._d=true;
+  nav.addEventListener('click',e=>{
+    const c=e.target.closest('.fav58chip');if(c){e.preventDefault();tabGroupToggle('favs');return;}
+    const f=e.target.closest('.fav58');if(f){e.preventDefault();go(f.dataset.fav58);fav58Sync();}
+  });
+  /* drag a favourite: reorder inside the section, remove by dropping outside it */
+  let S=null;
+  const end=()=>{if(!S)return;const s=S;S=null;clearTimeout(s.timer);if(!s.armed)return;
+    if(s.g)s.g.remove();s.b.classList.remove('tab-lift');nav.classList.remove('tab-reordering','fav58-over');
+    const at=fav58Zone(s.x,s.y),v=s.b.dataset.fav58;
+    if(at<0)fav58Remove(v);else{const l=fav58Without(UI.favs,v),i=(UI.favs||[]).indexOf(v);fav58Save(fav58List(l,v,at>i?at-1:at));}
+    const sink=ev=>{ev.stopPropagation();ev.preventDefault();};nav.addEventListener('click',sink,{capture:true,once:true});setTimeout(()=>nav.removeEventListener('click',sink,{capture:true}),400);};
+  const arm=()=>{const b=S.b,r=b.getBoundingClientRect();S.armed=true;S.dx=S.x0-r.left;S.dy=S.y0-r.top;
+    const g=b.cloneNode(true);g.classList.add('tab-ghost');g.classList.remove('active');g.setAttribute('aria-hidden','true');
+    g.style.cssText=`position:fixed;left:0;top:0;width:${r.width}px;height:${r.height}px;margin:0;transform:translate3d(${r.left}px,${r.top}px,0)`;document.body.appendChild(g);S.g=g;
+    b.classList.add('tab-lift');nav.classList.add('tab-reordering');try{nav.setPointerCapture(S.pid);}catch(_){}};
+  nav.addEventListener('pointerdown',e=>{if(e.button>0)return;const b=e.target.closest('.fav58');if(!b)return;
+    S={b,pid:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,armed:false,mouse:e.pointerType==='mouse'};
+    if(!S.mouse)S.timer=setTimeout(()=>{if(S&&!S.armed)arm();},TAB_DRAG_HOLD);});
+  nav.addEventListener('pointermove',e=>{if(!S||e.pointerId!==S.pid)return;
+    if(!S.armed){const d=Math.hypot(e.clientX-S.x0,e.clientY-S.y0);if(S.mouse){if(d>6&&(e.buttons&1))arm();else return;}else{if(d>8){clearTimeout(S.timer);S=null;}return;}}
+    e.preventDefault();S.x=e.clientX;S.y=e.clientY;S.g.style.transform=`translate3d(${S.x-S.dx}px,${S.y-S.dy}px,0) scale(1.04)`;
+    nav.classList.toggle('fav58-over',fav58Zone(S.x,S.y)>=0);},{passive:false});
+  nav.addEventListener('pointerup',e=>{if(S&&e.pointerId===S.pid){S.x=e.clientX;S.y=e.clientY;end();}});
+  nav.addEventListener('pointercancel',()=>{if(S){S.x=-1e6;S.y=-1e6;if(S.armed){if(S.g)S.g.remove();S.b.classList.remove('tab-lift');nav.classList.remove('tab-reordering','fav58-over');}clearTimeout(S.timer);S=null;applyTabMode();}});
+}
+
+/* ═══ PASS 58 — pets: pixel creatures with real animations, your own designs, on screen and in Replay ═══
+   A pet is a small spec (species, colours, accessory, name), rasterised onto a 20×20 pixel grid by pet58Grid: the body is
+   an ellipse, the species adds its shapes (ears, gills, horns and wings, tufts…), the outline and shading are computed, so
+   every pet is clean and symmetric and an AI-made pet is just parameters. pet58Draw adds the face and props for a state:
+     idle (breathing, blinking) · think (looks up, thought bubble) · code (laptop, typing) · tool (swinging wrench, sparks)
+     error (>< eyes, sweat drop) · done (happy eyes, a hop, sparkles) · sleep (closed eyes, Zz)
+   Base grids are cached per spec; a frame is a few hundred fillRects at most. */
+const PET58_SPECIES=['cat','fox','bunny','bear','axolotl','dragon','owl','frog','slime','ghost','robot','penguin'];
+const PET58_ACC=['none','bow','hat','crown','scarf','glasses','headphones','flower'];
+const PET58_DEFAULTS=[
+  {id:'miso',name:'Miso',species:'cat',body:'#f4a261',accent:'#e76f51',belly:'#fde2c8',eye:'#2b2d42',acc:'bow'},
+  {id:'ember',name:'Ember',species:'fox',body:'#ef6c2f',accent:'#3d2c29',belly:'#fff3e6',eye:'#2b2d42',acc:'scarf'},
+  {id:'pip',name:'Pip',species:'bunny',body:'#f1f1f6',accent:'#ffb3c7',belly:'#ffffff',eye:'#3b3355',acc:'flower'},
+  {id:'mochi',name:'Mochi',species:'bear',body:'#a47551',accent:'#6f4e37',belly:'#e8cfae',eye:'#2b2d42',acc:'none'},
+  {id:'axie',name:'Axie',species:'axolotl',body:'#ffb3d1',accent:'#ff5d8f',belly:'#ffe3ee',eye:'#3b1f2b',acc:'none'},
+  {id:'spark',name:'Spark',species:'dragon',body:'#59c3a3',accent:'#f9c74f',belly:'#d9f7ea',eye:'#1d3557',acc:'crown'},
+  {id:'hoot',name:'Hoot',species:'owl',body:'#8d6e63',accent:'#f6bd60',belly:'#efdcc4',eye:'#1b1b1b',acc:'glasses'},
+  {id:'lily',name:'Lily',species:'frog',body:'#7bc96f',accent:'#3a7d44',belly:'#e3f5d8',eye:'#1b1b1b',acc:'hat'},
+  {id:'gloop',name:'Gloop',species:'slime',body:'#7fd1ff',accent:'#4ba3e3',belly:'#c9ecff',eye:'#16324f',acc:'none'},
+  {id:'boo',name:'Boo',species:'ghost',body:'#eef0ff',accent:'#b8c0ff',belly:'#ffffff',eye:'#2b2d42',acc:'none'},
+  {id:'bolt',name:'Bolt',species:'robot',body:'#9aa7c7',accent:'#5b8cff',belly:'#d7deef',eye:'#5bf5ff',acc:'headphones'},
+  {id:'waddle',name:'Waddle',species:'penguin',body:'#2f3b52',accent:'#f9a03f',belly:'#f4f6fb',eye:'#111111',acc:'scarf'}];
+let PET58=Object.assign({pets:[],overlay:{on:false,pet:'miso',x:-1,y:-1},avatar:'robot'},store.get('pets58',{}));
+const savePet58=()=>store.set('pets58',{pets:(PET58.pets||[]).slice(0,40),overlay:PET58.overlay,avatar:PET58.avatar});
+const pet58All=()=>PET58_DEFAULTS.concat(PET58.pets||[]);
+const pet58Get=id=>pet58All().find(p=>p.id===id)||PET58_DEFAULTS[0];
+/* PURE. A colour as a 6-digit hex, or the fallback. */
+const pet58Hex=(c,d)=>/^#[0-9a-f]{6}$/i.test(String(c||''))?String(c).toLowerCase():d;
+/* PURE. Make any spec safe: known species and accessory, real colours, a short name. */
+function pet58Clean(s){
+  s=s||{};const sp=PET58_SPECIES.includes(s.species)?s.species:'cat';
+  return{id:String(s.id||('p'+Date.now().toString(36))).replace(/[^\w-]/g,'').slice(0,24)||'pet',name:String(s.name||'Pet').replace(/[<>&"]/g,'').slice(0,20),species:sp,
+    body:pet58Hex(s.body,'#f4a261'),accent:pet58Hex(s.accent,'#e76f51'),belly:pet58Hex(s.belly,'#fde2c8'),eye:pet58Hex(s.eye,'#2b2d42'),acc:PET58_ACC.includes(s.acc)?s.acc:'none'};
+}
+/* PURE. Shade a hex colour by k (−1 darker … +1 lighter). */
+function pet58Shade(hex,k){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,f=c=>Math.max(0,Math.min(255,Math.round(k<0?c*(1+k):c+(255-c)*k)));
+  return'#'+((1<<24)+(f(r)<<16)+(f(g)<<8)+f(b)).toString(16).slice(1);}
+const PET58_N=20;
+/* PURE. The pet's body as a 20×20 grid of colours (null = transparent). Same spec, same grid. */
+function pet58Grid(spec){
+  const s=pet58Clean(spec),N=PET58_N,G=Array.from({length:N},()=>new Array(N).fill(null)),sp=s.species;
+  const set=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<N&&y<N)G[y][x]=c;};
+  const ell=(cx,cy,rx,ry,c,cond)=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=(x+.5-cx)/rx,dy=(y+.5-cy)/ry;if(dx*dx+dy*dy<=1&&(!cond||cond(x,y)))G[y][x]=c;}};
+  const tri=(ax,ay,bx,by,cx2,cy2,c)=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++){const px=x+.5,py=y+.5,d=(bx-ax)*(cy2-ay)-(by-ay)*(cx2-ax);
+    const u=((bx-px)*(cy2-py)-(by-py)*(cx2-px))/d,v=((cx2-px)*(ay-py)-(cy2-py)*(ax-px))/d,w=1-u-v;if(u>=0&&v>=0&&w>=0)G[y][x]=c;}};
+  const B=s.body,A=s.accent,L=s.belly;
+  const cx=10,cy=sp==='slime'?13.5:12,rx=sp==='slime'?8:7,ry=sp==='slime'?5.2:sp==='ghost'?7:6.4;
+  /* behind the body: tails and wings */
+  if(sp==='fox'){ell(16.5,14,2.6,4,B);ell(17,11.2,1.6,1.6,L);}
+  if(sp==='cat')for(let i=0;i<5;i++)set(16+Math.min(1,i/2),15-i,B);
+  if(sp==='dragon'){tri(3.5,9,0.5,6,2.5,12,A);tri(16.5,9,19.5,6,17.5,12,A);set(17,17,A);set(18,16,A);}
+  if(sp==='bear'||sp==='bunny')set(17,15,L);
+  /* ears and things on top */
+  if(sp==='cat'){tri(4.5,8,6,2.5,8.5,6,B);tri(15.5,8,14,2.5,11.5,6,B);tri(5.8,6.8,6.3,4.2,7.6,5.9,A);tri(14.2,6.8,13.7,4.2,12.4,5.9,A);}
+  if(sp==='fox'){tri(4,8,5.5,1.5,9,5.5,B);tri(16,8,14.5,1.5,11,5.5,B);tri(5.2,5.5,5.6,2.8,6.6,4.4,A);tri(14.8,5.5,14.4,2.8,13.4,4.4,A);}
+  if(sp==='bunny'){ell(7.2,4,1.5,4,B);ell(12.8,4,1.5,4,B);ell(7.2,4.4,.7,3,A);ell(12.8,4.4,.7,3,A);}
+  if(sp==='bear'){ell(5.2,6,2,2,B);ell(14.8,6,2,2,B);ell(5.2,6,1,1,A);ell(14.8,6,1,1,A);}
+  if(sp==='axolotl')for(const side of[-1,1])for(let i=0;i<3;i++){const x=10+side*(6.6+i*.3),y=7+i*1.8;set(x,y,A);set(x+side,y-.6,A);set(x+side*2,y-1.1,A);}
+  if(sp==='dragon'){tri(6,6.5,5,2.5,8,5.5,A);tri(14,6.5,15,2.5,12,5.5,A);}
+  if(sp==='owl'){tri(4.5,7,4.5,3,7.5,6,B);tri(15.5,7,15.5,3,12.5,6,B);}
+  if(sp==='frog'){ell(6.5,6.2,2.3,2.1,B);ell(13.5,6.2,2.3,2.1,B);}
+  if(sp==='robot'){set(10,2,A);set(10,3,B);set(10,4,B);ell(10,1.6,1.1,1.1,A);}
+  if(sp==='penguin'){/* a smooth head, no ears */}
+  /* the body */
+  if(sp==='robot'){for(let y=5;y<=17;y++)for(let x=3;x<=16;x++)if(!((y===5||y===17)&&(x===3||x===16)))G[y][x]=B;}
+  else if(sp==='slime')ell(cx,cy,rx,ry,B,(x,y)=>y<=17);
+  else ell(cx,cy,rx,ry,B);
+  if(sp==='ghost')for(let x=3;x<=16;x++){const wave=(x%3===0)?1:0;for(let y=17;y<=18+wave;y++)G[y][x]=B;}
+  if(sp==='slime')for(let x=3;x<=16;x++)G[17][x]=B;
+  /* belly and markings */
+  if(sp==='penguin')ell(10,13,4.6,5,L);
+  else if(sp!=='ghost'&&sp!=='robot'&&sp!=='slime')ell(10,14.2,4,3.2,L);
+  if(sp==='robot'){for(let x=6;x<=13;x++){G[13][x]=L;G[14][x]=L;}G[13][7]=A;G[13][12]=A;}
+  if(sp==='owl'){ell(7,10.5,2.6,2.4,A);ell(13,10.5,2.6,2.4,A);tri(9.2,12,10.8,12,10,13.6,'#f6bd60');}
+  if(sp==='axolotl'){set(5,12,A);set(15,12,A);}
+  if(sp==='fox'){ell(6.2,12.6,2.4,1.6,L);ell(13.8,12.6,2.4,1.6,L);}
+  if(sp==='penguin'){tri(9,12.2,11,12.2,10,13.6,A);}
+  /* feet */
+  if(!['ghost','slime','robot'].includes(sp)){const f=sp==='penguin'||sp==='owl'?s.accent:pet58Shade(B,-0.35);set(6,18,f);set(7,18,f);set(12,18,f);set(13,18,f);}   // mirror pairs on a 20-pixel grid: 6↔13, 7↔12
+  if(sp==='robot'){set(6,18,A);set(7,18,A);set(12,18,A);set(13,18,A);}
+  /* shading: the lower-right of the body is a little darker; a highlight at the top-left */
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(G[y][x]===B){if(x+y>=25&&y>=12)G[y][x]=pet58Shade(B,-0.14);else if(x+y<=12&&y>=5)G[y][x]=pet58Shade(B,0.22);}}
+  /* outline: every empty pixel that touches the pet */
+  const OL=pet58Shade(B,-0.62),O=G.map(r=>r.slice());
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!G[y][x]){const n=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const yy=y+dy,xx=x+dx;return yy>=0&&xx>=0&&yy<N&&xx<N&&G[yy][xx];});if(n)O[y][x]=OL;}
+  return O;
+}
+const PET58_CACHE=new Map();
+function pet58Cached(spec){const s=pet58Clean(spec),k=JSON.stringify(s);let c=PET58_CACHE.get(k);if(!c){c=pet58Grid(s);PET58_CACHE.set(k,c);if(PET58_CACHE.size>64)PET58_CACHE.delete(PET58_CACHE.keys().next().value);}return c;}
+/* PURE. Which way a state animates at time t (ms): the frame index and the vertical hop in pixels. */
+function pet58Frame(state,t){
+  const f=Math.floor(t/(state==='code'?140:state==='tool'?180:state==='think'?400:state==='done'?160:520))%4;
+  const hop=state==='done'?[0,-2,-3,-1][f]:state==='idle'?(f<2?0:-1):state==='tool'?(f%2?-1:0):state==='sleep'?0:(f%2?0:-1);
+  return{f,hop};
+}
+/* Draw a pet in a state, its top-left at (x,y), each grid pixel `k` screen pixels. */
+function pet58Draw(g,spec,state,t,x,y,k){
+  const s=pet58Clean(spec),G=pet58Cached(s),{f,hop}=pet58Frame(state,t),still=typeof RP53_STILL!=='undefined'&&RP53_STILL;
+  const H=still?0:hop,px=(cx,cy,c)=>{g.fillStyle=c;g.fillRect(Math.round(x+cx*k),Math.round(y+(cy+H)*k),Math.ceil(k),Math.ceil(k));};
+  for(let r=0;r<PET58_N;r++){const row=G[r];for(let c=0;c<PET58_N;c++)if(row[c]){g.fillStyle=row[c];g.fillRect(Math.round(x+c*k),Math.round(y+(r+H)*k),Math.ceil(k),Math.ceil(k));}}
+  /* the face */
+  const ey=s.species==='frog'?6:s.species==='owl'?10:s.species==='slime'?13:10,ex1=s.species==='frog'?6:7,ex2=s.species==='frog'?13:12,E=s.eye,W='#ffffff';
+  const blink=state==='idle'&&!still&&(Math.floor(t/120)%34===0);
+  const eye=(ex,right)=>{
+    if(state==='sleep'||blink){px(ex,ey+1,E);px(ex+1,ey+1,E);return;}
+    if(state==='error'){const a2=right?ex+1:ex,b2=right?ex:ex+1;px(a2,ey,E);px(b2,ey+1,E);px(a2,ey+2,E);return;}   // > <
+    if(state==='done'){px(ex,ey+1,E);px(ex+1,ey,E);px(ex+2,ey+1,E);return;}
+    if(state==='code'){px(ex,ey+1,E);px(ex+1,ey+1,E);px(ex,ey+2,E);px(ex+1,ey+2,E);return;}
+    px(ex,ey,E);px(ex+1,ey,E);px(ex,ey+1,E);px(ex+1,ey+1,E);px(state==='think'?ex+1:ex,state==='think'?ey-0:ey,W);
+  };
+  eye(ex1,false);eye(ex2-1,true);
+  if(s.species!=='robot'&&s.species!=='ghost'){px(ex1-1,ey+2,'#ff9eb5');px(ex2+1,ey+2,'#ff9eb5');}
+  const my=ey+3;
+  if(state==='done'||state==='idle'){px(9,my,E);px(10,my,E);}else if(state==='error'){px(9,my+1,E);px(10,my,E);}else if(state==='think'){px(10,my,E);}
+  /* accessories */
+  const A=s.accent;
+  if(s.acc==='bow'){px(12,5,'#ff5d8f');px(13,4,'#ff5d8f');px(13,6,'#ff5d8f');px(14,5,'#ff5d8f');px(13,5,'#ffd1dc');}
+  if(s.acc==='hat'){for(let i=6;i<=13;i++)px(i,5,'#3d405b');for(let i=7;i<=12;i++){px(i,3,'#3d405b');px(i,4,'#3d405b');}for(let i=7;i<=12;i++)px(i,4,'#e07a5f');}
+  if(s.acc==='crown'){for(let i=7;i<=12;i++)px(i,5,'#f9c74f');px(7,4,'#f9c74f');px(9,3,'#f9c74f');px(10,3,'#f9c74f');px(12,4,'#f9c74f');px(9,4,'#ff5d8f');}
+  if(s.acc==='scarf'){for(let i=5;i<=14;i++)px(i,16,'#e63946');px(13,17,'#e63946');px(13,18,'#e63946');}
+  if(s.acc==='glasses'){for(const ex of[ex1,ex2-1]){px(ex-1,ey-1,'#222');px(ex+2,ey-1,'#222');px(ex-1,ey+2,'#222');px(ex+2,ey+2,'#222');}px(9,ey,'#222');px(10,ey,'#222');}
+  if(s.acc==='headphones'){for(let i=4;i<=15;i++)px(i,4,'#2b2d42');px(3,8,'#2b2d42');px(3,9,'#ff5d8f');px(16,8,'#2b2d42');px(16,9,'#ff5d8f');}
+  if(s.acc==='flower'){px(13,4,'#ffd166');px(12,4,'#ff7eb6');px(14,4,'#ff7eb6');px(13,3,'#ff7eb6');px(13,5,'#ff7eb6');}
+  /* props for the state */
+  const fr=still?0:f;
+  if(state==='think'){const dots=[[15,3],[17,1],[19,-1]];dots.forEach(([a,b],i)=>{if(i<=fr%4||still){px(a,b,'#ffffff');px(a+1,b,'#d7defa');}});}
+  if(state==='code'){for(let i=4;i<=15;i++)px(i,16,'#5c677d');for(let i=5;i<=14;i++){px(i,13,'#1b263b');px(i,14,'#1b263b');px(i,15,'#1b263b');}
+    const glow=['#5bf5ff','#90be6d','#f9c74f'];for(let i=0;i<3;i++)px(6+((fr+i*3)%8),13+i%3,glow[i]);
+    px(fr%2?5:6,17,pet58Shade(s.body,-0.3));px(fr%2?14:13,17,pet58Shade(s.body,-0.3));}
+  if(state==='tool'){const sw=fr%2;const wx=sw?16:15,wy=sw?9:8;px(wx,wy,'#adb5bd');px(wx+1,wy-1,'#adb5bd');px(wx+2,wy-2,'#ced4da');px(wx+2,wy-3,'#ced4da');px(wx+3,wy-2,'#ced4da');
+    if(sw){px(wx+3,wy-4,'#f9c74f');px(wx+4,wy-1,'#ffbe0b');}}
+  if(state==='error'){px(16,6,'#7fd1ff');px(16,7,'#4ba3e3');px(10,1,'#ff4d6d');px(10,2,'#ff4d6d');px(10,4,'#ff4d6d');}
+  if(state==='done'&&!still){const sp=[[2,4],[17,3],[3,13],[18,11]];sp.forEach(([a,b],i)=>{if((fr+i)%2===0){px(a,b,'#ffe066');px(a+1,b,'#fff3b0');}});}
+  if(state==='sleep'){const zz=still?0:fr%3;px(15+zz,4-zz,'#d7defa');px(16+zz,4-zz,'#d7defa');px(16+zz,3-zz,'#d7defa');}
+}
+/* A canvas showing a pet, for galleries and the creator. */
+function pet58Canvas(spec,state,size){const c=document.createElement('canvas');const d=Math.min(2,devicePixelRatio||1);c.width=c.height=Math.round((size||80)*d);
+  c.style.width=c.style.height=(size||80)+'px';c.className='pet58-cv';c.style.imageRendering='pixelated';c._pet={spec:pet58Clean(spec),state:state||'idle'};return c;}
+let PET58_LOOP=0;
+/* One timer animates every visible pet canvas at about 10 fps; it stops when none is on screen or the page is hidden. */
+function pet58Tick(){
+  PET58_LOOP=0;if(document.hidden)return;const t=performance.now();let any=false,busy=false;
+  if(typeof pet58OverlayTick==='function')pet58OverlayTick();
+  document.querySelectorAll('canvas.pet58-cv').forEach(c=>{const ov=!!c.closest('#pet58-overlay');if(!c.isConnected||c.offsetParent===null&&!ov)return;any=true;if(!ov||!/^(idle|sleep)$/.test(c._pet.state))busy=true;
+    const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,c.width,c.height);const k=c.width/(PET58_N+4);pet58Draw(g,c._pet.spec,c._pet.state,t,2*k,3*k,k);});
+  if(any)PET58_LOOP=setTimeout(pet58Tick,busy?100:250);   // a resting on-screen pet needs only a slow breath
+}
+const pet58Kick=()=>{if(!PET58_LOOP)PET58_LOOP=setTimeout(pet58Tick,16);};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pet58Kick();});
+
+/* ═══ PASS 58 — Replay you can style, story mode, and pets that watch your agents work ═══
+   Replay: themes (Classic plus nine looks, or any look you describe — a model fills a small, checked style spec, never code),
+   a scene override, story mode (letterboxed, with chapter cards and a narration line drawn INTO the canvas, so a saved video
+   tells the story too), and agents drawn as the robot, any pet, or a different pet per lane.
+   Pets: a gallery, a creator with a live preview, "describe a pet" (a model fills a checked spec), and an on-screen pet that
+   reacts to what GlassBox is doing — thinking while a model answers, typing when it writes code, swinging a wrench when a
+   tool runs, sweating at an error, hopping when a run finishes, sleeping when nothing happens. */
+const REPLAY58_THEMES=[
+  {id:'classic',name:'Classic'},
+  {id:'neon',name:'Neon city',bg:['#0a0016','#1d0040'],pal:['#ff2bd6','#00f0ff','#f9f871','#7c4dff','#00ff9c','#ff7a59','#4cc9f0','#ffd166'],fx:'grid',glow:1,font:'mono'},
+  {id:'space',name:'Deep space',bg:['#02010a','#0b0628'],pal:['#9d8cff','#5bf5ff','#ffd166','#ff7ab6','#7cf29a','#f4a261','#4cc9f0','#e0aaff'],fx:'stars',nebula:1},
+  {id:'ocean',name:'Ocean',bg:['#013a63','#01203a'],pal:['#7fd1ff','#ffd166','#80ffdb','#ff9e9e','#b8f2e6','#f9c74f','#a0c4ff','#ffadad'],fx:'bubbles'},
+  {id:'pixel',name:'Pixel dungeon',bg:['#1b1f3b','#2d1b3d'],pal:['#f9c74f','#43aa8b','#f94144','#577590','#f3722c','#90be6d','#c77dff','#4cc9f0'],fx:'pixels',font:'pixel'},
+  {id:'blueprint',name:'Blueprint',bg:['#0b4ea2','#073576'],pal:['#ffffff','#bde0fe','#ffd166','#a2d2ff','#caf0f8','#fdffb6','#e0fbfc','#90e0ef'],fx:'blueprint',font:'mono'},
+  {id:'sunrise',name:'Sunrise',bg:['#ff8a5b','#3a1c71'],pal:['#fff3b0','#ffd166','#ff9f1c','#ffffff','#ffbf69','#cbf3f0','#ffd6a5','#fdffb6'],fx:'embers',hills:1},
+  {id:'matrix',name:'Code rain',bg:['#000000','#001a08'],pal:['#00ff41','#7dff9c','#b4ffcc','#39ff14','#00e676','#69f0ae','#b9f6ca','#00c853'],fx:'rain',font:'mono'},
+  {id:'snow',name:'Winter night',bg:['#1b2735','#090a0f'],pal:['#e0fbfc','#98c1d9','#ffd6a5','#ffadad','#caffbf','#9bf6ff','#bdb2ff','#fdffb6'],fx:'snow'},
+  {id:'comic',name:'Comic book',bg:['#2b2d42','#3d405b'],pal:['#ffd60a','#ef476f','#06d6a0','#118ab2','#ff9f1c','#e0aaff','#f8f9fa','#8ac926'],fx:'halftone',font:'comic',caption:'comic'}];
+const REPLAY58_FX=['none','stars','bubbles','rain','snow','embers','pixels','grid','blueprint','halftone'];
+let REPLAY58=Object.assign({theme:'classic',scene:'auto',story:false,custom:[]},store.get('replay58',{}));
+const saveReplay58=()=>store.set('replay58',{theme:REPLAY58.theme,scene:REPLAY58.scene,story:!!REPLAY58.story,custom:(REPLAY58.custom||[]).slice(0,20)});
+const RP58_PAL0=(typeof RP53_PAL!=='undefined'?RP53_PAL:[]).slice();
+/* PURE. A style spec made safe: real colours, known effects and fonts, nothing else. */
+function replay58ThemeClean(t){
+  t=t||{};const hex=c=>/^#[0-9a-f]{6}$/i.test(String(c||''));
+  const bg=(Array.isArray(t.bg)?t.bg:[]).filter(hex).slice(0,2),pal=(Array.isArray(t.pal)?t.pal:[]).filter(hex).slice(0,8);
+  return{id:String(t.id||('s'+Date.now().toString(36))).replace(/[^\w-]/g,'').slice(0,24)||'style',name:String(t.name||'My style').replace(/[<>&"]/g,'').slice(0,28),
+    bg:bg.length===2?bg:['#0d1220','#0b0e16'],pal:pal.length>=3?pal:RP58_PAL0.slice(0,8),fx:REPLAY58_FX.includes(t.fx)?t.fx:'none',
+    font:['sans','mono','pixel','serif','comic'].includes(t.font)?t.font:'sans',glow:t.glow?1:0,nebula:t.nebula?1:0,hills:t.hills?1:0,caption:t.caption==='comic'?'comic':'bar'};
+}
+const replay58Themes=()=>REPLAY58_THEMES.concat((REPLAY58.custom||[]).map(replay58ThemeClean));
+const replay58Theme=()=>replay58Themes().find(t=>t.id===REPLAY58.theme)||REPLAY58_THEMES[0];
+const replay58Font=(t,px,w)=>(w||'600')+' '+px+'px '+({mono:'ui-monospace,Menlo,monospace',pixel:'"Courier New",ui-monospace,monospace',serif:'Georgia,serif',comic:'"Comic Sans MS","Chalkboard SE",cursive'}[t.font]||'system-ui,sans-serif');
+function replay58ApplyPal(){const t=replay58Theme();if(typeof RP53_PAL==='undefined')return;RP53_PAL.splice(0,RP53_PAL.length,...(t.pal&&t.pal.length?t.pal:RP58_PAL0));}
+/* The background for a themed replay. Returns false for Classic, which keeps its own per-scene sky. */
+function replay58Sky(g,W,H,T,S){
+  const t=replay58Theme();if(t.id==='classic')return false;const still=typeof RP53_STILL!=='undefined'&&RP53_STILL,tt=still?0:T;
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,t.bg[0]);bg.addColorStop(1,t.bg[1]);g.fillStyle=bg;g.fillRect(0,0,W,H);
+  if(t.nebula){for(let i=0;i<3;i++){const x=W*(.25+.25*i)+Math.sin(tt/7000+i)*40,y=H*(.3+.15*(i%2)),r=Math.max(W,H)*.35;const n=g.createRadialGradient(x,y,0,x,y,r);
+    n.addColorStop(0,['rgba(157,140,255,.22)','rgba(255,122,182,.16)','rgba(91,245,255,.14)'][i]);n.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=n;g.fillRect(0,0,W,H);}}
+  if(t.hills){g.fillStyle='rgba(30,10,50,.55)';g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=20)g.lineTo(x,H*.72+Math.sin(x/90)*18+Math.sin(x/37)*6);g.lineTo(W,H);g.fill();
+    const sun=g.createRadialGradient(W*.7,H*.55,0,W*.7,H*.55,80);sun.addColorStop(0,'rgba(255,240,180,.9)');sun.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=sun;g.fillRect(0,0,W,H);}
+  const R=i=>{const x=Math.sin(i*12.9898)*43758.5453;return x-Math.floor(x);};
+  const fx=t.fx;
+  if(fx==='stars')for(let i=0;i<140;i++){const tw=.35+.65*Math.abs(Math.sin(tt/700+i));g.fillStyle=`rgba(255,255,255,${.5*tw})`;g.fillRect(R(i)*W,R(i+.5)*H*.9,i%9?1.2:2,i%9?1.2:2);}
+  if(fx==='bubbles')for(let i=0;i<34;i++){const x=R(i)*W+Math.sin(tt/900+i)*8,y=H-((tt/18*(.4+R(i+3))+R(i+1)*H)%(H+20)),r=2+R(i+2)*5;g.strokeStyle='rgba(200,240,255,.45)';g.lineWidth=1;g.beginPath();g.arc(x,y,r,0,7);g.stroke();}
+  if(fx==='rain'){g.font='12px ui-monospace,monospace';for(let i=0;i<Math.ceil(W/14);i++){const y=((tt/9)*(.6+R(i))+R(i+7)*H)%(H+40);for(let k=0;k<6;k++){g.fillStyle=`rgba(0,255,65,${.55-k*.09})`;g.fillText(String.fromCharCode(0x30a0+((i*7+k*13+Math.floor(tt/160))%90)),i*14,y-k*14);}}}
+  if(fx==='snow')for(let i=0;i<90;i++){const x=(R(i)*W+Math.sin(tt/1300+i)*20+W)%W,y=(tt/30*(.3+R(i+2))+R(i+1)*H)%H;g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.arc(x,y,1+R(i+4)*1.8,0,7);g.fill();}
+  if(fx==='embers')for(let i=0;i<46;i++){const x=R(i)*W+Math.sin(tt/600+i)*12,y=H-((tt/24*(.4+R(i+2))+R(i+1)*H)%H);g.fillStyle=`rgba(255,${150+Math.floor(R(i+5)*90)},80,${.4+.4*R(i+6)})`;g.fillRect(x,y,2,2);}
+  if(fx==='pixels'){const s=16;for(let y=0;y<H;y+=s)for(let x=0;x<W;x+=s){if(R(x*.37+y*.71)>.86){g.fillStyle='rgba(255,255,255,.05)';g.fillRect(x,y,s-2,s-2);}}
+    for(let i=0;i<16;i++){const x=R(i)*W,y=R(i+9)*H*.7,f=.5+.5*Math.sin(tt/300+i*2);g.fillStyle=`rgba(249,199,79,${.25*f})`;g.fillRect(Math.round(x/4)*4,Math.round(y/4)*4,4,4);}}
+  if(fx==='grid'){const hz=H*.62;g.strokeStyle='rgba(255,43,214,.35)';g.lineWidth=1;for(let i=-12;i<=12;i++){g.beginPath();g.moveTo(W/2+i*28,hz);g.lineTo(W/2+i*170,H);g.stroke();}
+    const off=(tt/40)%24;for(let k=0;k<12;k++){const y=hz+Math.pow((k*24+off)/(H-hz+1),1.6)*(H-hz);if(y>H)break;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}
+    const sun=g.createLinearGradient(0,hz-110,0,hz);sun.addColorStop(0,'#ffd166');sun.addColorStop(1,'#ff2bd6');g.fillStyle=sun;g.beginPath();g.arc(W/2,hz,90,Math.PI,0);g.fill();}
+  if(fx==='blueprint'){g.strokeStyle='rgba(255,255,255,.09)';g.lineWidth=1;for(let x=0;x<W;x+=20){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();}for(let y=0;y<H;y+=20){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}
+    g.strokeStyle='rgba(255,255,255,.18)';for(let x=0;x<W;x+=100){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();}}
+  if(fx==='halftone'){g.fillStyle='rgba(255,214,10,.10)';for(let y=0;y<H;y+=10)for(let x=(y/10)%2?5:0;x<W;x+=10){const r=1+2.2*(x/W);g.beginPath();g.arc(x,y,r,0,7);g.fill();}}
+  if(t.glow){g.globalCompositeOperation='lighter';const v=g.createRadialGradient(W/2,H*.4,0,W/2,H*.4,W*.6);v.addColorStop(0,'rgba(124,77,255,.12)');v.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=v;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';}
+  const vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=vg;g.fillRect(0,0,W,H);
+  return true;
+}
+/* PURE. A run told in chapters: where each begins and what it is called. */
+function replay58Chapters(items){
+  const out=[],add=(t,title)=>{if(!out.length||t-out[out.length-1].t>=900||out.length===0)out.push({t,title});};
+  let since=0,lastAgent='',calls=0;
+  (items||[]).forEach((x,i)=>{const s=x.s||{};since++;
+    if(i===0){add(x.t,'Setting out — '+String(s.what||s.ask||'the task').slice(0,60));lastAgent=s.agent;since=0;return;}
+    if(s.kind==='error'&&since>=1){add(x.t,'Trouble — '+String(s.what||'something went wrong').slice(0,60));since=0;return;}
+    if(s.agent&&s.agent!==lastAgent&&since>=3){add(x.t,String(s.agent).replace(/^\W+/,'')+' takes over');lastAgent=s.agent;since=0;return;}
+    if(s.kind==='tool'&&calls>=2&&since>=3){add(x.t,'Putting it to the test — '+String(s.tool||'a tool'));since=0;calls=0;return;}
+    if(s.kind==='call')calls++;
+    if(since>=12){add(x.t,'Pressing on');since=0;}
+    lastAgent=s.agent||lastAgent;});
+  return out.map((c,i)=>({t:c.t,title:'Chapter '+(i+1)+' · '+c.title}));
+}
+/* The state an agent (lane) is in at time T, for its avatar. */
+function replay58State(mine,T,S){
+  if(S&&S.r&&S.r.status!=='running'&&T>=S.total-1700)return S.r.status==='failed'?'error':'done';
+  const cur=[...mine].reverse().find(x=>T>=x.t&&T<x.t+900);if(!cur){const last=[...mine].reverse().find(x=>x.t<=T);return last&&T-last.t>6000?'sleep':'idle';}
+  const k=cur.s.kind;return k==='tool'?'tool':k==='error'?'error':k==='call'?(S&&S.kind==='build'?'code':'think'):'idle';
+}
+function replay58Avatar(g,x,y,col,active,hurt,li,mine,T,S){
+  const av=PET58.avatar||'robot';
+  if(av==='robot'||!Array.isArray(mine))return rp53Bot(g,x,y,col,active,hurt);
+  const spec=av==='mixed'?PET58_DEFAULTS[(li||0)%PET58_DEFAULTS.length]:pet58Get(av.replace(/^pet:/,''));
+  const k=2.6;g.save();g.imageSmoothingEnabled=false;pet58Draw(g,spec,replay58State(mine,T,S),T,x-10*k,y-16*k,k);g.restore();
+}
+/* Story mode: letterbox, a chapter card when a chapter starts, and a narration line — all in the canvas. */
+function replay58Story(g,W,H,T,S){
+  if(!REPLAY58.story||!S)return;const t=replay58Theme();
+  if(!S._ch)S._ch=replay58Chapters(S.items);
+  const bar=Math.round(H*.07);g.fillStyle='rgba(0,0,0,.85)';g.fillRect(0,0,W,bar);g.fillRect(0,H-34-bar,W,bar);
+  const ch=[...S._ch].reverse().find(c=>c.t<=T);
+  if(ch){const age=T-ch.t,a=age<350?age/350:age<2600?1:Math.max(0,1-(age-2600)/600);
+    if(a>0){g.save();g.globalAlpha=a;g.fillStyle='rgba(0,0,0,.55)';const tw=Math.min(W-40,g.measureText?Math.max(260,ch.title.length*9.5):420);g.fillRect(W/2-tw/2,H*.34-26,tw,52);
+      g.fillStyle='#fff';g.font=replay58Font(t,18,'700');g.textAlign='center';g.fillText(ch.title,W/2,H*.34+6,W-60);g.restore();}
+    g.fillStyle='rgba(255,255,255,.7)';g.font=replay58Font(t,11);g.textAlign='left';g.fillText(ch.title.slice(0,80),12,bar-8);}
+  const cur=[...S.items].reverse().find(x=>x.t<=T);
+  if(cur){const s=cur.s,who=String(s.agent||'The agent').replace(/^\W+/,''),line=s.kind==='call'?`${who} thinks it through — ${s.what||s.ask||''}`:s.kind==='tool'?`${who} reaches for ${s.tool||'a tool'} — ${s.what||''}`:
+      s.kind==='error'?`${who} hits a snag — ${s.what||''}`:`${who} notes — ${s.what||''}`;
+    g.font=replay58Font(t,13,'500');g.textAlign='center';
+    if(t.caption==='comic'){const w=Math.min(W-40,560);g.fillStyle='#fffbe6';g.strokeStyle='#111';g.lineWidth=2;g.fillRect(W/2-w/2,H-34-bar-46,w,36);g.strokeRect(W/2-w/2,H-34-bar-46,w,36);g.fillStyle='#111';}
+    else g.fillStyle='rgba(255,255,255,.92)';
+    g.fillText(line.replace(/\s+/g,' ').slice(0,110),W/2,H-34-bar-(t.caption==='comic'?22:12),W-60);g.textAlign='left';}
+}
+/* The controls and the pets card, added to the Replay tab after it renders. */
+function replay58Decorate(){
+  const w=document.querySelector('#view-replay .wrap');if(!w||w.querySelector('#rp58-look'))return;
+  replay58ApplyPal();
+  const head=w.querySelector('.card');const look=document.createElement('div');look.className='card';look.id='rp58-look';
+  const avOpts=[['robot','Robot'],['mixed','A different pet per agent']].concat(pet58All().map(p=>['pet:'+p.id,p.name+' ('+p.species+')']));
+  look.innerHTML=`<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <label class="field" style="flex:1 1 160px">Look<select id="rp58-theme">${replay58Themes().map(t=>`<option value="${esc(t.id)}" ${t.id===REPLAY58.theme?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
+      <label class="field" style="flex:1 1 160px">Agents appear as<select id="rp58-av">${avOpts.map(([v,l])=>`<option value="${esc(v)}" ${v===(PET58.avatar||'robot')?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
+      <label class="field" style="flex:1 1 140px">Scene<select id="rp58-scene">${[['auto','Fits the work'],['build','Construction'],['research','Constellation'],['decide','River'],['talk','Orbit']].map(([v,l])=>`<option value="${v}" ${v===REPLAY58.scene?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="rp58-story" ${REPLAY58.story?'checked':''}> Story mode (chapters, narration, letterbox — in the video too)</label></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><input id="rp58-desc" placeholder="Describe any look — e.g. “cozy lo-fi rainy night” or “retro arcade with lasers”" style="flex:1 1 280px" aria-label="Describe a replay style">
+      <button class="btn small" id="rp58-make" type="button">Make this look</button><span class="mini muted" id="rp58-note"></span></div>`;
+  head.after(look);
+  const redraw=()=>{replay58ApplyPal();if(RP53_SCENE){delete RP53_SCENE._ch;}const r=replay53Run();RP53_SCENE=r?replay53Scene(r):null;replay53Draw();};
+  look.querySelector('#rp58-theme').onchange=e=>{REPLAY58.theme=e.target.value;saveReplay58();redraw();};
+  look.querySelector('#rp58-av').onchange=e=>{PET58.avatar=e.target.value;savePet58();replay53Draw();};
+  look.querySelector('#rp58-scene').onchange=e=>{REPLAY58.scene=e.target.value;saveReplay58();redraw();};
+  look.querySelector('#rp58-story').onchange=e=>{REPLAY58.story=e.target.checked;saveReplay58();replay53Draw();};
+  look.querySelector('#rp58-make').onclick=replay58Describe;
+  /* pets */
+  const pc=document.createElement('div');pc.className='card';pc.id='rp58-pets';w.appendChild(pc);pet58PaintCard();
+}
+async function replay58Describe(){
+  const d=($('#rp58-desc')||{}).value||'',n=$('#rp58-note'),b=$('#rp58-make');if(!d.trim())return toast('Describe the look first',2000);
+  b.disabled=true;n.textContent='Designing…';
+  try{const acc=await streamComplete({model:primaryModel(),maxTokens:500,_view:'replay',temperature:0.7,messages:[{role:'system',content:
+      'You design the look of an animated replay. Reply with ONLY JSON: {"name":"2-3 words","bg":["#hex top","#hex bottom"],"pal":["#hex"×8, bright enough to read on bg],'+
+      '"fx":"'+REPLAY58_FX.join('|')+'","font":"sans|mono|pixel|serif|comic","glow":true|false,"nebula":true|false,"hills":true|false,"caption":"bar|comic"}'},{role:'user',content:d.slice(0,400)}]},null,null,'replay: describe a look');
+    const m=String(acc.content||'').match(/\{[\s\S]*\}/);if(!m)throw new Error('no style came back');
+    const t=replay58ThemeClean(Object.assign(JSON.parse(m[0]),{id:'s'+Date.now().toString(36)}));
+    REPLAY58.custom=(REPLAY58.custom||[]).concat([t]).slice(-20);REPLAY58.theme=t.id;saveReplay58();
+    const w=document.querySelector('#view-replay .wrap');const old=w&&w.querySelector('#rp58-look');if(old)old.remove();const op=w&&w.querySelector('#rp58-pets');if(op)op.remove();replay58Decorate();replay53Draw();
+    toast('New look: '+t.name,2400);}
+  catch(e){if(n)n.textContent='Could not make it: '+String(e.message||e).slice(0,120);}
+  finally{const bb=$('#rp58-make');if(bb)bb.disabled=false;}
+}
+/* ── the pets card: gallery, on-screen pet, creator ── */
+let PET58_EDIT=null;
+function pet58PaintCard(){
+  const pc=$('#rp58-pets');if(!pc)return;const ov=PET58.overlay||{};const e=PET58_EDIT;
+  pc.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Pets</h3>
+      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label class="chk" style="margin:0"><input type="checkbox" id="pet58-on" ${ov.on?'checked':''}> Show on screen</label>
+        <select id="pet58-pick" aria-label="Pet on screen" style="width:auto;min-width:130px">${pet58All().map(p=>`<option value="${esc(p.id)}" ${p.id===ov.pet?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+        <span class="mini muted">it reacts to what your agents are doing</span></div></div>
+    <p class="help" style="margin:6px 0 8px">Each pet thinks, types, uses tools, sweats at errors, celebrates and naps. Hover one to see it work. Use them as the agents in a replay, or make your own.</p>
+    <div class="pet58-grid" id="pet58-grid"></div>
+    <details class="dd" style="margin-top:10px" ${e?'open':''}><summary>Make a pet</summary>
+      <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-start;margin-top:8px"><div id="pet58-prev" class="pet58-prev"></div>
+        <div style="flex:1 1 260px;min-width:0"><div class="row" style="gap:6px;flex-wrap:wrap">
+          <label class="field" style="flex:1 1 120px">Name<input id="pet58-name" value="${esc(e?e.name:'')}" placeholder="Biscuit" maxlength="20"></label>
+          <label class="field" style="flex:1 1 120px">Creature<select id="pet58-sp">${PET58_SPECIES.map(s=>`<option ${e&&e.species===s?'selected':''}>${s}</option>`).join('')}</select></label>
+          <label class="field" style="flex:1 1 120px">Accessory<select id="pet58-acc">${PET58_ACC.map(s=>`<option ${e&&e.acc===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
+          <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:6px">${[['body','Body'],['accent','Accent'],['belly','Belly'],['eye','Eyes']].map(([k,l])=>`<label class="mini">${l} <input type="color" id="pet58-${k}" value="${e?e[k]:PET58_DEFAULTS[0][k]}"></label>`).join('')}</div>
+          <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn small" type="button" id="pet58-save">Save pet</button>
+            <input id="pet58-desc" placeholder="…or describe one: “a sleepy lavender dragon with a crown”" style="flex:1 1 220px" aria-label="Describe a pet"><button class="btn small ghost" type="button" id="pet58-ai">Make it (AI)</button></div>
+          <div class="mini muted" id="pet58-note"></div></div></div></details>`;
+  const grid=$('#pet58-grid'),states=['idle','think','code','tool','error','done','sleep'];
+  pet58All().forEach((p,i)=>{const cell=document.createElement('div');cell.className='pet58-cell';const c=pet58Canvas(p,states[i%states.length],72);cell.appendChild(c);
+    const own=(PET58.pets||[]).some(x=>x.id===p.id);
+    cell.insertAdjacentHTML('beforeend',`<b>${esc(p.name)}</b><span class="mini muted">${esc(p.species)}</span>${own?`<span class="row" style="gap:4px"><button class="btn small ghost" data-pet58edit="${esc(p.id)}">Edit</button><button class="btn small ghost" data-pet58del="${esc(p.id)}">Delete</button></span>`:''}`);
+    cell.onmouseenter=()=>{let k=0;cell._iv=setInterval(()=>{c._pet.state=states[(k++)%states.length];},1100);};cell.onmouseleave=()=>{clearInterval(cell._iv);c._pet.state=states[i%states.length];};
+    grid.appendChild(cell);});
+  const prevBox=$('#pet58-prev');const pv=pet58Canvas(e||PET58_DEFAULTS[0],'idle',112);prevBox.appendChild(pv);
+  const read=()=>pet58Clean({id:e&&e.id,name:$('#pet58-name').value||'My pet',species:$('#pet58-sp').value,acc:$('#pet58-acc').value,body:$('#pet58-body').value,accent:$('#pet58-accent').value,belly:$('#pet58-belly').value,eye:$('#pet58-eye').value});
+  pc.querySelectorAll('#pet58-name,#pet58-sp,#pet58-acc,#pet58-body,#pet58-accent,#pet58-belly,#pet58-eye').forEach(i=>i.addEventListener('input',()=>{pv._pet.spec=read();}));
+  let k=0;pv.onclick=()=>{pv._pet.state=states[(++k)%states.length];};pv.title='Click to see its other animations';
+  $('#pet58-save').onclick=()=>{const p=read();PET58.pets=(PET58.pets||[]).filter(x=>x.id!==p.id).concat([p]);PET58_EDIT=null;savePet58();pet58PaintCard();pet58Overlay();toast('Saved '+p.name,1800);};
+  $('#pet58-ai').onclick=pet58Describe;
+  $('#pet58-on').onchange=ev=>{PET58.overlay=Object.assign({},PET58.overlay,{on:ev.target.checked});savePet58();pet58Overlay();};
+  $('#pet58-pick').onchange=ev=>{PET58.overlay=Object.assign({},PET58.overlay,{pet:ev.target.value});savePet58();pet58Overlay();};
+  pc.querySelectorAll('[data-pet58del]').forEach(b=>b.onclick=()=>{PET58.pets=(PET58.pets||[]).filter(x=>x.id!==b.dataset.pet58del);savePet58();pet58PaintCard();pet58Overlay();});
+  pc.querySelectorAll('[data-pet58edit]').forEach(b=>b.onclick=()=>{PET58_EDIT=(PET58.pets||[]).find(x=>x.id===b.dataset.pet58edit)||null;pet58PaintCard();});
+  pet58Kick();
+}
+async function pet58Describe(){
+  const d=($('#pet58-desc')||{}).value||'',n=$('#pet58-note');if(!d.trim())return toast('Describe the pet first',2000);n.textContent='Designing…';
+  try{const acc=await streamComplete({model:primaryModel(),maxTokens:300,_view:'replay',temperature:0.8,messages:[{role:'system',content:
+      'You design a cute pixel pet. Reply with ONLY JSON: {"name":"short","species":"'+PET58_SPECIES.join('|')+'","body":"#hex","accent":"#hex","belly":"#hex","eye":"#hex","acc":"'+PET58_ACC.join('|')+'"}. Pick colours that match the description and read well together.'},
+      {role:'user',content:d.slice(0,300)}]},null,null,'pets: describe a pet');
+    const m=String(acc.content||'').match(/\{[\s\S]*\}/);if(!m)throw new Error('no pet came back');
+    PET58_EDIT=pet58Clean(Object.assign(JSON.parse(m[0]),{id:'p'+Date.now().toString(36)}));pet58PaintCard();const nn=$('#pet58-note');if(nn)nn.textContent='Here it is — adjust anything, then Save pet.';}
+  catch(e){const nn=$('#pet58-note');if(nn)nn.textContent='Could not make it: '+String(e.message||e).slice(0,120);}
+}
+/* ── the pet on screen ── */
+const PET58_ACT={busy:0,code:false,flash:'',flashUntil:0,say:'',last:Date.now()};
+function pet58Busy(d,a,err){
+  if(a&&a._hub53skip)return;   // self-checks and internal calls are not work the pet should react to
+  PET58_ACT.busy=Math.max(0,PET58_ACT.busy+d);PET58_ACT.last=Date.now();
+  if(d>0){const v=(a&&a._view)||(typeof currentView==='function'?currentView():'');PET58_ACT.code=/^(studio|games|webos|create|three|design|forge|factory|stx|spline)$/.test(v);
+    PET58_ACT.say=PET58_ACT.code?'Writing code…':'Thinking…';}
+  if(d<0&&err&&!(err.name==='AbortError'||/abort/i.test(String(err.message||err))))pet58Flash('error','That did not work',2600);   // a stop is not a failure
+  pet58Kick();
+}
+function pet58Flash(state,say,ms){PET58_ACT.flash=state;PET58_ACT.say=say||'';PET58_ACT.flashUntil=Date.now()+(ms||1800);PET58_ACT.last=Date.now();pet58Kick();}
+/* PURE. What the pet is doing now. */
+function pet58Mood(act,now){
+  if(act.flashUntil>now)return act.flash;
+  if(act.busy>0)return act.code?'code':'think';
+  return now-act.last>90000?'sleep':'idle';
+}
+function pet58Overlay(){
+  let el=$('#pet58-overlay');const ov=PET58.overlay||{};
+  if(!ov.on){if(el)el.remove();return;}
+  if(!el){el=document.createElement('div');el.id='pet58-overlay';el.setAttribute('role','img');el.innerHTML='<div class="pet58-say" hidden></div>';document.body.appendChild(el);
+    const c=pet58Canvas(pet58Get(ov.pet),'idle',88);el.appendChild(c);
+    let D=null;el.addEventListener('pointerdown',e=>{D={x0:e.clientX,y0:e.clientY,l:el.offsetLeft,t:el.offsetTop,moved:false};el.setPointerCapture(e.pointerId);});
+    el.addEventListener('pointermove',e=>{if(!D)return;const dx=e.clientX-D.x0,dy=e.clientY-D.y0;if(Math.abs(dx)+Math.abs(dy)>4)D.moved=true;if(!D.moved)return;
+      el.style.left=Math.max(0,Math.min(innerWidth-96,D.l+dx))+'px';el.style.top=Math.max(0,Math.min(innerHeight-96,D.t+dy))+'px';el.style.right='auto';el.style.bottom='auto';});
+    el.addEventListener('pointerup',()=>{if(!D)return;const m=D.moved;D=null;
+      if(m){PET58.overlay=Object.assign({},PET58.overlay,{x:el.offsetLeft,y:el.offsetTop});savePet58();}
+      else pet58Flash('done',pet58Get(PET58.overlay.pet).name+' says hi! (drag me anywhere · Replay → Pets to change me)',2600);});
+  }
+  const c=el.querySelector('canvas');c._pet.spec=pet58Clean(pet58Get(ov.pet));
+  el.setAttribute('aria-label',c._pet.spec.name+', your on-screen pet');
+  if(ov.x>=0&&ov.y>=0){el.style.left=Math.min(innerWidth-96,ov.x)+'px';el.style.top=Math.min(innerHeight-96,ov.y)+'px';el.style.right='auto';el.style.bottom='auto';}
+  pet58Kick();
+}
+/* each overlay tick: mood → animation, and the speech bubble */
+function pet58OverlayTick(){
+  const el=$('#pet58-overlay');if(!el)return;const c=el.querySelector('canvas'),s=el.querySelector('.pet58-say'),now=Date.now(),m=pet58Mood(PET58_ACT,now);
+  c._pet.state=m;const say=(m==='think'||m==='code'||PET58_ACT.flashUntil>now)?PET58_ACT.say:m==='sleep'?'Zz…':'';
+  if(s.textContent!==say)s.textContent=say;s.hidden=!say;
+}
+function pet58Boot(){
+  if(typeof HUB53_SUBS!=='undefined')HUB53_SUBS.add((kind,r,st)=>{
+    if(kind==='step'&&st){if(st.kind==='tool')pet58Flash('tool','Using '+String(st.tool||'a tool').slice(0,30),1800);else if(st.kind==='error'||st.ok===false)pet58Flash('error','Hit a snag',2600);}
+    if(kind==='end')pet58Flash(r.status==='failed'?'error':'done',r.status==='failed'?'That run failed':'Done!',2600);});
+  pet58Overlay();
 }
 
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
@@ -73171,7 +73692,7 @@ function a11yHasName(el,labelFor42){
   if(lb&&lb.split(/\s+/).some(id=>document.getElementById(id)))return true;
   if(el.getAttribute('title'))return true;
   if(el.closest('label'))return true;
-  if(el.id&&(labelFor42?labelFor42.has(el.id):document.querySelector('label[for="'+CSS.escape(el.id)+'"]')))return true;
+  if(el.id&&(labelFor42?(typeof labelFor42==='function'?labelFor42():labelFor42).has(el.id):document.querySelector('label[for="'+CSS.escape(el.id)+'"]')))return true;
   if(el.getAttribute('placeholder'))return true;
   /* A name must contain a letter or a digit. "✕" is textContent, so without this the 79 close
      buttons all reported as already named and the glyph map below never ran — a11yDerive was
@@ -73240,17 +73761,17 @@ const A11Y_SEL='button,select,textarea,a[href],input:not([type=hidden]),[role=sw
    by an innerHTML re-render fall out of it on their own. */
 const A11Y_SEEN=new WeakSet();
 let A11Y_NAMED=0;
+let A11Y_LBL58=null,A11Y_LBL58T=0;
+function a11yLabels58(){const now=performance.now();if(!A11Y_LBL58||now-A11Y_LBL58T>250){A11Y_LBL58=new Set([...document.querySelectorAll('label[for]')].map(l=>l.getAttribute('for')));A11Y_LBL58T=now;}return A11Y_LBL58;}
 function a11yNamePass(root){
   root=root||document;
   let named=0,left=0;
   const list=[];
   if(root.nodeType===1&&root.matches&&root.matches(A11Y_SEL))list.push(root);
   if(root.querySelectorAll)list.push(...root.querySelectorAll(A11Y_SEL));
-  let labelFor42=null;
   list.forEach(el=>{
     if(A11Y_SEEN.has(el))return;
-    if(!labelFor42)labelFor42=new Set([...document.querySelectorAll('label[for]')].map(l=>l.getAttribute('for')));
-    if(a11yHasName(el,labelFor42)){A11Y_SEEN.add(el);return;}
+    if(a11yHasName(el,a11yLabels58)){   /* pass 58: built only when an element with an id needs it, reused for 250 ms */A11Y_SEEN.add(el);return;}
     const n=a11yDerive(el);
     if(n){el.setAttribute('aria-label',n);A11Y_SEEN.add(el);named++;}
     else left++;
@@ -73640,7 +74161,7 @@ let REG_TAB_META={};
    together, and any trailing whitespace. Deliberately does NOT include digits. */
 const RE_TAB_ICON=/^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|[\u200d\ufe0f\u20e3])+\s*/u;
 function buildRegistry(){
-  const tabs=$$('#tabs .tab').map(t=>{
+  const tabs=$$('#tabs .tab[data-view]').map(t=>{
     const raw=(t.textContent||'').trim();
     /* The label is read once and cached: applyUI rewrites tab text to honour the
        icons/labels switches, so re-deriving it later would read back our own output. */
@@ -75544,6 +76065,7 @@ function applyTabMode(){
     extras.forEach(e=>nav.appendChild(e));      // the section-manager button stays last
   }
   {const s42=nav.querySelector('#side42');if(s42&&nav.firstChild!==s42)nav.insertBefore(s42,nav.firstChild);}
+  try{fav58Render(nav);}catch(e){console.warn('[fav58]',e);}   /* pass 58 */
   nav._sig42=tabSigNow42(nav,mode);
   tabEdges();
 }
@@ -75626,6 +76148,8 @@ function initTabDrag(){
     if(!S||!S.armed)return;S.raf=0;
     const x=S.lx,y=S.ly,t=S.t;
     S.ghost.style.transform=`translate3d(${x-S.dx}px,${y-S.dy}px,0) scale(1.04)`;
+    /* pass 58: over the Favorites section the tab is offered there, and the list it came from stays as it was */
+    {const fz=typeof fav58Zone==='function'?fav58Zone(x,y):-1;S.fav=fz;nav.classList.toggle('fav58-over',fz>=0);if(fz>=0)return;}
     /* where it would land: layout positions (offsetTop/Left ignore the slide animations, so the slot does not jitter) */
     const others=S.peers.filter(p=>p!==t),tr=t.getBoundingClientRect(),bx=tr.left-t.offsetLeft,by=tr.top-t.offsetTop;
     const rects=others.map(o=>({left:o.offsetLeft+bx,top:o.offsetTop+by,width:o.offsetWidth,height:o.offsetHeight}));
@@ -75660,7 +76184,8 @@ function initTabDrag(){
   },{passive:false});
   nav.addEventListener('pointerup',e=>{if(!S||e.pointerId!==S.pid)return;
     if(S.armed){S.lx=e.clientX;S.ly=e.clientY;cancelAnimationFrame(S.raf);S.raf=0;frame();}   // the release point decides the slot, even mid-frame
-    end(true);});
+    if(S.armed&&S.fav>=0){const v=S.t.dataset.view,at=S.fav;nav.classList.remove('fav58-over');end(false);fav58Add(v,at);return;}
+    nav.classList.remove('fav58-over');end(true);});
   nav.addEventListener('pointercancel',()=>end(false));
   addEventListener('keydown',e=>{if(e.key==='Escape'&&S&&S.armed)end(false);});
   /* Keyboard: Cmd/Ctrl + arrows moves the focused tab (up/down too, for the sidebar). */
@@ -75765,6 +76290,7 @@ function openTabMenu(view,x,y){
       `<button class="tm-item${cur===k?' on':''}" data-tmchrome="${k}">${cur===k?'✓ ':'&nbsp;&nbsp;'}${esc(v.label)}</button>`).join('')+
     `<div class="tm-sep"></div>`+
     `<button class="tm-item" data-tmpop="1">↗ Open in a new tab</button>`+
+    `<button class="tm-item" data-tmfav="1">${fav58Has(view)?'★ Remove from Favorites':'☆ Add to Favorites'}</button>`+
     (grp?`<button class="tm-item" data-tmfold="${esc(grp.id)}">${tabGroupFolded(grp.id)?'▾ Unfold':'▸ Fold'} “${esc(grp.label)}”</button>`:'')+
     `<button class="tm-item" data-tmhide="1">✕ Hide this tab</button>`;
   document.body.appendChild(m);
@@ -75783,6 +76309,7 @@ function openTabMenu(view,x,y){
       toast(view+' → '+CHROME_PRESETS[b.dataset.tmchrome].label,2200);
     }
     else if(b.dataset.tmpop)popOutView(view);
+    else if(b.dataset.tmfav)fav58Toggle(view);
     else if(b.dataset.tmfold){tabGroupToggle(b.dataset.tmfold);}
     else if(b.dataset.tmhide){
       UI.hiddenTabs=[...new Set([...(UI.hiddenTabs||[]),view])];
@@ -75802,9 +76329,9 @@ function openTabMenu(view,x,y){
 function initTabMenu(){
   const nav=$('#tabs');if(!nav||initTabMenu._done)return;initTabMenu._done=true;
   nav.addEventListener('contextmenu',e=>{
-    const t=e.target.closest('.tab[data-view]');if(!t)return;
+    const t=e.target.closest('.tab[data-view],.fav58');if(!t)return;const view58=t.dataset.view||t.dataset.fav58;
     e.preventDefault();
-    openTabMenu(t.dataset.view,e.clientX,e.clientY);
+    openTabMenu(view58,e.clientX,e.clientY);
   });
   /* Touch has no right button. A long press is the platform equivalent, and it must not
      collide with the drag: the drag arms at TAB_DRAG_HOLD, so the menu waits longer and
@@ -75812,17 +76339,18 @@ function initTabMenu(){
   let lp=null,lpX=0;
   nav.addEventListener('pointerdown',e=>{
     if(e.pointerType!=='touch')return;
-    const t=e.target.closest('.tab[data-view]');if(!t)return;
+    const t=e.target.closest('.tab[data-view],.fav58');if(!t)return;const view58=t.dataset.view||t.dataset.fav58;
     lpX=e.clientX;
     lp=setTimeout(()=>{
-      if(!document.querySelector('.tab.dragging'))
-        openTabMenu(t.dataset.view,e.clientX,e.clientY);
+      if(!document.querySelector('.tab.dragging,.tab.tab-lift'))   /* pass 58: the pass-57 drag marks tab-lift */
+        openTabMenu(view58,e.clientX,e.clientY);
     },TAB_DRAG_HOLD+320);
   });
   const kill=()=>{clearTimeout(lp);lp=null;};
   nav.addEventListener('pointerup',kill);
   nav.addEventListener('pointercancel',kill);
-  nav.addEventListener('pointermove',e=>{if(lp&&Math.abs(e.clientX-lpX)>6)kill();});
+  let lpY=0;nav.addEventListener('pointerdown',e=>{lpY=e.clientY;},true);
+  nav.addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lpX,e.clientY-lpY)>6)kill();});   /* pass 58: vertical moves count too (the sidebar) */
 }
 
 /* pass 57: initTabDrag lives with tabDropTarget (drag57) */
@@ -83036,7 +83564,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='99be22fbe8b1245d';
+const APP_BUILD='8be55d3d1b94f388';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -86481,6 +87009,7 @@ document.addEventListener('click',e=>{
 var GO57=0;
 function go(view){
   GO57++;
+  setTimeout(()=>{try{fav58Sync();}catch(_){}},0);
   /* Chrome follows the tab. applyUI resolves the per-tab preset from the CURRENT view, so it
      has to run after the switch — scheduled rather than called inline because the active
      class is set further down this function and currentView() would still report the old one. */
@@ -86648,7 +87177,7 @@ async function boot(){
   $('#tabs').onclick=e=>{
     const g=e.target.closest('.tabgroup');
     if(g){tabGroupToggle(g.dataset.tabgroup);return;}
-    const t=e.target.closest('.tab');if(t)go(t.dataset.view);};
+    const t=e.target.closest('.tab[data-view]');if(t)go(t.dataset.view);};   /* pass 58: favourites have their own handler */
   $('#themeBtn').onclick=()=>{UI.theme=UI.theme==='dark'?'light':'dark';
     saveUI();applyUI();if(typeof renderCustomise==='function'&&$('#cz-themes'))renderCustomise();};
   // ⌘K / Ctrl-K anywhere, and ? for help when not typing
@@ -86749,6 +87278,8 @@ async function boot(){
   bootSafe(cs55Boot);
   bootSafe(upd57Boot);
   bootSafe(pane57Boot);
+  bootSafe(fav58Init);
+  bootSafe(pet58Boot);
   bootSafe(hub53Boot,flow53Boot,replay53Boot);
   sim53Boot().catch(e=>console.warn('[sim53] boot',e));
   plug53Boot().catch(e=>console.warn('[plug53] boot',e));
@@ -86940,7 +87471,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},sk55Want,sk55Auto,sk55Held,cs55Effort,cs55Turns,cs55Opts,cs55Err,cs55Models,uc55Plan,uc55Verdict,uc55Budget,get UC55(){return UC55},wos56Hue,wos56DockList,play56Doc,wos56SaverFor,WOS56_STARTERS,upd57Plan,upd57SelfUrl,spill54Set,gfx57Env,drag57Slot,drag57Vertical,drag57Dist,pane57Clamp,pane57Width,pane57Height,shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},sk55Want,sk55Auto,sk55Held,cs55Effort,cs55Turns,cs55Opts,cs55Err,cs55Models,uc55Plan,uc55Verdict,uc55Budget,get UC55(){return UC55},wos56Hue,wos56DockList,play56Doc,wos56SaverFor,WOS56_STARTERS,upd57Plan,upd57SelfUrl,spill54Set,gfx57Env,drag57Slot,drag57Vertical,drag57Dist,pane57Clamp,pane57Width,pane57Height,fav58List,fav58Without,pet58Clean,pet58Grid,pet58Frame,pet58Mood,replay58Chapters,replay58ThemeClean,replay58State,PET58_DEFAULTS,shellMode36,tabPosFor36,tabFace36,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,

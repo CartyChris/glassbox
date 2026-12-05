@@ -114,6 +114,7 @@ change the manual or rename something it mentions.
 | Game and app frames | `play56Doc(html)` and `allow-pointer-lock` | Clicking into a game captures the mouse; raw movement where supported. | …frame that can show a game: add `allow-pointer-lock` (never `allow-same-origin`) and pass the document through `play56Doc` (or `safeSrcdoc54`). |
 | Resizable panes | `pane57Attach(box, key, opts)` | A splitter, edge and corner handles, collapse, full screen, sizes kept per pane; widths are CSS of the container. | …two-pane layout: call `pane57Attach` after it renders, with the same `stack` breakpoint as its CSS. |
 | Updates | `pwaCheckUpdate` → `upd57Served` / `upd57Apply` | Compares this page's own address; escalates instead of looping. | …update path: go through `upd57Apply`; never reload and hope. |
+| Pets | `pet58Grid` / `pet58Draw` / `pet58Canvas`; `pet58Busy` and `pet58Flash` for activity | One checked spec format for every pet; one timer animates all of them and stops off screen. | …place that shows a pet: use `pet58Canvas(spec,state,size)`; …new activity: call `pet58Flash(state, words, ms)`. |
 | Long-horizon work | `buildManifest`, `lhBrief`, `lhJudgeFeature`, `lhRestore` | One feature per round. The harness, never the model, marks a feature passed. Checkpoints. | …autonomous builder: drive these (Games does). |
 
 ---

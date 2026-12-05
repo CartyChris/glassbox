@@ -135,6 +135,15 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 58 (dev/pass58): Favorites (`fav58*`, `UI.favs`), pets (`pet58*`, store key `pets58`), Replay looks and story
+  (`replay58*`, store key `replay58`).
+  - Favourite buttons never carry `data-view` (they use `data-fav58` and `data-tabaction="fav"`); anything that walks the
+    tabs must select `.tab[data-view]`.
+  - A described pet or look is only ever data, cleaned by `pet58Clean` / `replay58ThemeClean`; never draw or eval
+    model-written code in the replay.
+  - Internal self-checks that call a model pass `_hub53skip:1`, or they become runs in Replay and make the pet react.
+  - Pets animate from one timer (`pet58Tick`) that stops when no pet canvas is visible or the page is hidden; keep it that
+    way (steady44 checks nothing draws off screen).
 - Pass 57 (dev/pass57): updates (`upd57*`, store key `gb.upd57`), the fixer's clean-copy check (`gfx57Env`,
   `gfx57Recheck`, verdict states `environment` and `no-bug`), tab drag (`drag57*`, `tabDropTarget(nav,held,x,y)`), and
   resizable panes (`pane57*`, store key `pane57`).

@@ -83,6 +83,14 @@ in, how to prove nothing broke, and how to ship. Per-pass rules are in [`AGENTS.
 
 ## What the latest passes added
 
+**Favorites, pixel pets, and replays that tell a story (pass 58).** A Favorites section sits above the others: drag any tab
+onto it, or right-click (press and hold on a phone) → Add to Favorites; drag to reorder, drag out to remove. Twelve pixel pets
+(cat, fox, bunny, bear, axolotl, dragon, owl, frog, slime, ghost, robot, penguin) think, type, use tools, sweat at errors,
+celebrate and nap — make your own in Replay → Pets (or describe one and a model designs it), and show one on screen, where it
+reacts to what your agents are doing. Agent Replay has ten looks plus any look you describe, a scene override, story mode
+(chapters, narration and letterbox, saved into the video too), and agents drawn as the robot, any pet, or a different pet per
+agent. Boot does less work: the accessibility pass, model lists and price parsing were the measured hotspots.
+
 **Resizable previews, tabs you can carry, updates that land (pass 57).** In Generative UI and Studio, drag the bar between the
 code and the preview to resize them (to either edge to hide one; double-click to reset), drag the preview's bottom edge or
 corner to make it taller, and use ⛶ for full screen or ↗ to open it in a new tab; sizes are remembered. Dragging a tab in the

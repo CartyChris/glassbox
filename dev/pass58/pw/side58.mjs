@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+await p.addInitScript(() => { try { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); const u = JSON.parse(localStorage.getItem('gb.ui') || '{}'); u.favs = ['studio', 'replay', 'council']; localStorage.setItem('gb.ui', JSON.stringify(u)); } catch (_) {} });
+await p.goto('http://127.0.0.1:8839/GlassBox.html'); await p.waitForFunction(() => window.__gb && document.querySelector('.view.active')); await p.waitForTimeout(600);
+await p.evaluate(() => { const n = document.getElementById('tabs'); n.scrollTop = 0; (n.parentElement || n).scrollTop = 0; go('replay'); });
+await p.waitForTimeout(500); await p.evaluate(() => { const n = document.getElementById('tabs'); n.scrollTop = 0; });
+await p.screenshot({ path: './shot58-side.png', clip: { x: 0, y: 40, width: 600, height: 420 } });
+console.log(await p.evaluate(() => (UI.favs || []).join(',') + ' | ' + [...document.querySelectorAll('#tabs .fav58')].map(b => b.dataset.fav58).join(',')));
+await p.evaluate(() => { const c = document.getElementById('rp58-pets'); if (c) c.scrollIntoView(); }); await p.waitForTimeout(300);
+await p.screenshot({ path: './shot58-petcard.png', clip: { x: 260, y: 0, width: 1180, height: 260 } });
+await b.close();

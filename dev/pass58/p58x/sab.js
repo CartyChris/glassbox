@@ -1,0 +1,5 @@
+  {id:'favorites-duplicate',export:'fav58List',why:'a favourite can be listed twice and lands at the end whatever the drop',broken:()=>(l,v)=>(l||[]).concat([v])},
+  {id:'pets-unchecked',export:'pet58Clean',why:'an AI-made pet with an unknown creature or a bad colour breaks drawing',broken:()=>s=>s||{}},
+  {id:'pets-never-react',export:'pet58Mood',why:'the on-screen pet ignores what the agents are doing',broken:()=>()=>'idle'},
+  {id:'replay-no-chapters',export:'replay58Chapters',why:'story mode has no chapters',broken:()=>()=>[]},
+  {id:'replay-style-unchecked',export:'replay58ThemeClean',why:'a described look can carry anything into the drawing code',broken:()=>t=>t||{}},
