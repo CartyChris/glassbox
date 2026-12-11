@@ -135,6 +135,17 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 59 (dev/pass59): conversation memory (`cx59*`, store key `cx59`), Auto · smart (`sr59*`), Flows in parallel with retry,
+  backup model and resume (`flow59*`); phones (`layout59*`, `hold59*`, `edge59*`, `col59*`, `kb59`), attachments (`att59*`,
+  IndexedDB `att59:<id>`), live design + Juice-1 (`ld59*`, `juice59`, store keys `ld59`, `juice59key`), MagicPath OAuth (`mp59*`,
+  sessionStorage `mp59`), Sculta (`sc59*`, tool `sculta_build`, source `sculta`).
+  - A chat with a local model never reaches a cloud helper unless `CX59.cloudForLocal` is on; keep that test green.
+  - Gauntlet cases are synchronous; async work belongs in `pw/` tests.
+  - Juice-1 has no CORS and no stream: call it through the gateway (`api/proxy.mjs` HOSTS) or the bridge, and label the replay.
+  - Sculta is GPL: load it at runtime at the pinned version and checksums (`SC59`), in an opaque frame; never inline it.
+  - Hold/drag: select `button[data-sub39]` (the root element also carries `data-sub39`); while a hold is pending the native
+    `contextmenu` is swallowed.
+
 - Pass 58 (dev/pass58): Favorites (`fav58*`, `UI.favs`), pets (`pet58*`, store key `pets58`), Replay looks and story
   (`replay58*`, store key `replay58`).
   - Favourite buttons never carry `data-view` (they use `data-fav58` and `data-tabaction="fav"`); anything that walks the

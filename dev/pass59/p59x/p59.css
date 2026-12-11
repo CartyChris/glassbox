@@ -1,0 +1,147 @@
+/* ═══════════════════ PASS 59 — phones: Classic, ⋯, Writer, no one-letter columns; hold menu; Home + ; live design ═══════════════════ */
+/* ── text never becomes a column of letters: rows wrap, the stretchy item keeps a readable width, tables scroll in their box ── */
+@media (max-width:899px){
+  .view .row{flex-wrap:wrap}
+  .view .row>:is(.grow,[style*="flex:1"],[style*="flex: 1"],.help,.muted,p){min-width:min(100%,9.5em)}
+  .view .row>:is(b,strong,.mono,code){overflow-wrap:break-word;min-width:min(100%,5.5em)}
+  .view .row>:is(input[type=checkbox],input[type=radio],button,.btn,.chip,svg){min-width:0}
+  .view .kpi{min-width:min(100%,128px)!important}
+  .view :is(td,th){overflow-wrap:normal;word-break:normal;min-width:3.4em}
+  .view :is(td,th).num,.view th{white-space:nowrap}
+  .view td:has(>:is(.help,.muted,p)){min-width:13em}
+  .view :is(.plat42-grid){grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}.plat42-c{min-width:0}.plat42-c>*{min-width:0}.plat42-c .row>input{flex:1 1 140px;min-width:0}
+  .view td.mono{min-width:9em}
+  .view td.cell-sm{min-width:8em}
+  .home42-rt,.lc-bridgestat>*{min-width:min(100%,9em)}
+  .of-bar{flex-wrap:wrap}.of-bar label.chk{white-space:nowrap}
+}
+/* what the checker below marks when a panel still manages it */
+.col59{flex:1 1 100%!important;min-width:min(100%,9.5em)!important;overflow-wrap:break-word!important;word-break:normal!important}
+.col59-row{flex-wrap:wrap!important}
+td.col59,th.col59{min-width:7em!important}
+.col59-grid{grid-template-columns:minmax(0,1fr)!important}
+.col59-box{overflow-x:auto}
+/* ── header and ⋯ on a phone ── */
+@media (max-width:640px),(pointer:coarse){#omnibtn.s36 .s36-k{display:none}}
+#layout59,#back59{display:none}
+@media (max-width:640px){
+  #tb-sheet{left:8px;right:8px;top:calc(var(--chrome-pad,8px)*2 + 38px + env(safe-area-inset-top));border:.5px solid color-mix(in srgb,var(--ink) 14%,transparent);border-radius:20px;
+    background:color-mix(in srgb,var(--panel) 97%,var(--ink))!important;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:95;
+    max-height:calc(100dvh - 130px - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;padding:10px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  #tb-sheet.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;align-items:stretch}
+  #tb-sheet>*{position:static!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:9px!important;width:100%!important;max-width:none!important;min-width:0!important;
+    height:auto!important;min-height:46px!important;margin:0!important;padding:8px 12px!important;border-radius:13px!important;border:0!important;background:color-mix(in srgb,var(--ink) 6%,transparent)!important;
+    color:var(--ink)!important;font-size:14px!important;line-height:1.25!important;text-align:left;white-space:normal;transform:none!important;box-shadow:none!important}
+  #tb-sheet>*[hidden],#tb-sheet>*:empty:not([data-l36]),#tb-sheet>.activebar:empty{display:none!important}
+  #tb-sheet>*[data-l36]::after{content:attr(data-l36);min-width:0}
+  #tb-sheet>#viewBtn{display:none!important}
+  #tb-sheet>#layout59{grid-column:1/-1;order:-2;display:flex!important;background:transparent!important;padding:0 0 4px!important;flex-wrap:nowrap}
+  #layout59 .seg39{flex:1 1 auto;display:flex}#layout59 .seg39 button{flex:1 1 0;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  :root[data-phone39="1"][data-shell="classic"][data-onerow="1"] header.top>#back59{display:inline-flex}
+}
+#back59{align-items:center;justify-content:center;flex:0 0 auto;width:38px;height:38px;border-radius:11px;border:0;background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--acc)}
+@media (min-width:641px){:root[data-phone39="1"][data-shell="classic"] header.top>#back59{display:inline-flex}
+  #tb-sheet{max-height:calc(100dvh - 70px - env(safe-area-inset-top));overflow-y:auto}}
+/* ── Classic on a phone: Favorites is a chip in the row, not the whole row ── */
+:root[data-shell="classic"] body[data-tabpos="top"] nav.tabs .fav58chip{width:auto;flex:0 0 auto;padding:8px 10px;min-height:38px}
+:root[data-shell="classic"] body[data-tabpos="top"] nav.tabs .fav58-empty{margin:0 4px;padding:6px 12px;white-space:nowrap;border-radius:999px;align-self:center}
+:root[data-shell="classic"] body[data-tabpos="top"] nav.tabs .fav58{background:color-mix(in srgb,#f9c74f 13%,transparent)}
+:root[data-shell="classic"] body[data-tabpos="top"] nav.tabs.tabs{align-items:center}
+@media (max-width:899px){:root[data-shell="classic"] body[data-tabpos="top"] nav.tabs{padding-left:max(10px,env(safe-area-inset-left));padding-right:24px;scroll-padding-inline:16px;-webkit-overflow-scrolling:touch}
+  :root[data-shell="classic"] body[data-tabpos="top"] nav.tabs :is(.tab,.fav58chip,.tabgroup){min-height:40px}
+  .view :is(.wrap,.sub,section)>.card+.card,.view .card+.card:not(.grid>*):not(.row>*){margin-top:12px}
+}
+/* ── a phone on its side: icons only at the left, nothing sticky in the way ── */
+@media (max-height:520px) and (pointer:coarse){
+  :root[data-shell="side"] #side42{position:static}
+  :root[data-shell="side"] header.top{min-height:44px;padding-block:4px}
+  .agentbar{display:none!important}
+}
+/* ── holding a tab or an icon: a menu, never a text selection ── */
+:is(nav.tabs,#dock36,#subnav39,#sheet39,.subnav,.sub-tabs,.home42-grid,.wos-dock,.wos-desk,.tabmenu,header.top),
+  .tab,.subtab,.btn,.chip,.icon-btn,[data-homego],.wos-icon,summary{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+nav.tabs input,.wos-desk :is(input,textarea,[contenteditable]){-webkit-user-select:text;user-select:text}
+html.hold59,html.hold59 body{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+.hold59-on{transition:transform .5s cubic-bezier(.2,.7,.2,1),filter .5s;transform:scale(.95);filter:brightness(1.15)}
+@media (pointer:coarse){.tabmenu{min-width:240px;border-radius:16px;padding:6px;max-height:min(70dvh,560px);overflow-y:auto;z-index:9998}
+  .tabmenu .tm-item{min-height:44px;font-size:15px;border-radius:11px}}
+.tabmenu{animation:menu59 .16s cubic-bezier(.2,.9,.25,1.15);transform-origin:var(--mx,20%) 0}
+@keyframes menu59{from{opacity:0;transform:scale(.92)}}
+@media (prefers-reduced-motion:reduce){.tabmenu{animation:none}.hold59-on{transition:none;transform:none}}
+#tabs.tab-reordering .fav58chip{position:sticky;z-index:6;background:color-mix(in srgb,var(--panel2) 96%,#f9c74f)!important;border-radius:10px;outline:1px dashed color-mix(in srgb,#f9c74f 60%,transparent);outline-offset:-2px;color:var(--ink)}
+
+:root[data-shell="side"] #tabs.tab-reordering .fav58chip{top:-2px}
+:root[data-shell="dock"] #tabs.tab-reordering .fav58chip{top:0}
+:root[data-shell="classic"] #tabs.tab-reordering .fav58chip{left:0}
+#tabs.tab-reordering.fav58-over .fav58chip{background:#f9c74f!important;color:#1b1500}
+/* the Writer's rows by name: with the find bar hidden the page used to slide into its small row and the AI box took the big one */
+.ofw{grid-template-rows:auto auto minmax(0,1fr) auto auto}.ofw>.ofw-ribbon{grid-row:1}.ofw>.ofw-find{grid-row:2}.ofw>.ofw-stage{grid-row:3}.ofw>.ofw-ai{grid-row:4}.ofw>.ofw-status{grid-row:5}
+/* ── Writer on a phone: one row of tools, the page fills the width ── */
+@media (max-width:899px){
+  #view-office .of-modebar{padding:6px 10px!important}#view-office .of-modebar .help{display:none}
+  #view-office .of-bar{padding:6px 10px}#view-office #of-live-kind{flex:1 1 0;min-width:0;width:auto!important}#view-office #of-live-newtab,#view-office #of-live-status{display:none}
+  #view-office .ofw-ribbon{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  #view-office .ofw-ribbon::-webkit-scrollbar{display:none}
+  #view-office .ofw-grp{flex:0 0 auto}#view-office .ofw-b{min-width:38px;height:38px}#view-office .ofw-ribbon :is(select,input){height:36px;flex:0 0 auto}
+  #view-office .ofw-status{flex-wrap:nowrap;overflow-x:auto;gap:10px;scrollbar-width:none;white-space:nowrap}#view-office .ofw-status>*{flex:0 0 auto}
+  #view-office .ofw{width:100%;min-width:0;grid-template-columns:minmax(0,1fr)}
+  #view-office .ofw-stage{padding:0;overflow-x:hidden}
+  #view-office .ofw-sheet{width:100%;transform:none!important;margin:0}
+  #view-office .ofw-sheet{min-height:100%;display:grid}
+  #view-office .ofw-page{width:100%!important;min-height:100%!important;padding:22px 18px 60px!important;box-shadow:none;border-radius:0;overflow-wrap:break-word;font-size:max(16px,var(--pg-size))}
+  #view-office .ofw-ai{flex-wrap:nowrap;align-items:center;padding:7px 10px}
+  #view-office .ofw-ai>select{flex:0 1 128px;width:auto!important;min-width:0}#view-office .ofw-ai>textarea{flex:1 1 0;min-width:0;min-height:40px}#view-office .ofw-ai>.btn{flex:0 0 auto}
+  #view-office.kb59 :is(.of-modebar,.of-bar,.ofw-status){display:none!important}
+  #view-office.kb59 .ofw-page:focus~*,#view-office.kb59.doc59 .ofw-ai{display:none}
+  #view-office.kb59{overflow:hidden;padding-bottom:0!important}
+}
+/* ── Home: attachments ── */
+@media (max-width:380px){.home42-cmp .cmp40-bar{gap:3px}.home42-cmp .seg39 button{padding-inline:8px}.home59-plus{margin-right:0}}
+.home59-plus{width:38px;height:38px;min-width:38px;border-radius:50%;border:0;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto;margin-right:6px}
+.home59-plus:hover{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}.home59-plus .ic40{width:20px;height:20px}
+.att59{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 8px}.att59[hidden]{display:none}
+.att59-i{display:flex;align-items:center;gap:8px;max-width:min(260px,100%);padding:5px 8px 5px 5px;border-radius:13px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:12.5px;min-width:0;animation:menu59 .16s}
+.att59-i img,.att59-i .att59-ic{width:40px;height:40px;border-radius:9px;object-fit:cover;flex:0 0 auto;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.att59-i span.n{min-width:0;display:block;overflow:hidden}.att59-i b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.att59-i small{color:var(--ink3);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att59-i button{border:0;background:transparent;color:var(--ink3);width:28px;height:28px;border-radius:50%;cursor:pointer;flex:0 0 auto;font-size:15px}
+.home42-cmp.drop59,.cmp40.drop59{outline:2px dashed var(--acc);outline-offset:3px}
+.menu59{position:fixed;z-index:9990;min-width:250px;max-width:calc(100vw - 20px);max-height:min(70dvh,520px);overflow:auto;padding:6px;border-radius:18px;background:color-mix(in srgb,var(--panel) 98%,var(--ink));box-shadow:0 18px 60px rgba(0,0,0,.45);border:.5px solid color-mix(in srgb,var(--ink) 14%,transparent);animation:menu59 .16s cubic-bezier(.2,.9,.25,1.1)}
+.menu59 button{display:flex;gap:12px;align-items:center;width:100%;min-height:46px;padding:7px 11px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:14.5px;text-align:left;cursor:pointer}
+.menu59 button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.menu59 button small{display:block;color:var(--ink3);font-size:12px}.menu59 .ic40{width:19px;height:19px;color:var(--acc);flex:0 0 auto}
+.am .att59-shown{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.am .att59-shown img{max-width:180px;max-height:140px;border-radius:12px;object-fit:cover}
+/* ── live design ── */
+.ld59{display:grid;grid-template-columns:minmax(270px,360px) minmax(0,1fr);gap:14px;align-items:start}
+.ld59-side{display:flex;flex-direction:column;gap:10px;min-width:0}.ld59-side textarea{width:100%;min-height:92px}
+.ld59-stage{min-width:0;position:sticky;top:0}
+.ld59-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;min-width:0}
+.ld59-bar .st{flex:1 1 180px;min-width:0;font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ld59-dev{position:relative;margin:0 auto;width:100%;height:min(72vh,820px);border-radius:16px;overflow:hidden;background:#fff;border:1px solid var(--edge);transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.ld59-dev[data-dev=phone]{width:min(100%,390px);border-radius:34px}.ld59-dev[data-dev=tablet]{width:min(100%,820px)}
+.ld59-dev iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+.ld59-prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:color-mix(in srgb,var(--acc) 22%,transparent);overflow:hidden}
+.ld59-prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}.ld59-dev:not(.busy) .ld59-prog{display:none}
+.ld59-log{display:flex;flex-direction:column;gap:2px;max-height:210px;overflow:auto;font-size:12.5px}
+.ld59-log div{display:flex;gap:8px;padding:5px 8px;border-radius:9px;color:var(--ink3);animation:menu59 .2s}.ld59-log div.now{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--ink)}
+.ld59-vers{display:flex;gap:6px;overflow-x:auto;padding-bottom:3px}.ld59-vers button{flex:0 0 auto}
+@media (max-width:899px){.ld59{grid-template-columns:minmax(0,1fr)}.ld59-stage{position:static}.ld59-dev{height:64vh}}
+/* ── Sculta ── */
+.sc59{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.sc59 textarea{width:100%;min-height:300px;font:13px/1.5 var(--mono)}
+.sc59-view{min-height:300px;border-radius:14px;overflow:hidden;background:#15181f;position:relative}.sc59-view iframe{width:100%;height:100%;min-height:340px;border:0;display:block}
+@media (max-width:899px){.sc59{grid-template-columns:minmax(0,1fr)}.sc59 textarea{min-height:180px}}
+#tabs.tab-reordering{scroll-behavior:auto;overflow-anchor:none}
+.of-empty>b:not(:first-of-type){display:inline;font-size:inherit;margin:0}
+.tabmenu .tm-head{display:flex;align-items:center;gap:8px}.tabmenu .tm-head svg{width:16px;height:16px}
+.tabmenu .tm-item{display:flex;align-items:center;gap:11px}.tabmenu .tm-item svg{width:17px;height:17px;color:var(--acc);flex:0 0 auto}.tabmenu .tm-open{transform:rotate(45deg)}
+.tabmenu .tm-seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:2px 4px 4px}.tabmenu .tm-seg .tm-item{justify-content:center;border-radius:9px}.tabmenu .tm-seg .on{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+/* the icon rail: a star, the icons, no sentences */
+:root[data-shell="side"][data-rail="1"] .tabs .fav58-empty{display:none}
+:root[data-shell="side"][data-rail="1"] .tabs .fav58chip{justify-content:center;font-size:0;padding:6px 0;gap:0}:root[data-shell="side"][data-rail="1"] .tabs .fav58chip .tg-ico{font-size:14px}:root[data-shell="side"][data-rail="1"] .tabs .fav58chip :is(.tg-car,.tg-n){display:none}
+:root[data-navsheet="1"] .tab-ghost{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:12px;text-align:center;background:color-mix(in srgb,var(--panel) 90%,var(--acc));border-radius:16px;white-space:normal}.tab-ghost .ic36{width:22px;height:22px;flex:0 0 auto}:root:not([data-navsheet="1"]) .tab-ghost{display:flex!important;align-items:center;gap:10px}
+#tb-sheet>#spendpill::before{content:'Spent so far';margin-right:auto}
+@media (max-width:640px){:root[data-shell="classic"][data-onerow="1"] header.top>#omnibtn.s36{min-width:0;width:38px;height:38px;padding:0;justify-content:center;flex:0 0 auto;margin-left:auto}:root[data-shell="classic"][data-onerow="1"] #omnibtn.s36 :is(.s36-l,.s36-k){display:none}}
+@media (max-width:899px){#view-office.view{padding-left:0!important;padding-right:0!important}#view-office.kb59 .of-studio{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+  body:has(#view-office.kb59) :is(#subnav39,.agentbar){display:none!important}}
+@media (max-width:480px){.setup-row{flex-wrap:wrap}.setup-row>span[style*="flex:1"]{flex:1 1 calc(100% - 44px)!important}.setup-row>.btn{margin-left:auto}}
+/* icon-only Assistant buttons: their hidden words ("UI on", "Ask changes") must not take a second grid row and lift the icon */
+:root:is([data-shell="dock"],[data-phone39="1"]) :is(#asst-genui,#asst-auto,#asst-settings-btn){display:inline-flex!important;align-items:center;justify-content:center;padding:0}

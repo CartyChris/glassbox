@@ -83,6 +83,16 @@ in, how to prove nothing broke, and how to ship. Per-pass rules are in [`AGENTS.
 
 ## What the latest passes added
 
+**Memory that condenses itself, smarter routing, live design and a Rust 3D modeller (pass 59).** Long chats send older turns
+as notes written by a cheap helper model in the background (a chat on this device stays on this device unless you allow a cloud
+helper), keeping your standing rules, figures and links word for word. Auto · smart picks the model by how hard the message is
+and moves on once if an answer comes back empty. Flows run independent steps side by side, retry, switch to a backup model and
+resume where they stopped. Attach pictures, videos, songs, documents and app bundles from Home, Chat, Agent and Research.
+S1 Harness → Live design lets you watch a model build a screen as it writes it, or have Juice-1 (MagicPath's design model, your
+own key) design it; sign in to MagicPath to give models its tools. 3D Editor → Sculta builds watertight models from a short
+script (or a description) and opens them in the editor. On phones: Tab bar ↔ Classic both ways, press and hold for the menu,
+drag to Favorites scrolls the list, no more one-letter-wide text, and the Writer keeps the screen with the keyboard up.
+
 **Favorites, pixel pets, and replays that tell a story (pass 58).** A Favorites section sits above the others: drag any tab
 onto it, or right-click (press and hold on a phone) → Add to Favorites; drag to reorder, drag out to remove. Twelve pixel pets
 (cat, fox, bunny, bear, axolotl, dragon, owl, frog, slime, ghost, robot, penguin) think, type, use tools, sweat at errors,
