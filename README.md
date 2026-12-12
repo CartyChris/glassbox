@@ -83,6 +83,15 @@ in, how to prove nothing broke, and how to ship. Per-pass rules are in [`AGENTS.
 
 ## What the latest passes added
 
+**Readable in every theme, and local models that are not cut off (pass 60).** Every text colour is checked against its
+own theme where colours are applied, and only lightened or darkened when it falls short, so Paper, Sepia and custom
+themes stay readable, and so does the Generative UI code pane. The Living background now follows light themes. Local models
+(Ollama, MLX, llama.cpp, LM Studio, vLLM) run with no output cap and no time limit unless you set one in Local, keep their
+own sampling settings, stay loaded between messages, and say "Loading the model into memory" while a large model loads.
+The Assistant keeps the start of the prompt the same from turn to turn, so a local model reuses what it has already read
+(85–88% of each later turn, against a full re-read before). When Ollama refuses this site, the message says so and
+names the one-command fix.
+
 **Memory that condenses itself, smarter routing, live design and a Rust 3D modeller (pass 59).** Long chats send older turns
 as notes written by a cheap helper model in the background (a chat on this device stays on this device unless you allow a cloud
 helper), keeping your standing rules, figures and links word for word. Auto · smart picks the model by how hard the message is

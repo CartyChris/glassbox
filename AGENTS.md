@@ -135,6 +135,16 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 60 (dev/pass60): readable text in every theme (`ct60*`, `UI.readable`), local models uncapped and kept warm
+  (`lc60*`, `nt60Complete`, LOCALCFG `outCap`, `timeCap`, `keepAlive`, `warm`, `agentSteps`, `m60`; chat key `nt60`).
+  - Colour fixes go through `ct60Apply` (end of `applyUI`), not per element. Check with `pw/contrast60.mjs` (0 runs below 3:1).
+  - Never test a local model over 9B: use `pw/ollama60.mjs`, the stand-in Ollama, through `pw/pl60.mjs`.
+  - A local call gets no output cap, no silence limit and no total limit unless Local sets one; a cap under 1,500 that
+    a feature asked for is a format and is kept (`lc60Cap`).
+  - For local models, the picked parts of the Assistant prompt go into the newest user message (`asstSystem(true)`,
+    `lc60Stable`), so the opening never changes. Do not put anything per-message back into the system prompt.
+  - Never fall back from a local model to another model on the same local server (`lc60SameServer`).
+
 - Pass 59 (dev/pass59): conversation memory (`cx59*`, store key `cx59`), Auto · smart (`sr59*`), Flows in parallel with retry,
   backup model and resume (`flow59*`); phones (`layout59*`, `hold59*`, `edge59*`, `col59*`, `kb59`), attachments (`att59*`,
   IndexedDB `att59:<id>`), live design + Juice-1 (`ld59*`, `juice59`, store keys `ld59`, `juice59key`), MagicPath OAuth (`mp59*`,

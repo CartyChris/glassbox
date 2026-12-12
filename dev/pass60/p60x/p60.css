@@ -1,0 +1,18 @@
+/* pass 60 — readability. The Generative UI code pane is a dark surface by design (its text and tabs are set for it),
+   but the light "glass" card rule painted it white and left its pale code unreadable. It stays dark in every theme. */
+:root .card.gu-code{background:#0b0d12!important;color:#e8ecf6!important;border-color:#1f2533!important;box-shadow:none}
+:root .card.gu-code .gu-raw{color:#e8ecf6}
+:root .card.gu-code .gu-codebar{border-bottom-color:#1f2533}
+#uk46-term{color:#e8ecf6}
+/* Dimming finished setup rows with opacity took their quiet text under 2:1. They stay full strength; the tick says done. */
+.setup-row.on{opacity:1}
+.setup-row u{opacity:1}
+.tab-add{opacity:1;color:var(--ink2)}
+/* The favourites star in amber on a light bar was 1.4:1. */
+:root[data-theme="light"] .fav58chip .tg-ico{color:#a86b12}
+/* the code bar's own buttons sit on the dark pane too */
+:root .card.gu-code .gu-codebar :is(.oui-mini,.btn){color:#e8ecf6;background:rgba(255,255,255,.06);border-color:#2a3142}
+/* quiet metadata is already the quiet colour; an extra inline fade took it under 3:1 */
+.bx-meta[style*="opacity"]{opacity:1!important}
+.spl-empty,.spl-empty .help{color:#c9d0de}
+.spl-empty code{color:#e8ecf6;background:rgba(255,255,255,.08)}

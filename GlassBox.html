@@ -3933,6 +3933,26 @@ html.hold59,html.hold59 body{-webkit-user-select:none!important;user-select:none
 /* icon-only Assistant buttons: their hidden words ("UI on", "Ask changes") must not take a second grid row and lift the icon */
 :root:is([data-shell="dock"],[data-phone39="1"]) :is(#asst-genui,#asst-auto,#asst-settings-btn){display:inline-flex!important;align-items:center;justify-content:center;padding:0}
 </style>
+<style id="ds60">
+/* pass 60 — readability. The Generative UI code pane is a dark surface by design (its text and tabs are set for it),
+   but the light "glass" card rule painted it white and left its pale code unreadable. It stays dark in every theme. */
+:root .card.gu-code{background:#0b0d12!important;color:#e8ecf6!important;border-color:#1f2533!important;box-shadow:none}
+:root .card.gu-code .gu-raw{color:#e8ecf6}
+:root .card.gu-code .gu-codebar{border-bottom-color:#1f2533}
+#uk46-term{color:#e8ecf6}
+/* Dimming finished setup rows with opacity took their quiet text under 2:1. They stay full strength; the tick says done. */
+.setup-row.on{opacity:1}
+.setup-row u{opacity:1}
+.tab-add{opacity:1;color:var(--ink2)}
+/* The favourites star in amber on a light bar was 1.4:1. */
+:root[data-theme="light"] .fav58chip .tg-ico{color:#a86b12}
+/* the code bar's own buttons sit on the dark pane too */
+:root .card.gu-code .gu-codebar :is(.oui-mini,.btn){color:#e8ecf6;background:rgba(255,255,255,.06);border-color:#2a3142}
+/* quiet metadata is already the quiet colour; an extra inline fade took it under 3:1 */
+.bx-meta[style*="opacity"]{opacity:1!important}
+.spl-empty,.spl-empty .help{color:#c9d0de}
+.spl-empty code{color:#e8ecf6;background:rgba(255,255,255,.08)}
+</style>
 </head>
 <body>
 <div id="app">
@@ -22151,6 +22171,10 @@ async function withFallback(primaryModel,opts,onUpdate,signal,label){
   if(!err&&!thin){spanEnd(span,acc);return acc;}
   if(signal&&signal.aborted){spanEnd(span,acc,err);throw err||new Error('aborted');}
   const target=cfg.to||settings.buildModel;
+  {const lc=err&&await lc60Reach(primaryModel,err,target);if(lc){err=lc.err;if(lc.stop||!cfg.on){spanEnd(span,acc,err);throw err;}}}
+  /* pass 60: another model on the same local server is the same machine — handing over means loading a second large model
+     and evicting the one you chose, for the same weights or worse. A cloud fallback, if you set one, still runs. */
+  if(lc60SameServer(primaryModel,target)){spanEnd(span,acc,err);if(err)throw err;return acc;}
   /* A fallback that cannot run is not a fallback. Trying it anyway replaced a clear error ("HTTP 429
      rate limit") with a misleading one ("…and the fallback failed too: No API key set"). */
   const tr=(typeof routeFor==='function'&&target)?routeFor(target):null;
@@ -25280,7 +25304,8 @@ async function streamChat45({model,messages,system,stop,reasoning,maxTokens,temp
   if(extra)Object.assign(body,extra);
   /* Applied last so a caller's explicit choice always wins — a profile that overrode a
      deliberate temperature:0 for JSON extraction would be a bug wearing a feature's clothes. */
-  if(route.runtime)localTune(route.runtime,body,{temperature,top_p,max_tokens:maxTokens,response_format});
+  if(route.runtime&&lc60Local(model))lc60Cap(body,LOCALCFG);   /* pass 60: a budget cap is for paid calls; a local model runs to the end of its answer */
+  if(route.runtime)localTune(route.runtime,body,{temperature,top_p,max_tokens:body.max_tokens,response_format});
   /* pass 51: the provider's own shape (OpenAI: max_completion_tokens, no temperature on reasoning models; effort as
      reasoning_effort for direct providers; fast mode), then what this model taught us. Reasoning from OpenAI directly goes
      to its Responses API, the only one that returns reasoning summaries and the encrypted trace. */
@@ -25339,7 +25364,7 @@ async function streamChat45({model,messages,system,stop,reasoning,maxTokens,temp
   let lastTokenAt=performance.now(),loopCheckedAt=0,watchdog=null;
   if(route.local&&LOCALCFG.stallSeconds>0){
     watchdog=setInterval(()=>{
-      const st=stallCheck(lastTokenAt,performance.now(),LOCALCFG.stallSeconds);
+      const st=stallCheck((acc.content||acc.reasoningPlain||acc.reasoning)?lastTokenAt:performance.now(),performance.now(),LOCALCFG.stallSeconds);
       if(st.stalled){acc.stalled=st;try{reader.cancel();}catch(_){}}
     },2000);
   }
@@ -25351,6 +25376,7 @@ async function streamChat45({model,messages,system,stop,reasoning,maxTokens,temp
       acc.content=(String(acc.content||'').trim()?acc.content+'\n\n':'')+tc41FromNative(acc.nativeCalls);}
     acc.ttft=firstAt?firstAt-startAt:null;acc.elapsed=performance.now()-startAt;
     if(route.local)splitThinkTags(acc);
+    if(route.runtime==='ollama')try{lc60Keep(model,'after');}catch(_){}   /* pass 60: still loaded when the next message comes */
     acc.cost=acc.cost!=null?acc.cost:estCostRaw(acc,model);addSpend(acc.cost);
     tallyUsage(acc,model,route.provider||'');
     recordCacheUsage(acc,model);
@@ -25661,9 +25687,12 @@ async function streamComplete(opts,onUpdate,signal,label){
 }
 async function streamCompleteOnce(opts,onUpdate,signal,label){
   await freeSlot(opts&&opts.model,signal);
-  const _dl=callDeadline(signal,opts&&opts.timeout);
+  const _loc60=!!(opts&&lc60Local(opts.model));
+  const _dl=callDeadline(signal,_loc60?lc60Time(LOCALCFG,opts&&opts.timeout):(opts&&opts.timeout));
   /* every piece that arrives (answer or reasoning) resets the silence clock; Auto · free's hand-offs call _alive */
   let last=null;
+  const _w60=_loc60&&opts.onWait?lc60Watch(opts.model,(opts.messages||[]).reduce((n,m)=>n+String(m&&m.content||'').length,0),opts.onWait,
+    ()=>!!(last&&(String(last.content||'')+String(last.reasoningPlain||last.reasoning||'')).length)):null;
   const up=(x,d)=>{if(x)last=x;_dl.tick(x?String(x.content||'').length+String(x.reasoningPlain||x.reasoning||'').length:0);if(onUpdate)return onUpdate(x,d);};
   try{
     return await streamCompleteInner(Object.assign({},opts,{_alive:()=>_dl.tick(0)}),up,_dl.signal,label);
@@ -25673,7 +25702,7 @@ async function streamCompleteOnce(opts,onUpdate,signal,label){
     if(_dl.timedOut){const err=new Error(callDeadlineMsg(_dl.why,_dl.limit,_dl.cap,_dl.got));err.stalled=_dl.why;
       const p=last&&String(last.content||'');if(p)err.partial=p;throw err;}
     throw e;
-  }finally{_dl.done();}
+  }finally{_dl.done();if(_w60)_w60();}
 }
 async function streamCompleteInner(opts,onUpdate,signal,label){
   /* Every completion becomes a span, so the run tree and the reasoning checks get their data
@@ -30673,7 +30702,12 @@ const LOCALCFG_DEFAULTS={
   numDraftTokens:3,
   kvBits:0,            // 0 = off
   loopGuard:true,
-  stallSeconds:45,
+  stallSeconds:0,       // pass 60: off — a large model loading is not a stall (set one in Local if you want it)
+  outCap:0,            // pass 60: no output cap for local models unless set
+  timeCap:0,           // pass 60: no time limit for local models unless set
+  keepAlive:'30m',     // pass 60: how long Ollama keeps the model loaded after an answer
+  warm:true,           // pass 60: load the model while you type
+  agentSteps:40,       // pass 60: agent steps on a local model (free, so a runaway guard rather than a budget)
   preflight:true,
   ctxWindow:32768,     // pass 48: the window local models get (made real for Ollama by ctx48Ensure)
   ctxAuto:true,
@@ -30704,17 +30738,16 @@ const localBase=id=>LOCALCFG.bases[id]||(LOCAL_RUNTIMES[id]||{}).bases[0]||'';
    heavier lifting is done by the loop detector and by keeping the prompt short. */
 const SAMPLING_PROFILES={
   mlx:{temperature:0.7,top_p:0.92,min_p:0.03,repetition_penalty:1.08,
-    repetition_context_size:64,max_tokens:4096,
+    repetition_context_size:64,max_tokens:32768,
     why:'mlx-lm defaults to temperature 0.0 and repetition_penalty 0.0 — greedy with no penalty, '+
         'which is the exact condition small models loop under. max_tokens also defaults to 512, '+
         'which truncates mid-answer and reads as the model giving up.'},
-  ollama:{temperature:0.7,top_p:0.92,repeat_penalty:1.1,max_tokens:4096,
-    why:'Ollama’s own defaults are reasonable; the danger here is silent context truncation, '+
-        'handled separately.'},
-  llamacpp:{temperature:0.7,top_p:0.92,min_p:0.05,repeat_penalty:1.08,max_tokens:4096,
+  ollama:{why:'Nothing is overridden: the model’s own settings (its Modelfile: temperature, top_p, top_k, penalties) apply, '+
+        'and there is no output cap unless you set one below. The danger here is silent context truncation, handled separately.'},
+  llamacpp:{temperature:0.7,top_p:0.92,min_p:0.05,repeat_penalty:1.08,
     why:'llama.cpp already ships DRY and min_p in its default sampler chain, so this only nudges.'},
-  lmstudio:{temperature:0.7,top_p:0.92,max_tokens:4096,why:'Neutral profile.'},
-  vllm:{temperature:0.7,top_p:0.92,repetition_penalty:1.05,max_tokens:4096,why:'Neutral profile.'},
+  lmstudio:{temperature:0.7,top_p:0.92,why:'Neutral profile, no output cap.'},
+  vllm:{temperature:0.7,top_p:0.92,repetition_penalty:1.05,why:'Neutral profile, no output cap.'},
 };
 /* Applied to the outgoing body. Anything the caller set explicitly WINS — a profile that
    overrode a deliberate temperature:0 for a JSON extraction would be a bug, not a feature. */
@@ -36047,7 +36080,7 @@ function gauntletCases(g){
     run:()=>{const a=g.ctx48Decide('ollama/foo:latest',0,131072,32768),b=g.ctx48Decide('ollama/foo:latest',32768,131072,32768),c=g.ctx48Decide('ollama/tiny:q4',0,8192,65536);
       const k=g.ctx48Known({measured:1000,firstBad:2000,declared:131072});
       return [a.make,a.use,a.ctx,b.make,c.use,c.ctx,k.measured===undefined&&k.firstBad===undefined,k.declared].join('|');},
-    expect:v=>v==='true|ollama/foo:ctx32k|32768|false|ollama/tiny:ctx8k|8192|true|131072',
+    expect:v=>v==='true|ollama/foo:ctx32k|32768|false|ollama/tiny:q4-ctx8k|8192|true|131072',
     antiWhat:'and a result measured by the pass-48 probe still counts',
     anti:()=>g.ctx48Known({measured:6000,firstBad:12000,v:48}).measured,antiExpect:v=>v===6000});
 
@@ -36606,6 +36639,38 @@ function gauntletCases(g){
     what:'the Sculta engine is fetched at one fixed version and only run if it matches its pinned checksums',
     run:()=>[g.SC59.ver,g.SC59.js.length,g.SC59.wasm.length].join(),expect:v=>v==='0.4.6,44,44',
     antiWhat:'and the sums are real SHA-256 values, not blanks',anti:()=>/^[A-Za-z0-9+/]{43}=$/.test(g.SC59.js)&&/^[A-Za-z0-9+/]{43}=$/.test(g.SC59.wasm),antiExpect:v=>v===true});
+  add({id:'theme-text-stays-readable',sub:'appearance',uses:['ct60Fit','ct60Rgb','ct60Ratio'],
+    what:'a theme whose quiet text is too faint on its own paper is darkened just enough to read (4.5:1), keeping its hue; a readable colour is left alone',
+    run:()=>{const bg=['#faf7f0','#f3efe4','#fffdf8','#f7f3ea'].map(g.ct60Rgb),fg=g.ct60Rgb('hsl(38,18%,52%)');
+      const before=Math.min(...bg.map(b=>g.ct60Ratio(fg,b))),c=g.ct60Fit(fg,bg,4.5),after=c&&Math.min(...bg.map(b=>g.ct60Ratio(c,b)));
+      const warm=c&&c[0]>c[2];return [before<3,!!c&&after>=4.5&&after<5.2,warm,String(g.ct60Fit(g.ct60Rgb('#2b2620'),bg,4.5))].join('|');},
+    expect:v=>v==='true|true|true|null',
+    antiWhat:'and pale text on a dark theme is brightened, not darkened',
+    anti:()=>{const c=g.ct60Fit(g.ct60Rgb('#3a3f4a'),[g.ct60Rgb('#0b0d12')],4.5);return !!c&&c[0]>0x3a;},antiExpect:v=>v===true});
+  add({id:'local-models-run-uncapped',sub:'local runtimes',uses:['lc60Cap','lc60Time','lc60Steps'],
+    what:'a local model gets no output cap, no time limit and a long step budget unless Local sets them; a short format cap a feature asked for is kept',
+    run:()=>{const a=g.lc60Cap({max_tokens:4000},{outCap:0}),b=g.lc60Cap({max_tokens:200},{outCap:0}),c=g.lc60Cap({max_tokens:4000},{outCap:8000}),d=g.lc60Cap({},{outCap:1024});
+      return [a.max_tokens===undefined,b.max_tokens,c.max_tokens,d.max_tokens,g.lc60Time({timeCap:0}),g.lc60Time({timeCap:0},30),g.lc60Steps(true,12,{agentSteps:40}),g.lc60Steps(false,12,{}),g.lc60Steps(false,50,{})].join('|');},
+    expect:v=>v==='true|200|4000|1024|0|30|40|12|30',
+    antiWhat:'and a cap you set is a real cap',
+    anti:()=>g.lc60Cap({max_tokens:9000},{outCap:2048}).max_tokens,antiExpect:v=>v===2048});
+  add({id:'local-unreachable-explained',sub:'local runtimes',uses:['lc60Msg','lc60SameServer','lc60NetErr'],
+    what:'when Ollama refuses this site the message says so and names the fix; a fallback to another model on the same server is not tried',
+    run:()=>{const m=g.lc60Msg('cors',{runtime:'ollama',origin:'https://glassbox.example'}),d=g.lc60Msg('down',{runtime:'ollama',base:'http://127.0.0.1:11434'});
+      return [/refuses/.test(m),/OLLAMA_ORIGINS/.test(m),m.includes('https://glassbox.example'),/ollama serve/.test(d),
+        g.lc60SameServer('ollama/q:loop3','ollama/q:plain',()=>'http://127.0.0.1:11434'),g.lc60NetErr(new Error('TypeError: Failed to fetch')),g.lc60NetErr(new Error('HTTP 500: boom'))].join('|');},
+    expect:v=>v==='true|true|true|true|true|true|false',
+    antiWhat:'and a cloud fallback is still allowed',
+    anti:()=>g.lc60SameServer('ollama/q:loop3','openai/gpt-x',()=>'http://127.0.0.1:11434'),antiExpect:v=>v===false});
+  add({id:'local-tool-list-stays-put',sub:'local runtimes',uses:['lc60Tools'],
+    what:'a local chat keeps one tool list in one order (it opens the prompt), adding only a tool a new question clearly needs, at the end',
+    run:()=>{const cat=['read','write','search','fetch','math'].map(name=>({name}));const chat={};
+      const a=g.lc60Tools(chat,{list:[{name:'read'},{name:'write'}]},cat).list.map(t=>t.name).join(','),
+            b=g.lc60Tools(chat,{list:[{name:'math'},{name:'read'}]},cat).list.map(t=>t.name).join(',');
+      return a+'/'+b;},
+    expect:v=>v==='read,write/read,write,math',
+    antiWhat:'and a tool that no longer exists drops out',
+    anti:()=>g.lc60Tools({nt60:['gone','read']},{list:[{name:'read'}]},[{name:'read'}]).list.map(t=>t.name).join(','),antiExpect:v=>v==='read'});
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -43256,6 +43321,10 @@ const GAUNTLET_SABOTAGE=[
   {id:'replay-jumps-to-end',export:'ld59Steps',why:'the "replay" is the finished page at once',broken:()=>h=>[String(h).length]},
   {id:'juice-errors-vague',export:'juice59Err',why:'every Juice failure reads "error"',broken:()=>()=>'error'},
   {id:'sculta-says-fine',export:'sc59Sum',why:'a leaking mesh is reported as fine',broken:()=>()=>'ok'},
+  {id:'theme-text-left-faint',export:'ct60Fit',why:'a theme’s faint text is left unreadable',broken:()=>()=>null},
+  {id:'local-capped-again',export:'lc60Cap',why:'local answers are cut at the cloud budget cap',broken:()=>b=>b},
+  {id:'local-falls-back-to-itself',export:'lc60SameServer',why:'a refused Ollama falls back to itself and fails twice as slowly',broken:()=>()=>false},
+  {id:'local-tools-reshuffle',export:'lc60Tools',why:'the tool list follows each question, so the model re-reads the whole prompt',broken:()=>(c,p)=>p},
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
   {id:'junk-sweep-noop',export:'storageJunkSweep',why:'the WebKit residue stays in storage',broken:()=>()=>false},
@@ -45505,6 +45574,13 @@ function renderLocal(){
       <input type="number" id="lc-stall" value="${+LOCALCFG.stallSeconds}" style="flex:0 0 74px"><span class="help">s</span>
       <button class="chip${LOCALCFG.preflight?' on':''}" id="lc-pref">Preflight</button>
     </div>
+    <div class="row" style="gap:8px;align-items:center;margin-top:8px" id="lc60-limits">
+      <b class="help" style="margin:0">Limits for local models</b><span class="help" style="margin:0">— none unless you set one (0 = none)</span>
+      <label class="help">Output cap</label><input type="number" id="lc60-out" min="0" step="256" value="${+LOCALCFG.outCap||0}" style="flex:0 0 84px"><span class="help">tokens</span>
+      <label class="help">Time limit</label><input type="number" id="lc60-time" min="0" step="30" value="${+LOCALCFG.timeCap||0}" style="flex:0 0 74px"><span class="help">s</span>
+      <label class="help">Agent steps</label><input type="number" id="lc60-steps" min="1" max="100" value="${+LOCALCFG.agentSteps||40}" style="flex:0 0 64px">
+      <label class="help">Keep loaded</label><select id="lc60-keep" style="flex:0 0 auto">${['5m','30m','2h','-1','0'].map(v=>`<option value="${v}"${String(LOCALCFG.keepAlive||'30m')===v?' selected':''}>${v==='-1'?'until Ollama quits':v==='0'?'Ollama default':v}</option>`).join('')}</select>
+    </div>
     <div class="ds-audit" style="margin-top:10px">${Object.entries(SAMPLING_PROFILES).map(([id,p])=>
       `<div class="ds-arow"><div style="flex:1"><b>${esc((LOCAL_RUNTIMES[id]||{}).label||id)}</b>
         <div class="help" style="margin:2px 0 0">${esc(p.why)}</div></div>
@@ -45558,6 +45634,9 @@ function renderLocal(){
   const flip=(id,key)=>{const el=$(id);if(el)el.onclick=()=>{LOCALCFG[key]=!LOCALCFG[key];saveLocalCfg();renderLocal();};};
   flip('#lc-tune','tune');flip('#lc-loop','loopGuard');flip('#lc-pref','preflight');
   $('#lc-stall').onchange=e=>{LOCALCFG.stallSeconds=Math.max(0,+e.target.value||0);saveLocalCfg();};
+  {const n=(id,k,lo,hi)=>{const el=$(id);if(el)el.onchange=e=>{LOCALCFG[k]=Math.max(lo,Math.min(hi,Math.round(+e.target.value||0)));saveLocalCfg();};};
+   n('#lc60-out','outCap',0,1e6);n('#lc60-time','timeCap',0,86400);n('#lc60-steps','agentSteps',1,100);
+   const k=$('#lc60-keep');if(k)k.onchange=e=>{LOCALCFG.keepAlive=e.target.value==='0'?'0':e.target.value;saveLocalCfg();};}
   $('#lc-draft').onchange=e=>{LOCALCFG.draftModel=e.target.value.trim();saveLocalCfg();};
   $('#lc-ndraft').onchange=e=>{LOCALCFG.numDraftTokens=+e.target.value||3;saveLocalCfg();};
   $('#lc-scan').onclick=async()=>{
@@ -57292,14 +57371,14 @@ const bridgeUp36=()=>(typeof BRIDGE_INFO!=='undefined'&&!!BRIDGE_INFO)||(typeof 
      · 20 frames a second, and none at all while the page is hidden or a 3D tab owns the GPU
      · reduced motion → one still frame; no WebGL → the CSS gradient that is already there */
 const LIVING36={on:false,cv:null,gl:null,raf:0,last:0,t0:0,prog:null,uRes:null,uT:null,uA:null,uB:null,failed:false};
-const LIVING36_FS=`precision mediump float;uniform vec2 r;uniform float t;uniform vec3 a;uniform vec3 b;
+const LIVING36_FS=`precision mediump float;uniform vec2 r;uniform float t;uniform vec3 a;uniform vec3 b;uniform vec3 k;uniform float L;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){vec2 uv=gl_FragCoord.xy/r;vec2 p=uv*vec2(r.x/r.y,1.)*1.6;float s=t*.035;
 float f=n(p+vec2(s,-s))*.55+n(p*2.1-vec2(s*1.7,s))*.3+n(p*4.3+s)*.15;
 float g=smoothstep(.35,.95,f);vec3 c=mix(a,b,smoothstep(.2,.8,uv.x+.25*sin(s*3.+uv.y*3.)));
 float v=1.-smoothstep(.2,1.25,length(uv-vec2(.25,.95)));
-gl_FragColor=vec4(c*g*.36*v+c*.05,1.);}`;
+gl_FragColor=vec4(L>.5?mix(k,k*mix(vec3(1.),c,.8),g*.3*v):c*g*.36*v+c*.05,1.);}`;
 function living36Hex(v,d){const m=String(v||'').trim().match(/^#([0-9a-f]{6})$/i);if(!m)return d;const n=parseInt(m[1],16);return[(n>>16)/255,((n>>8)&255)/255,(n&255)/255];}
 function living36Start(){
   if(LIVING36.on)return true;
@@ -57317,7 +57396,7 @@ function living36Start(){
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
   const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
   Object.assign(LIVING36,{on:true,cv,gl,prog:pr,uRes:gl.getUniformLocation(pr,'r'),uT:gl.getUniformLocation(pr,'t'),
-    uA:gl.getUniformLocation(pr,'a'),uB:gl.getUniformLocation(pr,'b'),t0:performance.now()});
+    uA:gl.getUniformLocation(pr,'a'),uB:gl.getUniformLocation(pr,'b'),uK:gl.getUniformLocation(pr,'k'),uL:gl.getUniformLocation(pr,'L'),t0:performance.now()});
   document.body.prepend(cv);
   living36Frame();
   return true;
@@ -57342,6 +57421,8 @@ function living36Frame(){
     gl.uniform1f(LIVING36.uT,still?40:(performance.now()-LIVING36.t0)/1000);
     gl.uniform3fv(LIVING36.uA,living36Hex(css.getPropertyValue('--acc'),[.42,.63,1]));
     gl.uniform3fv(LIVING36.uB,living36Hex(css.getPropertyValue('--acc2'),[.66,.55,1]));
+    {const k=(typeof ct60Rgb==='function'&&ct60Rgb(css.getPropertyValue('--bg').trim()))||[245,245,247];gl.uniform3fv(LIVING36.uK,k.map(x=>x/255));   /* pass 60 */
+     gl.uniform1f(LIVING36.uL,document.documentElement.getAttribute('data-theme')==='light'?1:0);}
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   }
   if(still)return;                         // one frame is the whole effect
@@ -59298,7 +59379,8 @@ function turn40HTML(m,i){
   const think=tl?`<div class="t40-think${thinkDone?'':' live'}"><button type="button" class="t40-ts" data-t40think="${idx}" aria-expanded="${openThink?'true':'false'}">${
       ic40('atom',thinkDone?'':'spin40')}<span>${esc(m.bot?m.bot.name+' · '+tl:tl)}</span>${ic40('chevron-down','t40-chev')}</button>${
       openThink?`<div class="t40-tt">${esc(m.reasoning)}</div>`:''}</div>`:'';
-  const typing=m.streaming&&!String(m.content||'').trim()&&!tl?'<div class="t40-typing" aria-label="Working"><i></i><i></i><i></i></div>':'';
+  const typing=(m.streaming&&!String(m.content||'').trim()&&!tl?'<div class="t40-typing" aria-label="Working"><i></i><i></i><i></i></div>':'')+
+    (m.streaming&&m.wait60&&!String(m.content||'').trim()?'<div class="t40-wait60 help" role="status">'+esc(m.wait60)+'</div>':'');   /* pass 60: what a local model is doing before its first word */
   const err=m.error?`<div class="t40-err">${ic40('circle-alert')}<span>${esc(m.error)}</span>${last&&!m.streaming&&m.agentTask&&/step_limit|stuck/.test(m.agentTask.status)?`<button type="button" class="btn small" data-t40cont="1">${ic40('arrow-down')}Continue</button>`:''}${last&&!m.streaming?`<button type="button" class="btn small" data-t40retry="${i}">${ic40('rotate-ccw')}Retry</button>`:''}</div>`:'';
   const head=m.bot?`<div class="bt-head"><span class="bt-face">${botSprite(m.bot.avatar||m.bot.name,30)}</span><b>${esc(m.bot.name)}</b><i>${esc(m.bot.role||'')}</i>${
     m.fellBack?'<span class="tag warn" title="First choice did not answer">fallback</span>':''}</div>`:'';
@@ -59981,14 +60063,16 @@ function nt41Eligible(cfg){
   return ASST.native!=='text'&&ASST.useTools!==false&&!cfg.web&&cfg.model!==KL45_ID&&cfg.model!==SR59_ID&&modelRunnable(cfg.model)&&typeof ntCapable==='function'&&ntCapable(cfg.model)&&toolCatalog().length>0;
 }
 async function nt41Turn(opts,cfg,slot,c){
-  const cat=toolCatalog(),{list}=tc41Select(cat,TC41.lastQuery,24);
+  const cat=toolCatalog(),_loc60=lc60Local(cfg.model),{list}=_loc60?lc60Tools(c,tc41Select(cat,TC41.lastQuery,24),cat):tc41Select(cat,TC41.lastQuery,24);
   const sch=ntSchema(list.map(t=>({name:t.name,description:t.description,schema:t.schema})));
   const msgs=opts.messages.slice();let meta=null;const rounds=asstRounds41();
   const sg59=ASST_ABORT&&ASST_ABORT.signal;if(cx59On())cx59Yield(cfg.model);
   for(let round=0;round<=rounds;round++){
     const t0=performance.now();
     let w59=null;if(cx59On())try{w59=await cx59Door({model:cfg.model,messages:msgs,maxTokens:cfg.maxTokens,_keep:round?0:cfg.history},sg59);if(w59&&!round)cx59Slot(slot,w59.info);}catch(e){if(sg59&&sg59.aborted)throw e;}
-    const r=await ntComplete({model:cfg.model,messages:w59?w59.messages:msgs,tools:round<rounds?sch.tools:undefined,maxTokens:cfg.maxTokens,signal:ASST_ABORT&&ASST_ABORT.signal});
+    const r=_loc60?await nt60Complete({model:cfg.model,messages:w59?w59.messages:msgs,tools:round<rounds?sch.tools:undefined,maxTokens:cfg.maxTokens,signal:ASST_ABORT&&ASST_ABORT.signal,onWait:opts.onWait},   /* pass 60: streamed, uncapped, same tool list every round */
+        a=>{slot.content=String(a.content||'');slot.reasoning=(typeof thoughtOf==='function'?thoughtOf(a):'')||slot.reasoning;renderAsstStream();})
+      :await ntComplete({model:cfg.model,messages:w59?w59.messages:msgs,tools:round<rounds?sch.tools:undefined,maxTokens:cfg.maxTokens,signal:ASST_ABORT&&ASST_ABORT.signal});
     meta=turn40Merge(meta,turn40Meta({usage:r.usage,elapsed:performance.now()-t0,model:cfg.model,finishReason:r.finish,cost:r.usage&&r.usage.cost},cfg.model));
     const m=r.message||{},calls=ntParseCalls(m,sch.map),content=String(m.content||'');
     if(m.reasoning||m.reasoning_content)slot.reasoning=(slot.reasoning?slot.reasoning+'\n\n':'')+String(m.reasoning||m.reasoning_content);
@@ -60110,12 +60194,12 @@ async function swe41Run(task,o){
   if(task.input!==undefined)user+='\n\n# input\nThe variable `input` holds: '+String(JSON.stringify(task.input)).slice(0,1500);
   const msgs=[{role:'system',content:sys}].concat(opt.history||[],[{role:'user',content:user}]);
   let vfs=Object.assign({},task.files||{});const trace=[];let answer,status='step_limit',cost=0,calls=0;let prevKey42='',prevOk42=true,repeats42=0;
-  const maxSteps=Math.max(1,Math.min(30,opt.maxSteps||h.maxSteps||12));
+  const maxSteps=lc60Steps(lc60Local(model),opt.maxSteps||h.maxSteps||12,LOCALCFG);   /* pass 60 */
   for(let step=0;step<maxSteps;step++){
     if(opt.signal&&opt.signal.aborted){status='aborted';break;}
     if(opt.budget&&!opt.budget.take())throw new Error('budget spent ('+opt.budget.why()+')');
     let acc;
-    try{acc=await streamComplete({model,maxTokens:opt.maxTokens||2500,temperature:opt.temperature,messages:obsMask42(msgs,opt.keepObs!==undefined?opt.keepObs:(h.keepObs||4))},
+    try{acc=await streamComplete({model,maxTokens:opt.maxTokens||2500,temperature:opt.temperature,messages:obsMask42(msgs,opt.keepObs!==undefined?opt.keepObs:lc60Local(model)&&cx59On()?Infinity:(h.keepObs||4))},
       opt.onText?a=>opt.onText(String(a.content||''),step):null,opt.signal,'agent:step');}
     catch(e){status='error';trace.push({step,error:String(e.message||e)});break;}
     calls++;cost+=acc.cost||0;if(opt.budget)opt.budget.spend(acc.cost||0);by45=acc.freeModel||by45;
@@ -63440,7 +63524,8 @@ function ctx48Decide(model,numCtx,declared,want){
   const n=String(model||'').replace(/^ollama\//,''),have=numCtx||4096;
   const target=Math.max(4096,Math.min(+want||32768,+declared||+want||32768));
   if(have>=target)return{use:model,ctx:have,make:false};
-  const name=n.replace(/:.*$/,'')+':ctx'+Math.round(target/1024)+'k';
+  const tag=(n.match(/:(.+)$/)||[])[1]||'';
+  const name=n.replace(/:.*$/,'')+':'+(tag&&tag!=='latest'?tag+'-':'')+'ctx'+Math.round(target/1024)+'k';   /* pass 60: the tag stays, so :loop3 (and its loop file) is never replaced by another tag's variant */
   return{use:'ollama/'+name,from:n,name,ctx:target,make:true};
 }
 async function ctx48Ensure(model){
@@ -69686,6 +69771,240 @@ async function sc59ToolCall(args){
   catch(e){return 'Sculta rejected the script: '+String(e.message||e);}
 }
 
+/* ═══════════════════ PASS 60 — TEXT STAYS READABLE IN EVERY THEME ═══════════════════
+   A contrast sweep over 48 theme × background combinations and every tab found 15,800 runs of text below 3:1. Nearly
+   all of them came from ONE token: the generated light themes (Paper, Sepia, Snow…) set the quiet "--ink3" grey at 52%
+   lightness, which is 2.9:1 on their own paper. Fixing call sites would never end, because every new panel would use
+   the token again. So this runs at the one place colours are applied (applyUI): after the theme is set, each text
+   token is measured against the theme's own surfaces and, only when it falls short, moved in lightness just far enough
+   to read — hue and saturation are kept, so the theme still looks like itself. A custom theme gets the same guard. */
+const CT60_TEXT={'--ink':7,'--ink2':4.5,'--ink3':4.5,'--acc':4.5,'--acc2':3,'--good':3,'--warn':3,'--bad':3,'--raw':3,'--sum':3,'--enc':3};
+const CT60_BG=['--bg','--bg2','--panel','--panel2'];
+/* PURE. [r,g,b] from #rgb, #rrggbb, rgb() or hsl(); null for anything else (a colour-mix is left to the browser). */
+function ct60Rgb(s){
+  s=String(s||'').trim();let m;
+  if((m=s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i))){const h=m[1].length===3?m[1].replace(/./g,c=>c+c):m[1];return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));}
+  if((m=s.match(/^rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i)))return[+m[1],+m[2],+m[3]];
+  if((m=s.match(/^hsla?\(\s*([\d.]+)(?:deg)?[ ,]+([\d.]+)%[ ,]+([\d.]+)%/i)))return ct60FromHsl(+m[1],+m[2],+m[3]);
+  return null;
+}
+function ct60FromHsl(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return[f(0),f(8),f(4)].map(v=>Math.round(v*255));}
+function ct60Hsl([r,g,b]){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;
+  if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;}return[h,s*100,l*100];}
+const ct60Lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2]);};
+function ct60Ratio(a,b){const x=ct60Lum(a),y=ct60Lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+/* PURE. The colour, moved in lightness (away from the surfaces) until it reaches `target` against every one of them.
+   Returns null when it already does — the common case, and the guarantee that a readable theme is never touched. */
+function ct60Fit(fg,bgs,target){
+  if(!fg||!bgs.length)return null;
+  const worst=c=>Math.min(...bgs.map(b=>ct60Ratio(c,b)));
+  if(worst(fg)>=target)return null;
+  const light=bgs.reduce((n,b)=>n+ct60Lum(b),0)/bgs.length>.18;      // dark text on light surfaces, or the reverse
+  const [h,s,l0]=ct60Hsl(fg);
+  for(let l=l0;light?l>=0:l<=100;l+=light?-1:1){const c=ct60FromHsl(h,s,l);if(worst(c)>=target)return c;}
+  return light?[0,0,0]:[255,255,255];
+}
+const CT60={set:new Set(),last:'',fixed:{}};
+/* Runs at the end of applyUI. Reads the colours the stylesheet and the theme actually produced (a token the theme does
+   not set still has the stylesheet's value), so the default Daylight theme is checked exactly like a generated one. */
+function ct60Apply(){
+  const de=document.documentElement;
+  /* applyUI runs on every tab switch; the colours only change with the theme, its tokens or the background effect */
+  const key=[UI.readable===false?0:1,de.getAttribute('data-theme'),de.getAttribute('data-fx'),UI.themeName||'',JSON.stringify(UI.tokens||{})].join('|');
+  if(key===CT60.last){CT60.set.forEach(k=>{if(de.style.getPropertyValue(k)!==CT60.fixed[k])de.style.setProperty(k,CT60.fixed[k]);});return CT60.fixed;}
+  CT60.last=key;
+  CT60.set.forEach(k=>{if(!(UI.tokens||{})[k])de.style.removeProperty(k);});CT60.set.clear();CT60.fixed={};
+  if(UI.readable===false)return CT60.fixed;
+  const cs=getComputedStyle(de),get=k=>cs.getPropertyValue(k).trim();
+  const bgs=CT60_BG.map(k=>ct60Rgb(get(k))).filter(Boolean);
+  if(!bgs.length)return CT60.fixed;
+  Object.entries(CT60_TEXT).forEach(([k,t])=>{
+    const fg=ct60Rgb(get(k));if(!fg)return;
+    const c=ct60Fit(fg,bgs,t);if(!c)return;
+    const v='rgb('+c.join(',')+')';de.style.setProperty(k,v);CT60.set.add(k);CT60.fixed[k]=v;
+  });
+  return CT60.fixed;
+}
+
+/* ═══════════════════ PASS 60 — LOCAL MODELS RUN UNCAPPED, STAY WARM, AND REUSE WHAT THEY HAVE READ ═══════════════════
+   What a 35B mixture-of-experts model on a laptop actually ran into, measured against a stand-in Ollama:
+   - every limit written for paid cloud calls applied to it as well: a 4,096-token output cap from the sampling profile,
+     the Assistant's own 4,000-token cap, a 45-second "no token yet" watchdog that killed it while it was still loading
+     16 GB of weights, a 240-second silence limit, and — on the native tool path — a fixed 3-minute total limit on a
+     request that streams nothing until it is done;
+   - every turn re-read the whole prompt: the skills, notes and tools picked for the newest message sat at the very
+     START of the system prompt (and the native tool list changed with every question), so Ollama's prompt cache
+     matched four tokens and the model re-read ~6,000 tokens before writing a word;
+   - when Ollama refused the page (OLLAMA_ORIGINS), the error was "Failed to fetch", and the fallback went to the other
+     tag of the same model on the same refusing server, doubling the wait for the same failure.
+   Local models are free to run, so none of those limits buys anything. They are off for local models unless set in
+   Local → Limits for local models, and everything below exists so a long task on a local model simply keeps going. */
+const LC60_RUNTIMES=new Set(['ollama','mlx','llamacpp','lmstudio','vllm']);
+/* a model served by a local runtime (not an in-browser one, whose windows really are small) */
+const lc60Local=m=>{try{return LC60_RUNTIMES.has(runtimeOf(m));}catch(_){return false;}};
+/* PURE. The output cap a local request gets: the one set in Local, else none. A small cap a feature asked for on
+   purpose (a one-line title, a yes/no verdict, a short JSON plan) is a format, not a budget, and is kept. */
+function lc60Cap(body,cfg){
+  const cap=+((cfg||{}).outCap)||0;
+  if(cap>0){body.max_tokens=body.max_tokens?Math.min(+body.max_tokens,cap):cap;return body;}
+  if(body.max_tokens!=null&&+body.max_tokens>=1500)delete body.max_tokens;   // ponytail: 1500 splits "format" from "budget" caps; a per-call flag if a feature ever needs a big hard cap
+  if(body.max_completion_tokens!=null&&+body.max_completion_tokens>=1500)delete body.max_completion_tokens;
+  return body;
+}
+/* PURE. The total time a local call may take: what Local sets (0 = as long as it takes). A caller's own explicit
+   timeout still wins — it asked for one. */
+const lc60Time=(cfg,explicit)=>explicit!=null?explicit:(+((cfg||{}).timeCap)||0);
+/* PURE. How many agent steps a run gets. Steps on a local model cost nothing, so the step limit stops being a budget
+   and becomes a runaway guard; repeat and stuck detection still end a run that is going nowhere. */
+function lc60Steps(local,asked,cfg){
+  const n=+asked||12;
+  return local?Math.max(1,Math.min(100,Math.max(n,+((cfg||{}).agentSteps)||40))):Math.max(1,Math.min(30,n));
+}
+/* PURE. Is this error the request never reaching the server (as opposed to the server answering with an error)? */
+const lc60NetErr=e=>/failed to fetch|load failed|networkerror|network error|fetch failed|err_connection|could not connect|ECONNREFUSED/i.test(String(e&&e.message||e));
+/* The address a local model is served from */
+function lc60Base(model){
+  const rt=runtimeOf(model);if(!rt)return'';
+  if(rt==='ollama')return(typeof settings!=='undefined'&&settings.ollama)||localBase('ollama');
+  return localBase(rt);
+}
+/* PURE. Two models on the same local server fail together when that server cannot be reached. */
+function lc60SameServer(a,b,baseOf){
+  const f=baseOf||lc60Base;if(!a||!b)return false;
+  try{return lc60Local(a)&&lc60Local(b)&&f(a)===f(b);}catch(_){return false;}
+}
+/* Why a local server could not be reached: 'cors' (it is running and refused this page), 'down' (nothing answered),
+   'up' (it answers now — the failure was something else). Two probes: a normal one, then an opaque one that CORS
+   cannot block, so a refused page is told apart from a server that is not there. */
+async function lc60Probe(base){
+  const dl=ms=>typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
+  try{await fetch(base+'/api/version',{signal:dl(3000)});return'up';}catch(_){}   // any readable answer: reachable, CORS allowed
+  try{await fetch(base+'/api/version',{mode:'no-cors',signal:dl(3000)});return'cors';}catch(_){return'down';}
+}
+/* PURE. What to tell the person, for each reason. */
+function lc60Msg(kind,o){
+  const x=o||{},rt=x.runtime==='ollama'?'Ollama':(x.runtime||'The local server'),where=x.base||'this computer';
+  if(kind==='cors')return rt+' is running but refuses requests from this site ('+(x.origin||'this page')+'), so nothing reached the model. '+
+    (x.runtime==='ollama'?'Allow this site once: open the Local tab → Ollama and run the one command shown there (it adds this site to OLLAMA_ORIGINS and restarts Ollama), then send again.':'Allow this site in its CORS settings, then send again.');
+  if(kind==='down')return rt+' is not answering at '+where+'. Start it ('+(x.runtime==='ollama'?'open the Ollama app, or run: ollama serve':'start the server')+') and send again.';
+  return'';
+}
+/* Called by withFallback when a local call failed to connect. Returns {err, stop}: the explained error, and whether a
+   fallback is pointless (it would go to the same unreachable server). */
+async function lc60Reach(model,err,target){
+  if(!err||!lc60Local(model)||!lc60NetErr(err))return null;
+  const base=lc60Base(model);let kind='down';
+  try{kind=await lc60Probe(base);}catch(_){}
+  if(kind==='up')return null;
+  const e=new Error(lc60Msg(kind,{runtime:runtimeOf(model),base,origin:location.origin}));e.lc60=kind;
+  try{if(runtimeOf(model)==='ollama'&&typeof syncOllama==='function')syncOllama(true).catch(()=>{});}catch(_){}
+  return{err:e,stop:!target||lc60SameServer(model,target)};
+}
+
+/* ── While a big model loads or reads the prompt, say so ──
+   Ollama sends nothing at all until the first token: for a 16 GB model that is a minute of loading, then the prompt.
+   A silent minute reads as "it hung". So, until the first token, the message shows what is happening and for how long,
+   from Ollama's own list of loaded models (/api/ps). */
+const LC60={busy:0,warmAt:{},keepAt:{},ps:null};
+function lc60WaitText(phase,secs,tokens){
+  const s=secs>=1?' · '+Math.round(secs)+'s':'';
+  if(phase==='load')return'Loading the model into memory'+s+' — a large model can take a few minutes the first time';
+  if(phase==='read')return'Reading your message'+(tokens?' (≈'+tokens.toLocaleString()+' tokens)':'')+s;
+  return'Waiting for the model'+s;
+}
+async function lc60Loaded(base,name){
+  try{const r=await fetch(base+'/api/ps',{signal:AbortSignal.timeout?AbortSignal.timeout(2500):undefined});if(!r.ok)return null;
+    const j=await r.json();return(j.models||[]).some(m=>m.name===name||m.model===name);}catch(_){return null;}
+}
+/* The name Ollama knows the model by right now (the larger-window variant when GlassBox made one). */
+function lc60Name(model){
+  let n=String(model||'').replace(/^ollama\//,'');
+  try{const e=CTX48_ENS.get(model+'@'+ctx48Want());if(e&&e.use)n=String(e.use).replace(/^ollama\//,'');}catch(_){}
+  return n;
+}
+/* Starts the status ticker for one request; returns stop(). onTick(text) every second, onTick('') when stopped. */
+function lc60Watch(model,promptChars,onTick,arrived){
+  const rt=runtimeOf(model),base=lc60Base(model),t0=performance.now();let phase=rt==='ollama'?'':'wait',dead=false,poll=0;
+  const tokens=Math.round((promptChars||0)/4);
+  const check=async()=>{if(rt!=='ollama'||dead)return;const l=await lc60Loaded(base,lc60Name(model));if(dead)return;phase=l===false?'load':l===true?'read':'wait';};
+  check();
+  const iv=setInterval(()=>{if(dead)return;if(arrived&&arrived()){stop();return;}if(++poll%3===0)check();
+    try{onTick(lc60WaitText(phase||'wait',(performance.now()-t0)/1000,phase==='read'?tokens:0));}catch(_){}},1000);
+  const stop=()=>{if(dead)return;dead=true;clearInterval(iv);try{onTick('');}catch(_){}};
+  return stop;
+}
+
+/* ── Keep it warm ──
+   Ollama unloads a model five minutes after its last request, and the next message pays the whole load again. An empty
+   /api/generate loads (or keeps) the model without running it, and does not touch what it has cached. Sent when the
+   person starts typing to a local model that is not loaded, and after each answer so a pause to read does not unload it. */
+async function lc60Keep(model,why){
+  if(!lc60Local(model)||runtimeOf(model)!=='ollama'||LOCALCFG.warm===false)return false;
+  const ka=String(LOCALCFG.keepAlive||'30m');if(ka==='0'||ka==='default')return false;
+  const name=lc60Name(model);
+  const k=name,now=Date.now(),gap=why==='type'?60e3:120e3;
+  if((LC60.keepAt[k]||0)>now-gap)return false;
+  LC60.keepAt[k]=now;
+  const base=lc60Base(model);
+  if(why==='type'){const l=await lc60Loaded(base,name);if(l!==false)return false;}   // loaded already, or Ollama unreachable
+  try{await fetch(base+'/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:name,keep_alive:ka}),signal:AbortSignal.timeout?AbortSignal.timeout(300e3):undefined});   // a 16 GB load can take minutes
+    if(typeof logEvent==='function')logEvent('local',{what:why==='type'?'warm-up':'keep loaded',model:name,keep:ka});return true;}catch(_){return false;}
+}
+
+/* ── The same opening, turn after turn ──
+   A local model keeps what it has read only while the prompt starts the same way. The parts of the Assistant's
+   instructions picked for the newest message (skills, notes, the tools that fit it) go with that message instead
+   of at the top, so turn N+1 re-reads only what is new. */
+function lc60Stable(opts){
+  let p;try{p=asstSystem(true);}catch(_){return false;}
+  if(!p||typeof p!=='object'||!p.volatile)return false;
+  const ms=opts.messages||[];if(!ms.length||ms[0].role!=='system')return false;
+  let u=-1;for(let i=ms.length-1;i>=0;i--)if(ms[i]&&ms[i].role==='user'){u=i;break;}
+  if(u<0)return false;
+  ms[0]=Object.assign({},ms[0],{content:p.stable});
+  const blk='⟦FOR THIS MESSAGE — skills, notes and tools picked for it; follow them as your own operating rules⟧\n'+p.volatile+'\n⟦END⟧\n\n';
+  const m=ms[u];
+  ms[u]=Object.assign({},m,{content:Array.isArray(m.content)?[{type:'text',text:blk}].concat(m.content):blk+String(m.content==null?'':m.content)});
+  return true;
+}
+/* PURE given the catalogue. The native tool list for a local chat is chosen once and kept, in the same order, for the
+   rest of the chat: the list is rendered into the very start of the prompt, so a list that follows each question
+   makes the model re-read everything. A tool the new question clearly needs and the list lacks is added at the end. */
+function lc60Tools(chat,picked,cat){
+  const byName=new Map((cat||[]).map(t=>[t.name,t]));
+  const now=(picked&&picked.list||[]).map(t=>t.name);
+  if(!chat)return picked;
+  let keep=(chat.nt60||[]).filter(n=>byName.has(n));
+  if(!keep.length)keep=now.slice();
+  else now.slice(0,3).forEach(n=>{if(!keep.includes(n)&&keep.length<32)keep.push(n);});
+  chat.nt60=keep;
+  return Object.assign({},picked,{list:keep.map(n=>byName.get(n)).filter(Boolean)});
+}
+/* The native tool call for a local model, streamed: the person sees it think and write, the silence limits do not
+   apply, and the answer is the same shape ntComplete returns. */
+async function nt60Complete(req,onUpdate){
+  const extra={};
+  if(req.tools&&req.tools.length){extra.tools=req.tools;extra.tool_choice=req.choice||NT.choice||'auto';if(NT.parallel===false)extra.parallel_tool_calls=false;}
+  const acc=await streamComplete({model:req.model,messages:req.messages,maxTokens:req.maxTokens,extra,noCache:true,shortOk:true,onWait:req.onWait},onUpdate,req.signal,'assistant');
+  const native=acc.nativeCalls||[];
+  const calls=native.map((c,i)=>({id:c.id||('call_'+i),type:'function',function:{name:c.name,arguments:typeof c.args==='string'?(c.args||'{}'):JSON.stringify(c.args||{})}}));
+  let content=String(acc.content||'');
+  if(native.length){const t=tc41FromNative(native),k=t?content.lastIndexOf(t):-1;if(k>=0)content=content.slice(0,k).trim();}
+  return{message:{role:'assistant',content,tool_calls:calls.length?calls:undefined,reasoning:(typeof thoughtOf==='function'?thoughtOf(acc):'')||''},
+    finish:acc.finishReason||'',usage:acc.usage||null,acc};
+}
+/* stored settings from before pass 60 carry the old 45 s stall default; it is cleared once (a value someone typed is kept) */
+function lc60Migrate(){
+  if(LOCALCFG.m60)return;
+  if(+LOCALCFG.stallSeconds===45)LOCALCFG.stallSeconds=0;
+  LOCALCFG.m60=1;saveLocalCfg();
+}
+function lc60Boot(){
+  lc60Migrate();
+  document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='asst-input')return;
+    try{const m=asstCfg().model;if(lc60Local(m))lc60Keep(m,'type');}catch(_){}},{passive:true});
+}
+
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
    A ChatGPT/Codex-shaped surface over everything already in this app. It is deliberately a
    FRONT END, not a new engine: every message runs through the same streamComplete, the same
@@ -69796,27 +70115,27 @@ function achatFork(chatId,index,opts){
       ?'Forked at your message — send again to have it answered differently.'
       :'Forked after that answer — continue from here.'};
 }
-function asstSystem(){
+function asstSystem(split){
+  /* pass 60: split=true returns {stable, volatile} — what is the same every turn, and what was picked for this message */
   const cfg=asstCfg(),m=asstMode();
-  const parts=[cfg.sys||m.sys];
-  if(cfg.persona)parts.push('HOW THE USER WANTS YOU TO WORK:\n'+cfg.persona);
+  const parts=[],S=[],V=[];const add=(t,vol)=>{if(!t)return;parts.push(t);(vol?V:S).push(t);};
+  add(cfg.sys||m.sys);
+  if(cfg.persona)add('HOW THE USER WANTS YOU TO WORK:\n'+cfg.persona);
   if(ASST.useSkills&&typeof skillsBlock==='function'){
-    const s=skillsBlock(sm52Small(cfg.model)?1200:6000,(achat()&&achat().msgs.filter(m=>m.role==='user').slice(-1)[0]||{}).content||'');if(s)parts.push(s);
+    const s=skillsBlock(sm52Small(cfg.model)?1200:6000,(achat()&&achat().msgs.filter(m=>m.role==='user').slice(-1)[0]||{}).content||'');add(s,1);
   }
   if(ASST.useBrain&&BRAIN.on){
-    const b=brainBlock(sm52Small(cfg.model)?1500:8000,(achat()&&achat().msgs.slice(-1)[0]||{}).content||'');
-    if(b)parts.push(b);
+    const b=brainBlock(sm52Small(cfg.model)?1500:8000,(achat()&&achat().msgs.slice(-1)[0]||{}).content||'');add(b,1);
   }
   if(ASST.useTools&&typeof connectorBlock==='function'){
-    const t=ASST.useTools===false?'':(sm52Small(cfg.model)?tc52Block(toolCatalog(),TC41.lastQuery):tc41Block(toolCatalog(),TC41.lastQuery));if(t)parts.push(t);
+    const t=ASST.useTools===false?'':(sm52Small(cfg.model)?tc52Block(toolCatalog(),TC41.lastQuery):tc41Block(toolCatalog(),TC41.lastQuery));add(t,1);
   }
-  if(sm52Small(cfg.model))return sm52Compact(parts);   /* pass 52: a small model gets the essentials only */
-  const st=styleBlock();if(st)parts.push(st);
-  const bc=harnessNotes((achat()&&achat().msgs.slice(-1)[0]||{}).content||'');
-  if(bc)parts.push(bc);
+  if(sm52Small(cfg.model)){const x=sm52Compact(parts);return split?{stable:x,volatile:''}:x;}   /* pass 52: a small model gets the essentials only */
+  add(styleBlock());
+  add(harnessNotes((achat()&&achat().msgs.slice(-1)[0]||{}).content||''),1);
   /* Generative UI: answers may carry live OpenUI widgets (toggle in the header, or the Generative UI tab). */
-  try{const g=genuiChatSystem();if(g)parts.push(g);}catch(_){}
-  return parts.filter(Boolean).join('\n\n');
+  try{add(genuiChatSystem());}catch(_){}
+  return split?{stable:S.join('\n\n'),volatile:V.join('\n\n')}:parts.filter(Boolean).join('\n\n');
 }
 /* One turn. Streams content and reasoning separately so the UI can show thinking as it
    happens, and surfaces every tool call as its own visible step rather than a silent gap. */
@@ -70040,6 +70359,7 @@ async function asstSend(text){
   if(cfg.temp!=null&&supports(cfg.model,'temperature'))opts.temperature=cfg.temp;
   if(cfg.effort&&(supports(cfg.model,'reasoning')||(typeof providerFor==='function'&&!!providerFor(cfg.model))))opts.reasoning={effort:cfg.effort};
   if(MEMT.notes&&MEMT.notes.length)opts.messages=memReinject(opts.messages,MEMT.notes);
+  if(lc60Local(cfg.model)){lc60Stable(opts);opts.onWait=t=>{slot.wait60=t;renderAsstStream();};}   /* pass 60: the same opening every turn, and the wait explained */
   if(cfg.web)opts.web={on:true,maxResults:6};
   /* pass 41: a model that supports function calling gets real tool_calls; a refusal falls back to the text protocol */
   if(nt41Eligible(cfg)){
@@ -75741,6 +76061,7 @@ function applyUI(){
   const active=$('.view.active');
   if(active){const id=active.id.replace(/^view-/,'');if(tabHidden(id))go(firstVisibleTab());}
   try{applyTabPos();shellApply36();}catch(_){}
+  try{ct60Apply();}catch(e){console.warn('[ct60]',e);}   /* pass 60: no theme leaves text unreadable */
 }
 const UI_TOKEN_LIST={
   '--bg':'Page background','--bg2':'Sunken background','--panel':'Panel','--panel2':'Card',
@@ -84978,7 +85299,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='d6a631e44a7bc736';
+const APP_BUILD='fa9b41b93451833f';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -88693,7 +89014,7 @@ async function boot(){
   bootSafe(cs55Boot);
   bootSafe(upd57Boot);
   bootSafe(pane57Boot);
-  bootSafe(fav58Init,ui59Boot,ld59Boot);
+  bootSafe(fav58Init,ui59Boot,ld59Boot,lc60Boot);
   cx59Boot().catch(e=>console.warn('[cx59] boot',e));
   bootSafe(pet58Boot);
   bootSafe(hub53Boot,flow53Boot,replay53Boot);
@@ -88887,7 +89208,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},sk55Want,sk55Auto,sk55Held,cs55Effort,cs55Turns,cs55Opts,cs55Err,cs55Models,uc55Plan,uc55Verdict,uc55Budget,get UC55(){return UC55},wos56Hue,wos56DockList,play56Doc,wos56SaverFor,WOS56_STARTERS,upd57Plan,upd57SelfUrl,spill54Set,gfx57Env,drag57Slot,drag57Vertical,drag57Dist,pane57Clamp,pane57Width,pane57Height,fav58List,fav58Without,pet58Clean,pet58Grid,pet58Frame,pet58Mood,replay58Chapters,replay58ThemeClean,replay58State,PET58_DEFAULTS,shellMode36,tabPosFor36,tabFace36,cx59Plan,cx59Align,cx59Chain,cx59Rules,cx59Anchors,cx59Check,cx59Digest,cx59Compose,cx59Extract,cx59Join,cx59Recall,cx59Fit,cx59Helper,cx59Split,CX59,CX59_MEM,cx59Says,SR59_ID,sr59Hard,sr59Score,sr59Order,sr59Bad,sr59Why,flow59Opts,flow59Next,flow59Ready,flow59Node,flow59Walk,flow59Copy,col59Bad,edge59,att59Kind,att59Sheet,att59Content,ATT59,HOLD59,menu59,ld59Html,ld59Steps,juice59Err,sc59Sum,SC59,MP59,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},sk55Want,sk55Auto,sk55Held,cs55Effort,cs55Turns,cs55Opts,cs55Err,cs55Models,uc55Plan,uc55Verdict,uc55Budget,get UC55(){return UC55},wos56Hue,wos56DockList,play56Doc,wos56SaverFor,WOS56_STARTERS,upd57Plan,upd57SelfUrl,spill54Set,gfx57Env,drag57Slot,drag57Vertical,drag57Dist,pane57Clamp,pane57Width,pane57Height,fav58List,fav58Without,pet58Clean,pet58Grid,pet58Frame,pet58Mood,replay58Chapters,replay58ThemeClean,replay58State,PET58_DEFAULTS,shellMode36,tabPosFor36,tabFace36,ct60Rgb,ct60Ratio,ct60Fit,ct60Apply,CT60,lc60Local,lc60Cap,lc60Time,lc60Steps,lc60NetErr,lc60SameServer,lc60Msg,lc60Reach,lc60Stable,lc60Tools,lc60WaitText,lc60Keep,nt60Complete,LC60,cx59Plan,cx59Align,cx59Chain,cx59Rules,cx59Anchors,cx59Check,cx59Digest,cx59Compose,cx59Extract,cx59Join,cx59Recall,cx59Fit,cx59Helper,cx59Split,CX59,CX59_MEM,cx59Says,SR59_ID,sr59Hard,sr59Score,sr59Order,sr59Bad,sr59Why,flow59Opts,flow59Next,flow59Ready,flow59Node,flow59Walk,flow59Copy,col59Bad,edge59,att59Kind,att59Sheet,att59Content,ATT59,HOLD59,menu59,ld59Html,ld59Steps,juice59Err,sc59Sum,SC59,MP59,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,
