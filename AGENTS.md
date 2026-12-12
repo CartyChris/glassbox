@@ -135,6 +135,13 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 61 (dev/pass61): Mac apps, iPhone apps and folders as attachments (`att61*`), read and never run.
+  - A picked `.app` arrives as `Name.app.zip` (Chrome and Safari zip packages); read it from the zip index
+    (`att61ZipIndex`), never `lxUnzip` the whole file. Only Info.plist, 4 KB of the executable and an Electron
+    `package.json` are inflated.
+  - Local calls keep only a probe's cap (≤16 tokens); the loop guard also watches thinking, and `lr48Run` never re-sends
+    a stream the guard stopped.
+
 - Pass 60 (dev/pass60): readable text in every theme (`ct60*`, `UI.readable`), local models uncapped and kept warm
   (`lc60*`, `nt60Complete`, LOCALCFG `outCap`, `timeCap`, `keepAlive`, `warm`, `agentSteps`, `m60`; chat key `nt60`).
   - Colour fixes go through `ct60Apply` (end of `applyUI`), not per element. Check with `pw/contrast60.mjs` (0 runs below 3:1).

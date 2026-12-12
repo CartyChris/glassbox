@@ -83,6 +83,12 @@ in, how to prove nothing broke, and how to ship. Per-pass rules are in [`AGENTS.
 
 ## What the latest passes added
 
+**Attach a Mac app or a whole folder (pass 61).** The + menu takes Mac apps (and iPhone .ipa files): GlassBox reads
+what the app is (name, version, which chips and macOS it needs, what it is built with, the permissions it asks for, the
+files it opens) and never runs it; even a 500 MB app is read in a moment. "A whole folder" attaches a project folder,
+and folders or apps can be dropped straight from Finder. Local thinking models are no longer given small caps they
+would spend thinking, and one that starts repeating itself while thinking is stopped instead of running on.
+
 **Readable in every theme, and local models that are not cut off (pass 60).** Every text colour is checked against its
 own theme where colours are applied, and only lightened or darkened when it falls short, so Paper, Sepia and custom
 themes stay readable, and so does the Generative UI code pane. The Living background now follows light themes. Local models

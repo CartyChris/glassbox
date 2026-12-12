@@ -3953,6 +3953,9 @@ html.hold59,html.hold59 body{-webkit-user-select:none!important;user-select:none
 .spl-empty,.spl-empty .help{color:#c9d0de}
 .spl-empty code{color:#e8ecf6;background:rgba(255,255,255,.08)}
 </style>
+<style id="ds61">
+.t40-menu,.menu59{max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}
+</style>
 </head>
 <body>
 <div id="app">
@@ -25361,7 +25364,7 @@ async function streamChat45({model,messages,system,stop,reasoning,maxTokens,temp
      no new information; a STALL is no tokens arriving at all (model paging in, swap thrash, or a
      runtime that died still holding the socket open). Neither is visible from inside the read
      loop, which happily blocks forever on a healthy-looking socket. */
-  let lastTokenAt=performance.now(),loopCheckedAt=0,watchdog=null;
+  let lastTokenAt=performance.now(),loopCheckedAt=0,loopThAt=0,watchdog=null;
   if(route.local&&LOCALCFG.stallSeconds>0){
     watchdog=setInterval(()=>{
       const st=stallCheck((acc.content||acc.reasoningPlain||acc.reasoning)?lastTokenAt:performance.now(),performance.now(),LOCALCFG.stallSeconds);
@@ -25442,6 +25445,21 @@ async function streamChat45({model,messages,system,stop,reasoning,maxTokens,temp
           if(sc.loop){
             acc.degenerated=sc;acc.finishReason='loop';
             acc.intervention=loopIntervention(sc,route.runtime,body);
+            logEvent('guard',{reason:'degeneration',msg:acc.intervention.reason});
+            notify2('guard','Local model was circling',acc.intervention.reason,{view:'local'});
+            try{reader.cancel();}catch(_){}
+            return finish();
+          }
+        }
+        /* pass 61: the answer guard does not look inside thinking, and with no cap a model circling there ran until
+           Ollama's context filled. Stricter than the answer guard — the same passage five times, 300+ characters in
+           all — so reasoning that revisits a step is never stopped. */
+        if(route.local&&LOCALCFG.loopGuard&&String(acc.reasoningPlain||'').length-loopThAt>800){
+          loopThAt=String(acc.reasoningPlain||'').length;
+          const sc=loopScan(acc.reasoningPlain,{minReps:5,minSpan:300});
+          if(sc.loop){
+            acc.degenerated=sc;acc.finishReason='loop';
+            acc.intervention=loopIntervention(sc,route.runtime,body);acc.intervention.reason='It was repeating itself while thinking. '+acc.intervention.reason;
             logEvent('guard',{reason:'degeneration',msg:acc.intervention.reason});
             notify2('guard','Local model was circling',acc.intervention.reason,{view:'local'});
             try{reader.cancel();}catch(_){}
@@ -36648,10 +36666,10 @@ function gauntletCases(g){
     antiWhat:'and pale text on a dark theme is brightened, not darkened',
     anti:()=>{const c=g.ct60Fit(g.ct60Rgb('#3a3f4a'),[g.ct60Rgb('#0b0d12')],4.5);return !!c&&c[0]>0x3a;},antiExpect:v=>v===true});
   add({id:'local-models-run-uncapped',sub:'local runtimes',uses:['lc60Cap','lc60Time','lc60Steps'],
-    what:'a local model gets no output cap, no time limit and a long step budget unless Local sets them; a short format cap a feature asked for is kept',
-    run:()=>{const a=g.lc60Cap({max_tokens:4000},{outCap:0}),b=g.lc60Cap({max_tokens:200},{outCap:0}),c=g.lc60Cap({max_tokens:4000},{outCap:8000}),d=g.lc60Cap({},{outCap:1024});
-      return [a.max_tokens===undefined,b.max_tokens,c.max_tokens,d.max_tokens,g.lc60Time({timeCap:0}),g.lc60Time({timeCap:0},30),g.lc60Steps(true,12,{agentSteps:40}),g.lc60Steps(false,12,{}),g.lc60Steps(false,50,{})].join('|');},
-    expect:v=>v==='true|200|4000|1024|0|30|40|12|30',
+    what:'a local model gets no output cap, no time limit and a long step budget unless Local sets them; only a probe\'s tiny cap is kept',
+    run:()=>{const a=g.lc60Cap({max_tokens:4000},{outCap:0}),b=g.lc60Cap({max_tokens:200},{outCap:0}),e=g.lc60Cap({max_tokens:4},{outCap:0}),c=g.lc60Cap({max_tokens:4000},{outCap:8000}),d=g.lc60Cap({},{outCap:1024});
+      return [a.max_tokens===undefined,b.max_tokens===undefined,e.max_tokens,c.max_tokens,d.max_tokens,g.lc60Time({timeCap:0}),g.lc60Time({timeCap:0},30),g.lc60Steps(true,12,{agentSteps:40}),g.lc60Steps(false,12,{}),g.lc60Steps(false,50,{})].join('|');},
+    expect:v=>v==='true|true|4|4000|1024|0|30|40|12|30',
     antiWhat:'and a cap you set is a real cap',
     anti:()=>g.lc60Cap({max_tokens:9000},{outCap:2048}).max_tokens,antiExpect:v=>v===2048});
   add({id:'local-unreachable-explained',sub:'local runtimes',uses:['lc60Msg','lc60SameServer','lc60NetErr'],
@@ -36671,6 +36689,15 @@ function gauntletCases(g){
     expect:v=>v==='read,write/read,write,math',
     antiWhat:'and a tool that no longer exists drops out',
     anti:()=>g.lc60Tools({nt60:['gone','read']},{list:[{name:'read'}]},[{name:'read'}]).list.map(t=>t.name).join(','),antiExpect:v=>v==='read'});
+  add({id:'mac-app-read-not-run',sub:'attachments',uses:['att61Plist','att61Arch'],
+    what:'a Mac app is read from its Info.plist (binary or XML) and its executable header: name, version, permissions and chips, never run',
+    run:()=>{const bin=Uint8Array.from(atob('YnBsaXN0MDDWAQIDBAUGBwgJCgsPU0JpZ1xDRkJ1bmRsZU5hbWVfEBpDRkJ1bmRsZVNob3J0VmVyc2lvblN0cmluZ18QFkxTTWluaW11bVN5c3RlbVZlcnNpb25RTl8QHE5TTWljcm9waG9uZVVzYWdlRGVzY3JpcHRpb24SAAERcFNGb29TMi4xVDEyLjCjDA0OEAEJI0AEAAAAAAAAW1RvIGhlYXIgeW91CBUZJkNcXn2ChoqPk5WWnwAAAAAAAAEBAAAAAAAAABAAAAAAAAAAAAAAAAAAAACr'),c=>c.charCodeAt(0));
+      const p=g.att61Plist(bin),x=g.att61Plist(new TextEncoder().encode('<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleName</key><string>Bar</string><key>MinimumOSVersion</key><string>17.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array></dict></plist>'));
+      const fat=new Uint8Array(48);const dv=new DataView(fat.buffer);dv.setUint32(0,0xCAFEBABE);dv.setUint32(4,2);dv.setUint32(8,0x0100000C);dv.setUint32(28,0x01000007);
+      return [p.CFBundleName,p.CFBundleShortVersionString,p.LSMinimumSystemVersion,p.N.join(','),p.NSMicrophoneUsageDescription,p.Big,x.CFBundleName,x.UIDeviceFamily.join(','),g.att61Arch(fat).join('+')].join('|');},
+    expect:v=>v==='Foo|2.1|12.0|1,true,2.5|To hear you|70000|Bar|1,2|Apple silicon+Intel',
+    antiWhat:'and an Intel-only program says so',
+    anti:()=>{const t=new Uint8Array(8);const dv=new DataView(t.buffer);dv.setUint32(0,0xCFFAEDFE);dv.setUint32(4,0x01000007,true);return g.att61Arch(t).join();},antiExpect:v=>v==='Intel'});
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -43325,6 +43352,8 @@ const GAUNTLET_SABOTAGE=[
   {id:'local-capped-again',export:'lc60Cap',why:'local answers are cut at the cloud budget cap',broken:()=>b=>b},
   {id:'local-falls-back-to-itself',export:'lc60SameServer',why:'a refused Ollama falls back to itself and fails twice as slowly',broken:()=>()=>false},
   {id:'local-tools-reshuffle',export:'lc60Tools',why:'the tool list follows each question, so the model re-reads the whole prompt',broken:()=>(c,p)=>p},
+  {id:'mac-app-plist-unread',export:'att61Plist',why:'an attached app arrives with no name, version or permissions',broken:()=>()=>({})},
+  {id:'mac-app-arch-blind',export:'att61Arch',why:'an attached app no longer says which chips it runs on',broken:()=>()=>[]},
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
   {id:'junk-sweep-noop',export:'storageJunkSweep',why:'the WebKit residue stays in storage',broken:()=>()=>false},
@@ -63854,7 +63883,7 @@ async function lr48Run(a,onUpdate,signal,label){
     const stalled=!!(acc&&acc.stalled),empty=!String(text).trim();
     last=acc?Object.assign(acc,{content:text}):last;
     if(!err&&!stalled&&!empty){partial=text;break;}
-    if(!local||!String(text).trim()){if(!err&&empty&&attempt<1&&local){continue;}break;}   /* nothing to carry on from */
+    if(!local||!String(text).trim()){if(!err&&empty&&attempt<1&&local&&!(acc&&acc.degenerated)){continue;}break;}   /* pass 61 */   /* nothing to carry on from */
     partial=text;rec.notes.push((stalled?'stalled':err?'failed ('+String(err.message||err).slice(0,80)+')':'ended empty')+' after '+text.length+' characters — re-prompted to continue');
     if(attempt>=LR48.tries)break;
     try{toast((stalled?'The model went quiet':'The answer broke off')+' — asking it to continue from where it stopped',3500);}catch(_){}
@@ -69402,6 +69431,8 @@ async function att59Zip(f,kind){
 }
 async function att59Read(f){
   const kind=att59Kind(f.name,f.type);let r;
+  if(kind==='zip'){const app=await att61FromZip(f);if(app)return {id:uid(),name:f.name.replace(/\.app\.zip$/i,'.app'),size:f.size,kind:app.kind,text:String(app.text).slice(0,ATT59_MAX.text)};}   /* pass 61 */
+  {const e=att59Ext(f.name),why={app:'it is a Mac app, which is a folder — drag it from Finder onto the message box, or use + → An app or project',dmg:'it is a disk image — open it, then drag the app inside onto the message box',pkg:'it is an installer — install it (or open it), then attach the app it installs',mpkg:'it is an installer — install it (or open it), then attach the app it installs'}[e];if(why)throw new Error(why);}
   if(f.size>ATT59_MAX.file)throw new Error('over '+lxBytes(ATT59_MAX.file));
   if(kind==='image')r=await att59Image(f);else if(kind==='video')r=await att59Video(f);else if(kind==='audio')r=await att59Audio(f);
   else if(kind==='zip'||kind==='xlsx'||kind==='pptx')r=await att59Zip(f,kind);
@@ -69424,11 +69455,12 @@ async function att59Add(files){
 function att59Pick(accept,capture){const f=document.createElement('input');f.type='file';f.multiple=!capture;if(accept)f.accept=accept;if(capture)f.setAttribute('capture',capture);
   f.style.display='none';document.body.appendChild(f);f.onchange=()=>{att59Add(f.files);f.remove();};f.click();setTimeout(()=>f.remove(),120000);}
 function att59Items(){
-  const it=[{ic:'paperclip',l:'Files',d:'documents, sheets, slides, code — anything',run:()=>att59Pick('')},
+  const it=[{ic:'paperclip',l:'Files',d:'documents, sheets, slides, code, Mac apps — anything',run:()=>att59Pick('')},
     {ic:'sparkles',l:'Photos and videos',d:'the model sees them',run:()=>att59Pick('image/*,video/*')}];
   if(matchMedia('(pointer:coarse)').matches)it.push({ic:'zap',l:'Take a photo',d:'with the camera',run:()=>att59Pick('image/*','environment')});
   it.push({ic:'volume-2',l:'Songs and recordings',d:'audio the model can listen to',run:()=>att59Pick('audio/*')},
-    {ic:'code',l:'An app or project',d:'a .zip, an .html app, source files',run:()=>att59Pick('.zip,.html,.htm,.js,.ts,.jsx,.tsx,.py,.json,.apk,.ipa,.jar')});
+    {ic:'code',l:'An app or project',d:'a Mac app, .zip, .ipa or .html app — read, never run',run:()=>att59Pick('.app,.zip,.ipa,.html,.htm,.js,.ts,.jsx,.tsx,.py,.json,.apk,.jar,.dmg,.pkg')},
+    {ic:'layers',l:'A whole folder',d:'a project folder and every text file in it',run:att61PickDir});   /* pass 61 */
   if((CREATIONS||[]).length)it.push({ic:'layers',l:'Something you made here',d:'from Creations',run:att59Creation});
   return it;
 }
@@ -69437,7 +69469,7 @@ function att59Creation(){
   openModal(`<h3 style="margin-top:0">Attach something you made</h3><div class="t40-pick">${cs.map((c,k)=>`<button type="button" class="btn ghost" data-c59="${k}">${esc(c.title||'Untitled')} <small class="muted">${esc(c.type||'')}</small></button>`).join('')}</div>`);
   $$('[data-c59]').forEach(b=>b.onclick=()=>{const c=cs[+b.dataset.c59];const fl=c.files||{};T40.ctx.push({id:uid(),kind:'text',name:c.title||'creation',text:Object.entries(fl).map(([p,t])=>'--- '+p+' ---\n'+(typeof t==='string'?t:JSON.stringify(t))).join('\n\n').slice(0,ATT59_MAX.text)});closeModal();ctx40Render();});
 }
-const ATT59_IC={video:'zap',audio:'volume-2',zip:'layers',text:'file-text',pdf:'file-text',docx:'file-text',xlsx:'layers',pptx:'layers',busy:'loader-circle'};
+const ATT59_IC={app:'code',folder:'layers',video:'zap',audio:'volume-2',zip:'layers',text:'file-text',pdf:'file-text',docx:'file-text',xlsx:'layers',pptx:'layers',busy:'loader-circle'};
 function att59Busy(){const b=T40.ctx.some(a=>a.kind==='busy');if(b)toast('Still reading what you attached…',1800);return b;}
 function att59Chips(){
   return T40.ctx.map((a,k)=>`<span class="att59-i">${a.thumb?`<img src="${a.thumb}" alt="">`:`<span class="att59-ic">${ic40(ATT59_IC[a.kind]||'paperclip',a.kind==='busy'?'spin40':'')}</span>`}<span class="n"><b>${esc(a.name)}</b><small>${a.kind==='busy'?'reading…':a.imgs?(a.kind==='video'?'video':'picture'):a.kind==='audio'?'audio, '+(a.secs||0)+' s':fmtTok40(Math.round(String(a.text||'').length/4))+' tokens'}</small></span><button type="button" data-t40unatt="${k}" aria-label="Remove ${esc(a.name)}">✕</button></span>`).join('');
@@ -69500,7 +69532,7 @@ function att59Init(){
   document.addEventListener('paste',e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(!fs.length||!/^(home-input|asst-input)$/.test((document.activeElement||{}).id||''))return;e.preventDefault();att59Add(fs);});
   document.addEventListener('dragover',e=>{if(!box(e)||![...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files'))return;e.preventDefault();const c=document.querySelector('.view.active .cmp40');if(c)c.classList.add('drop59');});
   document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.querySelectorAll('.drop59').forEach(x=>x.classList.remove('drop59'));});
-  document.addEventListener('drop',e=>{document.querySelectorAll('.drop59').forEach(x=>x.classList.remove('drop59'));if(!box(e))return;const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])];if(!fs.length)return;e.preventDefault();att59Add(fs);});
+  document.addEventListener('drop',e=>{document.querySelectorAll('.drop59').forEach(x=>x.classList.remove('drop59'));if(!box(e))return;if(att61Drop(e.dataTransfer)){e.preventDefault();return;}const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])];if(!fs.length)return;e.preventDefault();att59Add(fs);});
 }
 function ui59Boot(){
   layout59Build();hold59Init();att59Init();
@@ -69847,8 +69879,8 @@ const lc60Local=m=>{try{return LC60_RUNTIMES.has(runtimeOf(m));}catch(_){return 
 function lc60Cap(body,cfg){
   const cap=+((cfg||{}).outCap)||0;
   if(cap>0){body.max_tokens=body.max_tokens?Math.min(+body.max_tokens,cap):cap;return body;}
-  if(body.max_tokens!=null&&+body.max_tokens>=1500)delete body.max_tokens;   // ponytail: 1500 splits "format" from "budget" caps; a per-call flag if a feature ever needs a big hard cap
-  if(body.max_completion_tokens!=null&&+body.max_completion_tokens>=1500)delete body.max_completion_tokens;
+  if(body.max_tokens!=null&&+body.max_tokens>16)delete body.max_tokens;   // pass 61: only a probe's cap ("Say OK") stays — a thinking model spent a format cap thinking and answered nothing   // ponytail: 1500 splits "format" from "budget" caps; a per-call flag if a feature ever needs a big hard cap
+  if(body.max_completion_tokens!=null&&+body.max_completion_tokens>16)delete body.max_completion_tokens;
   return body;
 }
 /* PURE. The total time a local call may take: what Local sets (0 = as long as it takes). A caller's own explicit
@@ -70003,6 +70035,211 @@ function lc60Boot(){
   lc60Migrate();
   document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='asst-input')return;
     try{const m=asstCfg().model;if(lc60Local(m))lc60Keep(m,'type');}catch(_){}},{passive:true});
+}
+
+/* ═══════════════════ PASS 61 · Mac apps and folders as attachments ═══════════════════
+   A Mac app is a folder (Name.app/Contents/…). Chrome and Safari zip it when it is picked in a file picker
+   (Name.app.zip), and a drop from Finder arrives as a directory. Either way it is READ, never run: its
+   Info.plist, the chips its program is built for, what it is built with, the permissions it asks for and its
+   layout. Binaries are never sent to a model. A zip is read from its index, so a 500 MB app is never loaded. */
+const ATT61_CPU={7:'Intel 32-bit',0x01000007:'Intel',12:'ARM 32-bit',0x0100000C:'Apple silicon',0x0200000C:'arm64_32'};
+const ATT61_MAX_FILES=60000;
+const ATT61_APP=/^(.*?\.app)\/(?:Contents\/)?Info\.plist$/;
+
+/* PURE. A binary property list (bplist00) as a plain value. Bounded: a crafted file cannot recurse or fan out forever. */
+function att61Bplist(u){
+  const dv=new DataView(u.buffer,u.byteOffset,u.byteLength),t=u.length-32;
+  if(t<8)throw new Error('binary plist too short');
+  const oSize=u[t+6],rSize=u[t+7],num=Number(dv.getBigUint64(t+8)),top=Number(dv.getBigUint64(t+16)),tab=Number(dv.getBigUint64(t+24));
+  if(!oSize||!rSize||top>=num||tab+num*oSize>t)throw new Error('bad binary plist');
+  const int=(at,n)=>{let v=0;for(let i=0;i<n;i++)v=v*256+u[at+i];return v;};
+  const lat=new TextDecoder('latin1');let budget=20000;
+  const obj=(i,d)=>{
+    if(d>40||--budget<0)throw new Error('plist too deep');
+    let at=int(tab+i*oSize,oSize);const m=u[at],hi=m>>4,lo=m&15;
+    const len=()=>{if(lo<15){at+=1;return lo;}const n=1<<(u[at+1]&15),v=int(at+2,n);at+=2+n;return v;};
+    switch(hi){
+      case 0:return lo===8?false:lo===9?true:null;
+      case 1:return lo===3?Number(dv.getBigInt64(at+1)):int(at+1,1<<lo);
+      case 2:return lo===2?dv.getFloat32(at+1):dv.getFloat64(at+1);
+      case 3:return new Date((dv.getFloat64(at+1)+978307200)*1000).toISOString();
+      case 4:return '('+len()+' bytes of data)';
+      case 5:{const n=len();return lat.decode(u.subarray(at,at+n));}
+      case 6:{const n=len();let s='';for(let k=0;k<n;k++)s+=String.fromCharCode(dv.getUint16(at+2*k));return s;}
+      case 8:return int(at+1,lo+1);
+      case 10:{const n=len();return Array.from({length:n},(_,k)=>obj(int(at+k*rSize,rSize),d+1));}
+      case 13:{const n=len(),o={};for(let k=0;k<n;k++)o[obj(int(at+k*rSize,rSize),d+1)]=obj(int(at+(n+k)*rSize,rSize),d+1);return o;}
+    }
+    return null;
+  };
+  return obj(top,0);
+}
+/* PURE. A property list, XML or binary, as a plain value. */
+function att61Plist(bytes){
+  const u=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+  if(u.length>=8&&String.fromCharCode(...u.subarray(0,8))==='bplist00')return att61Bplist(u);
+  const doc=new DOMParser().parseFromString(new TextDecoder().decode(u),'application/xml'),root=doc.querySelector('plist>*');
+  if(!root)throw new Error('not a property list');
+  const val=n=>{switch(n.tagName){
+    case 'dict':{const o={},k=[...n.children];for(let i=0;i+1<k.length;i+=2)o[k[i].textContent]=val(k[i+1]);return o;}
+    case 'array':return [...n.children].map(val);
+    case 'true':return true;case 'false':return false;
+    case 'integer':return parseInt(n.textContent,10);case 'real':return parseFloat(n.textContent);
+    case 'data':return '(data)';default:return n.textContent;}};
+  return val(root);
+}
+/* PURE. Which chips a program is built for, from the first bytes of its executable (Mach-O, thin or universal). */
+function att61Arch(b){
+  const u=b instanceof Uint8Array?b:new Uint8Array(b);if(u.length<8)return [];
+  const dv=new DataView(u.buffer,u.byteOffset,u.byteLength),m=dv.getUint32(0),name=c=>ATT61_CPU[c]||('cpu type '+c);
+  if(m===0xCAFEBABE||m===0xCAFEBABF){const w=m===0xCAFEBABF?32:20,n=Math.min(dv.getUint32(4),16),out=[];
+    for(let i=0;i<n&&12+i*w<=u.length;i++)out.push(name(dv.getUint32(8+i*w)));return out;}
+  if(m===0xCFFAEDFE||m===0xCEFAEDFE)return [name(dv.getUint32(4,true))];
+  if(m===0xFEEDFACF||m===0xFEEDFACE)return [name(dv.getUint32(4))];
+  return [];
+}
+
+/* A zip read from its index: path → {size, read(n)}. Only what is asked for is inflated, and only as far as asked. */
+async function att61ZipIndex(blob){
+  const tn=Math.min(blob.size,65557),tail=new Uint8Array(await blob.slice(blob.size-tn).arrayBuffer()),tv=new DataView(tail.buffer);
+  let e=-1;for(let i=tail.length-22;i>=0;i--)if(tv.getUint32(i,true)===0x06054b50){e=i;break;}
+  if(e<0)throw new Error('not a zip');
+  let n=tv.getUint16(e+10,true),cdSize=tv.getUint32(e+12,true),cdOff=tv.getUint32(e+16,true);
+  if((n===0xFFFF||cdOff===0xFFFFFFFF)&&e>=20&&tv.getUint32(e-20,true)===0x07064b50){   // zip64
+    const z=Number(tv.getBigUint64(e-12,true)),r=new DataView(await blob.slice(z,z+56).arrayBuffer());
+    n=Number(r.getBigUint64(32,true));cdSize=Number(r.getBigUint64(40,true));cdOff=Number(r.getBigUint64(48,true));}
+  const cd=new Uint8Array(await blob.slice(cdOff,cdOff+cdSize).arrayBuffer()),dv=new DataView(cd.buffer),dec=new TextDecoder(),out=new Map();
+  for(let p=0,k=0;k<n&&p+46<=cd.length&&dv.getUint32(p,true)===0x02014b50;k++){
+    const method=dv.getUint16(p+10,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);
+    let csize=dv.getUint32(p+20,true),usize=dv.getUint32(p+24,true),off=dv.getUint32(p+42,true);
+    const name=dec.decode(cd.subarray(p+46,p+46+nl));
+    for(let q=p+46+nl,end=q+xl;q+4<=end;){const id=dv.getUint16(q,true),sz=dv.getUint16(q+2,true);
+      if(id===1){let r=q+4;if(usize===0xFFFFFFFF){usize=Number(dv.getBigUint64(r,true));r+=8;}if(csize===0xFFFFFFFF){csize=Number(dv.getBigUint64(r,true));r+=8;}if(off===0xFFFFFFFF)off=Number(dv.getBigUint64(r,true));}
+      q+=4+sz;}
+    p+=46+nl+xl+cl;
+    if(!name.endsWith('/'))out.set(name,{size:usize,read:m=>att61ZipRead(blob,off,method,csize,usize,m)});
+  }
+  return out;
+}
+async function att61ZipRead(blob,off,method,csize,usize,max){
+  const h=new DataView(await blob.slice(off,off+30).arrayBuffer()),start=off+30+h.getUint16(26,true)+h.getUint16(28,true);
+  const raw=blob.slice(start,start+csize),want=Math.min(max||usize,usize);
+  if(method===0)return new Uint8Array(await raw.slice(0,want).arrayBuffer());
+  if(method!==8)throw new Error('zip compression method '+method);
+  const rd=raw.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),parts=[];let got=0;
+  while(got<want){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;}
+  rd.cancel().catch(()=>{});
+  const u=new Uint8Array(Math.min(got,want));let o=0;for(const v of parts){if(o>=u.length)break;const t=v.subarray(0,u.length-o);u.set(t,o);o+=t.length;}
+  return u;
+}
+/* Files from a folder picker → path → {size, read(n)}. */
+const att61FromFiles=fs=>new Map([...fs].map(f=>[f.webkitRelativePath||f.name,{size:f.size,read:m=>f.slice(0,m||f.size).arrayBuffer().then(b=>new Uint8Array(b))}]));
+/* A folder dropped from Finder (a FileSystemDirectoryEntry) → the same map, walked breadth-first and bounded. */
+async function att61FromEntry(root,cap){
+  cap=cap||ATT61_MAX_FILES;const map=new Map(),q=[[root,root.name]];
+  const ls=d=>new Promise(res=>{const r=d.createReader(),all=[];const step=()=>r.readEntries(b=>{if(!b.length)return res(all);all.push(...b);step();},()=>res(all));step();});
+  while(q.length&&map.size<cap){const [d,p]=q.shift();
+    for(const k of await ls(d)){const kp=p+'/'+k.name;if(LX_JUNK.test(kp+(k.isDirectory?'/':'')))continue;
+      if(k.isDirectory)q.push([k,kp]);
+      else if(map.size<cap)map.set(kp,{size:null,read:m=>new Promise((a,b)=>k.file(a,b)).then(f=>(m?f.slice(0,m):f).arrayBuffer()).then(b=>new Uint8Array(b))});}}
+  return map;
+}
+
+const att61Words=k=>k.replace(/^NS|UsageDescription$/g,'').replace(/([a-z])([A-Z])/g,'$1 $2');
+const ATT61_BUILT=[[/Electron Framework\.framework\//,'Electron (Chromium + Node.js)'],[/Chromium Embedded Framework\.framework\//,'CEF (embedded Chromium)'],
+  [/(FlutterMacOS|Flutter)\.framework\//,'Flutter'],[/(^|\/)Qt\w*\.framework\/|libqcocoa/,'Qt'],[/Python\.framework\/|\/lib\/python3\.\d+\//,'Python'],
+  [/Contents\/(Java|runtime|PlugIns\/(jdk|jre)[^/]*)\//,'Java'],[/UnityPlayer|\/Data\/Managed\/UnityEngine/,'Unity'],[/MonoBundle\/|Xamarin|Microsoft\.Maui/,'.NET'],
+  [/Contents\/Resources\/app\.asar$/,'an app.asar bundle'],[/libwebview|WebView2|tauri/i,'Tauri']];
+/* An Electron app's package.json, from inside app.asar (header JSON, then the files). Bounded and best-effort. */
+async function att61Asar(ent){
+  try{const h=new DataView((await ent.read(16)).buffer),n=h.getUint32(4,true),jl=h.getUint32(12,true);
+    if(jl>16e6)return null;const all=await ent.read(16+jl),hdr=JSON.parse(new TextDecoder().decode(all.subarray(16,16+jl))),pj=hdr.files&&hdr.files['package.json'];
+    if(!pj||pj.size>200000)return null;
+    const at=8+n+(+pj.offset);if(at+pj.size>64e6)return null;   // ponytail: reads from the start; a deep package.json in a huge asar is skipped
+    const b=await ent.read(at+pj.size);return new TextDecoder().decode(b.subarray(at,at+pj.size));
+  }catch(_){return null;}
+}
+/* What an app is, in words a model can use. Reads Info.plist, the executable's first 4 KB, and (Electron) package.json. */
+async function att61AppText(map,root){
+  const ios=!map.has(root+'/Contents/Info.plist'),C=root+(ios?'/':'/Contents/'),all=[...map.keys()].filter(k=>k.startsWith(root+'/'));
+  let p={},perr='';try{p=att61Plist(await map.get(C+'Info.plist').read())||{};}catch(e){perr=String(e&&e.message||e);}
+  const kids=pre=>[...new Set(all.filter(k=>k.startsWith(pre)).map(k=>k.slice(pre.length).split('/')[0]))].filter(Boolean);
+  const exe=p.CFBundleExecutable&&map.get(C+(ios?'':'MacOS/')+p.CFBundleExecutable);
+  let arch=[];try{arch=exe?att61Arch(await exe.read(4096)):[];}catch(_){}
+  const fw=kids(C+'Frameworks/'),plug=kids(C+'PlugIns/'),res=kids(C+'Resources/'),langs=res.filter(n=>/\.lproj$/.test(n)).map(n=>n.slice(0,-6)).filter(n=>n!=='Base');
+  const built=ATT61_BUILT.filter(([re])=>all.some(k=>re.test(k))).map(([,w])=>w);
+  if(!ios&&p.UIDeviceFamily)built.push('Mac Catalyst (an iPad app on the Mac)');
+  const L=[];const add=(k,v)=>{if(v!=null&&v!==''&&!(Array.isArray(v)&&!v.length))L.push(k+': '+(Array.isArray(v)?v.join(', '):v));};
+  const nm=p.CFBundleDisplayName||p.CFBundleName||root.split('/').pop().replace(/\.app$/,'');
+  L.push((ios?'iPhone/iPad app':'Mac app')+': '+nm+'  ('+root.split('/').pop()+')');
+  add('Bundle id',p.CFBundleIdentifier);
+  add('Version',[p.CFBundleShortVersionString,p.CFBundleVersion&&p.CFBundleVersion!==p.CFBundleShortVersionString?'build '+p.CFBundleVersion:''].filter(Boolean).join(' · '));
+  add('Needs',ios?(p.MinimumOSVersion&&'iOS '+p.MinimumOSVersion+' or later'):(p.LSMinimumSystemVersion&&'macOS '+p.LSMinimumSystemVersion+' or later'));
+  add('Runs on',arch.length?[...new Set(arch)].join(' + ')+(new Set(arch).size>1?' (universal)':''):exe?'(the executable is a script or an unknown format)':null);
+  add('Built with',built);
+  if(fw.includes('Sparkle.framework'))add('Updates','itself, with Sparkle');
+  add('Category',String(p.LSApplicationCategoryType||'').replace(/^public\.app-category\./,'').replace(/-/g,' '));
+  if(p.LSUIElement===true||p.LSUIElement==='1')add('Shows as','a menu-bar app (no Dock icon)');
+  add('Asks permission for',Object.keys(p).filter(k=>/^NS\w+UsageDescription$/.test(k)).map(k=>att61Words(k)+' — “'+String(p[k]).slice(0,160)+'”'));
+  add('Opens',(p.CFBundleDocumentTypes||[]).map(d=>(d.CFBundleTypeName||'')+((d.CFBundleTypeExtensions||d.LSItemContentTypes||[]).length?' ('+(d.CFBundleTypeExtensions||d.LSItemContentTypes).slice(0,8).join(', ')+')':'')).filter(Boolean).slice(0,20));
+  add('Links it handles',[].concat(...(p.CFBundleURLTypes||[]).map(u=>(u.CFBundleURLSchemes||[]).map(x=>x+'://'))).slice(0,20));
+  add('Frameworks ('+fw.length+')',fw.slice(0,40));
+  add('Extensions and plug-ins',plug.slice(0,30));
+  add('Helper apps',[...new Set(all.map(k=>(k.slice(root.length+1).match(/^(?:.*\/)?([^/]+\.app)\//)||[])[1]).filter(Boolean))].slice(0,20));
+  add('Languages',langs.slice(0,60));
+  add('Signed',map.has(C+'_CodeSignature/CodeResources')?'yes — it carries a code signature (not verified here)':'no code signature found');
+  if(map.has(C+'_MASReceipt/receipt'))add('From','the Mac App Store');
+  add('Copyright',p.NSHumanReadableCopyright);
+  const sizes=all.map(k=>map.get(k).size);
+  if(sizes.every(x=>x!=null)){const tot=sizes.reduce((a,b)=>a+b,0),by=new Map();all.forEach((k,i)=>{const t=k.slice(C.length).split('/')[0];by.set(t,(by.get(t)||0)+sizes[i]);});
+    add('Size',lxBytes(tot)+' in '+all.length.toLocaleString()+' files — '+[...by].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([t,n])=>t+' '+lxBytes(n)).join(', '));}
+  else add('Files',all.length.toLocaleString()+(all.length>=ATT61_MAX_FILES?'+ (stopped counting)':''));
+  if(perr)add('Info.plist','could not be read ('+perr+')');
+  const asar=map.get(C+'Resources/app.asar'),pj=map.get(C+'Resources/app/package.json');
+  const pkg=asar?await att61Asar(asar):pj&&pj.size<200000?new TextDecoder().decode(await pj.read()):null;
+  let out=L.join('\n')+'\n\nRead, not run: GlassBox never opens or runs an app you attach, and its binaries are not sent.';
+  out+='\n\n--- Info.plist ---\n'+JSON.stringify(p,null,1).slice(0,14000);
+  if(pkg)out+='\n\n--- package.json (the app\'s own, from '+(asar?'app.asar':'Resources/app')+') ---\n'+pkg.slice(0,20000);
+  return out;
+}
+/* A plain folder: the layout and its text files, like a zip. */
+async function att61FolderText(map){
+  const all=[...map.keys()].filter(p=>!LX_JUNK.test(p)).sort((a,b)=>a.split('/').length-b.split('/').length||a.localeCompare(b));
+  const sz=k=>map.get(k).size,known=all.every(k=>sz(k)!=null);
+  let out='Folder ('+all.length.toLocaleString()+' files'+(known?', '+lxBytes(all.reduce((a,k)=>a+sz(k),0)):'')+'):\n'+all.slice(0,300).map(k=>'  '+k+(sz(k)!=null?'  '+lxBytes(sz(k)):'')).join('\n')+(all.length>300?'\n  …':''),n=0,left=0;
+  const code=all.filter(k=>lxIsText(k)&&!(sz(k)>120000)&&!/(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$|\.min\.(js|css)$/.test(k));
+  const dec=new TextDecoder();
+  for(const k of code){if(out.length>90000){left++;continue;}const b=await map.get(k).read(120001);if(b.length>120000)continue;out+='\n\n--- '+k+' ---\n'+dec.decode(b);n++;}
+  return out+(left?'\n\n('+left+' more text files are in the folder but not shown)':'');
+}
+/* PURE-ish. A map of files → one attachment: an app (or several) when there is one, else the folder. */
+async function att61Describe(map){
+  const roots=[...new Set([...map.keys()].map(k=>(k.match(ATT61_APP)||[])[1]).filter(Boolean))];
+  const top=roots.filter(r=>!roots.some(o=>o!==r&&r.startsWith(o+'/'))).sort((a,b)=>a.length-b.length);
+  if(!top.length)return {kind:'folder',text:await att61FolderText(map)};
+  const parts=[];for(const r of top.slice(0,4))parts.push(await att61AppText(map,r));
+  return {kind:'app',text:parts.join('\n\n')+(top.length>4?'\n\n('+(top.length-4)+' more apps are inside but not described)':'')};
+}
+/* A zip that holds an app (Name.app.zip from a file picker, an .ipa) → the app; any other zip → null (read as before). */
+async function att61FromZip(f){
+  let idx;try{idx=await att61ZipIndex(f);}catch(_){return null;}
+  return [...idx.keys()].some(k=>ATT61_APP.test(k))?att61Describe(idx):null;
+}
+/* One attachment chip while it is read, like att59Add. */
+async function att61Add(name,mapP){
+  const hold={id:uid(),name,kind:'busy',text:''};T40.ctx.push(hold);ctx40Render();
+  try{const d=await att61Describe(await mapP),i=T40.ctx.indexOf(hold);if(i>=0)T40.ctx[i]={id:hold.id,name,size:null,kind:d.kind,text:d.text.slice(0,ATT59_MAX.text)};}
+  catch(e){const i=T40.ctx.indexOf(hold);if(i>=0)T40.ctx.splice(i,1);toast(name+' could not be read: '+String(e&&e.message||e),4200);}
+  ctx40Render();
+}
+function att61PickDir(){const f=document.createElement('input');f.type='file';f.multiple=true;f.webkitdirectory=true;f.style.display='none';document.body.appendChild(f);
+  f.onchange=()=>{const fs=[...f.files];f.remove();if(fs.length)att61Add((fs[0].webkitRelativePath||fs[0].name).split('/')[0],att61FromFiles(fs));};f.click();setTimeout(()=>f.remove(),120000);}
+/* A drop: folders and apps are walked; plain files go the usual way. Must run inside the drop event (items expire). */
+function att61Drop(dt){
+  const ents=[...(dt&&dt.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  if(!ents.some(x=>x.isDirectory))return false;
+  ents.forEach(en=>{if(en.isDirectory)att61Add(en.name,att61FromEntry(en));else en.file(f=>att59Add([f]),()=>{});});
+  return true;
 }
 
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
@@ -85299,7 +85536,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='fa9b41b93451833f';
+const APP_BUILD='ad9ee5d109825bc6';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -89208,7 +89445,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},sk55Want,sk55Auto,sk55Held,cs55Effort,cs55Turns,cs55Opts,cs55Err,cs55Models,uc55Plan,uc55Verdict,uc55Budget,get UC55(){return UC55},wos56Hue,wos56DockList,play56Doc,wos56SaverFor,WOS56_STARTERS,upd57Plan,upd57SelfUrl,spill54Set,gfx57Env,drag57Slot,drag57Vertical,drag57Dist,pane57Clamp,pane57Width,pane57Height,fav58List,fav58Without,pet58Clean,pet58Grid,pet58Frame,pet58Mood,replay58Chapters,replay58ThemeClean,replay58State,PET58_DEFAULTS,shellMode36,tabPosFor36,tabFace36,ct60Rgb,ct60Ratio,ct60Fit,ct60Apply,CT60,lc60Local,lc60Cap,lc60Time,lc60Steps,lc60NetErr,lc60SameServer,lc60Msg,lc60Reach,lc60Stable,lc60Tools,lc60WaitText,lc60Keep,nt60Complete,LC60,cx59Plan,cx59Align,cx59Chain,cx59Rules,cx59Anchors,cx59Check,cx59Digest,cx59Compose,cx59Extract,cx59Join,cx59Recall,cx59Fit,cx59Helper,cx59Split,CX59,CX59_MEM,cx59Says,SR59_ID,sr59Hard,sr59Score,sr59Order,sr59Bad,sr59Why,flow59Opts,flow59Next,flow59Ready,flow59Node,flow59Walk,flow59Copy,col59Bad,edge59,att59Kind,att59Sheet,att59Content,ATT59,HOLD59,menu59,ld59Html,ld59Steps,juice59Err,sc59Sum,SC59,MP59,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},sk55Want,sk55Auto,sk55Held,cs55Effort,cs55Turns,cs55Opts,cs55Err,cs55Models,uc55Plan,uc55Verdict,uc55Budget,get UC55(){return UC55},wos56Hue,wos56DockList,play56Doc,wos56SaverFor,WOS56_STARTERS,upd57Plan,upd57SelfUrl,spill54Set,gfx57Env,drag57Slot,drag57Vertical,drag57Dist,pane57Clamp,pane57Width,pane57Height,fav58List,fav58Without,pet58Clean,pet58Grid,pet58Frame,pet58Mood,replay58Chapters,replay58ThemeClean,replay58State,PET58_DEFAULTS,shellMode36,tabPosFor36,tabFace36,att61Plist,att61Bplist,att61Arch,att61ZipIndex,att61FromFiles,att61FromEntry,att61Describe,att61FromZip,att61Add,att61PickDir,att61Drop,ct60Rgb,ct60Ratio,ct60Fit,ct60Apply,CT60,lc60Local,lc60Cap,lc60Time,lc60Steps,lc60NetErr,lc60SameServer,lc60Msg,lc60Reach,lc60Stable,lc60Tools,lc60WaitText,lc60Keep,nt60Complete,LC60,cx59Plan,cx59Align,cx59Chain,cx59Rules,cx59Anchors,cx59Check,cx59Digest,cx59Compose,cx59Extract,cx59Join,cx59Recall,cx59Fit,cx59Helper,cx59Split,CX59,CX59_MEM,cx59Says,SR59_ID,sr59Hard,sr59Score,sr59Order,sr59Bad,sr59Why,flow59Opts,flow59Next,flow59Ready,flow59Node,flow59Walk,flow59Copy,col59Bad,edge59,att59Kind,att59Sheet,att59Content,ATT59,HOLD59,menu59,ld59Html,ld59Steps,juice59Err,sc59Sum,SC59,MP59,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,
