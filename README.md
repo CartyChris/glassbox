@@ -83,6 +83,12 @@ in, how to prove nothing broke, and how to ship. Per-pass rules are in [`AGENTS.
 
 ## What the latest passes added
 
+**Claude Code and Codex on the WebOS desktop, and an iPhone app that stays put (pass 62).** The WebOS desktop has real
+terminals on the Linux that runs inside the tab: Claude Code (on your own account, or answered by GlassBox's models),
+Codex, and a plain shell. Drag on the desktop to select icons with a box, and right-click (or hold a finger) for a menu on
+the desktop, an icon, a selection, a window or the dock. The Home Screen app no longer pinches out of size (Settings can
+turn zoom back on), long pages have an "On this page" list under their title, and long lists start short with a filter.
+
 **Attach a Mac app or a whole folder (pass 61).** The + menu takes Mac apps (and iPhone .ipa files): GlassBox reads
 what the app is (name, version, which chips and macOS it needs, what it is built with, the permissions it asks for, the
 files it opens) and never runs it; even a 500 MB app is read in a moment. "A whole folder" attaches a project folder,

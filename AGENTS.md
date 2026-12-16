@@ -135,6 +135,14 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 62 (dev/pass62): Linux CLIs as WebOS windows (`cli62*`), desktop selection and menus (`wos62*`), phone pass (`ui62*`, `zoom62*`).
+  - Alpine (all the live site can serve) has no `npm` package: install lines come from `cli62Line`. `claude`, `node`, `npm` and
+    `opencode` are installer links into `/usr/lib/kw`, so `command -v` proves nothing; resolve with `readlink -f` first.
+  - Test Linux at `http://localhost:…`, never 127.0.0.1. Two windows can ask for Linux at once: wait while `UK.busy`.
+  - The viewport is locked only in the installed app (`zoom62Meta`, set before first paint); a browser tab always zooms.
+  - `.more36` has a bigger tap area on phones; its bottom margin must stay 0 or it covers the control below (layout gate).
+  - Build: `dev/pass62/apply62.py`; checks: `pw/{cli62,wos62,fix62,zoom62}.mjs`.
+
 - Pass 61 (dev/pass61): Mac apps, iPhone apps and folders as attachments (`att61*`), read and never run.
   - A picked `.app` arrives as `Name.app.zip` (Chrome and Safari zip packages); read it from the zip index
     (`att61ZipIndex`), never `lxUnzip` the whole file. Only Info.plist, 4 KB of the executable and an Electron

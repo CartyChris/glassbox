@@ -1,0 +1,20 @@
+// The installed app does not zoom; a tab does; the switch works; long pages can be jumped around. usage: node zoom62.mjs <url>
+import { webkit } from 'playwright';
+const U = process.argv[2] || 'http://127.0.0.1:8839/GlassBox.html'; let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + n + (x ? ' · ' + x : '')); };
+const b = await webkit.launch();
+const open = async sa => { const c = await b.newContext({ viewport: { width: 420, height: 912 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await c.route(/:(8791|11434|8792|8890|9137|8787|8000|8888|1234|11435|8080|8321)\//, r => r.abort());
+  const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.addInitScript(sa => { try { if (sa) Object.defineProperty(navigator, 'standalone', { get: () => true }); if (!localStorage.getItem('gb.onboarding')) localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); } catch (_) {} }, sa);
+  await p.goto(U); await p.waitForFunction(() => window.__gb); await p.waitForTimeout(900); return p; };
+const st = p => p.evaluate(() => { const e = new Event('gesturestart', { cancelable: true, bubbles: true }); document.body.dispatchEvent(e); return { meta: document.querySelector('meta[name=viewport]').content, ta: getComputedStyle(document.documentElement).touchAction, g: e.defaultPrevented }; });
+let p = await open(true), s = await st(p);
+ok('installed app: viewport locked', /maximum-scale=1.*user-scalable=no/.test(s.meta), s.meta); ok('installed app: touch-action', s.ta === 'pan-x pan-y', s.ta); ok('installed app: pinch is refused', s.g);
+await p.evaluate(() => go('settings')); await p.waitForTimeout(700);
+const r = await p.evaluate(() => { const v = document.querySelector('.view.active'), t = document.querySelector('.s36-title'); return { toc: t.dataset.toc62, screens: +(v.scrollHeight / v.clientHeight).toFixed(1) }; });
+ok('settings has a jump list', r.toc === '1', r.screens + ' screens');
+await p.click('.s36-title'); await p.waitForTimeout(200); const n = await p.locator('.menu59 button').count(); ok('title opens it', n > 5, n + ' entries');
+await p.locator('.menu59 button').nth(6).click(); await p.waitForTimeout(900); const y = await p.evaluate(() => document.querySelector('.view.active').scrollTop); ok('choosing one scrolls there', y > 300, 'y=' + y);
+await p.evaluate(() => document.querySelector('#zoom62-on').click()); s = await st(p); ok('the switch brings zoom back', !/maximum-scale/.test(s.meta) && !s.g && s.ta === 'auto', s.ta);
+await p.reload(); await p.waitForFunction(() => window.__gb); await p.waitForTimeout(600); s = await st(p); ok('and is remembered', !/maximum-scale/.test(s.meta) && !s.g); ok('no page errors', !p.errs.length, p.errs.join('|'));
+p = await open(false); s = await st(p); ok('browser tab keeps pinch', !/maximum-scale|user-scalable/.test(s.meta) && !s.g && s.ta !== 'pan-x pan-y', s.ta);
+await b.close(); console.log(bad ? bad + ' FAILED' : 'PASS'); process.exit(bad ? 1 : 0);

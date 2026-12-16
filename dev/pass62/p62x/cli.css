@@ -1,0 +1,5 @@
+.cli62{display:flex;flex-direction:column;height:100%;min-height:0;background:#0b0d12;color:#e8ecf6}
+.cli62-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;flex:0 0 auto}
+.cli62-st{font-size:12.5px;color:#b9c1d6;flex:1 1 180px;min-width:0}
+.cli62-term{flex:1 1 auto;min-height:0;padding:4px 8px;overflow:hidden}
+.cli62-term .uk46-tbox{height:100%}

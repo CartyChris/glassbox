@@ -1,0 +1,60 @@
+/* ═══════════════════ PASS 62 — every tab, by thumb ═══════════════════ */
+/* The installed app does not zoom (early44 sets data-zoom62): one-finger scrolling only, no pinch, no double-tap zoom. */
+:root[data-zoom62="lock"],:root[data-zoom62="lock"] body{touch-action:pan-x pan-y}
+/* dropdowns: one look everywhere. The arrow is drawn in the text colour, so it reads in every theme. */
+select:not([multiple]):not([size]):not(.wos-in){-webkit-appearance:none;appearance:none;padding-right:28px;text-overflow:ellipsis;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%)!important;
+  background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%!important;background-size:5px 5px,5px 5px!important;background-repeat:no-repeat!important}
+/* a caption sits above the left edge of its field, not over the middle */
+label.field:has(>select),label.field:has(>input[type=number]){display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;text-align:left}
+/* links and file pickers that look like buttons centre their text like buttons */
+:is(a,label).btn:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:6px}
+/* cards in neighbouring panels keep the same gap as cards in one panel */
+.view .wrap>:has(>.card)~:has(>.card):not(.col),.view .wrap>.card~:has(>.card):not(.col),.view .wrap>:has(>.card)~.card{margin-top:14px}
+/* the model picker's button shows an arrow, not a dot */
+.mp.mp-field>.mp-btn{font-size:0;width:34px;padding:0;position:relative}
+.mp.mp-field>.mp-btn::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-6px 0 0 -4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* long lists: the first few, a filter, and the rest one tap away */
+.ui62-bar{display:flex;gap:8px;align-items:center;margin:8px 0}
+.ui62-bar input{flex:1 1 auto;min-width:0;width:auto}
+.ui62-bar button{flex:0 0 auto}
+.ui62-off{display:none!important}
+.ui62-fold>:not(:first-child){display:none!important}
+.ui62-tog{flex:0 0 auto;width:32px;height:32px;padding:0;border:0;background:transparent;color:var(--ink2);cursor:pointer;position:relative}
+.ui62-tog::after{content:"";position:absolute;left:12px;top:10px;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+.ui62-tog[aria-expanded="true"]::after{transform:rotate(225deg);top:14px}
+#cz-cards{max-height:none!important;overflow:visible!important}
+/* on this page */
+#toc62[hidden]{display:none}
+.ui62-hit{animation:ui62hit 1.1s ease-out}
+@keyframes ui62hit{0%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 0 0 3px transparent}}
+@media (prefers-reduced-motion:reduce){.ui62-hit{animation:none}.ui62-tog::after{transition:none}}
+:root[data-shell="dock"] .s36-title[data-toc62="1"]::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.6}
+:root[data-shell="dock"] .s36-title{cursor:pointer;padding:8px 6px 8px 0;margin:-8px 0}
+/* text nobody can read */
+.view [style*="font-size:9px"],.view [style*="font-size:9.5px"],.view [style*="font-size:10px"],.view [style*="font-size:10.5px"]{font-size:11px!important}
+.view :is(.k,.of-sub,.vog-cost,.gu-n,.pill-sm,.of-rev){font-size:11px}
+/* phones: the notices are one line with a count */
+:root[data-phone39="1"] .agentbar{flex-wrap:nowrap}
+:root[data-phone39="1"] .ab-sug:not(.all){flex-wrap:nowrap}
+:root[data-phone39="1"] .ab-sug:not(.all) .ab-item{flex:1 1 auto;min-width:0}
+:root[data-phone39="1"] .ab-sug:not(.all) .ab-item:not(:first-child){display:none}
+:root[data-phone39="1"] .ab-sug:not(.all) .ab-more{flex:0 0 auto}
+@media (pointer:coarse){
+  select:not([multiple]):not([size]):not(.wos-in){min-height:44px}
+  .more36{padding:10px 16px 10px 0;margin:-10px 0 0}
+  .sw{width:50px;height:32px}.sw::after{width:26px;height:26px}
+  .view summary{padding-top:7px;padding-bottom:7px}
+  .view .pipe-chip{min-height:36px}
+  .view .btn.small{min-height:34px}
+}
+/* phones: the page is what scrolls, not a small box in it */
+@media (max-width:899px){
+  .stx-panel{max-height:none;overflow:visible}
+  #view-office:not(.kb59):has(.of-rail.of-genmode:not([style*="none"])){overflow-y:auto}
+  #view-office:not(.kb59) .of-studio:has(>.of-rail.of-genmode:not([style*="none"])){display:block;height:auto;overflow:visible}
+  #view-office .of-rail.of-genmode{overflow:visible;border-right:0}
+  #view-office .of-rail .of-hd{position:static}
+  #view-office .of-rail .of-outline{max-height:none}
+  #view-office .of-stage.of-genmode{min-height:60vh}
+}

@@ -1,0 +1,1 @@
+  {id:'cli-installs-with-a-missing-package',export:'cli62Line',why:'Install Claude Code fails on the Linux image the live site serves',broken:()=>(k)=>'sudo apk add -q nodejs npm git && sudo npm i -g '+k},

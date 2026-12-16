@@ -1,0 +1,20 @@
+/* WebOS: selection box, selected icons */
+.wos-mq62{position:absolute;z-index:6;pointer-events:none;border:1.5px solid #7db2ff;border-radius:5px;background:rgba(88,150,255,.24);box-shadow:0 0 0 1px rgba(0,0,0,.28)}
+.wos .wos-icon.sel62,.wos.g-tiles .wos-icon.sel62{background:rgba(64,130,255,.38);border-color:#8fbcff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.wos .wos-icon.sel62 .wos-name{color:#fff;background:#1f5fd0;border-radius:5px;padding:0 5px;text-shadow:none}
+.wos-icons{touch-action:none}.wos-icons.scroll62{touch-action:pan-y}
+#wos-desk:focus{outline:none}
+.menu59.wosm62{min-width:214px;max-height:calc(100dvh - 16px);padding:5px;border-radius:14px}
+@media (pointer:fine){.menu59.wosm62 button{min-height:32px;padding:4px 11px;font-size:13.5px;border-radius:8px}}
+/* phones: the desktop fills the space between the app's header and its tab bar, so its own dock is in view */
+:root[data-shell="dock"] #view-webos.active{display:flex;flex-direction:column;padding-left:0;padding-right:0;padding-top:4px}
+:root[data-shell="dock"] #view-webos.active>.wos{flex:1 0 auto;height:auto;min-height:340px}
+@media (max-width:899px){
+  .wos-menubar{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:4px;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}
+  .wos-menubar::-webkit-scrollbar{display:none}
+  .wos-menubar>*{flex:0 0 auto;white-space:nowrap}
+  .wos-menubar .wos-mb{min-height:34px;padding:3px 11px}
+  .wos-menubar .wos-quota{display:none}
+}
+.wos .wos-pet.r62 .wos-petbubble{left:auto;right:0;transform:none}
+@media (max-width:899px){.wos .wos-dockin{scrollbar-width:none}.wos .wos-dockin::-webkit-scrollbar{display:none}}
