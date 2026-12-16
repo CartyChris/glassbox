@@ -12,3 +12,6 @@ rep("      const p=WOS.pet||{x:70,y:420};\n      WOS_DRAG={mode:'pet'","      co
 rep("right-click a dock icon to keep it","drag on the desktop to select · right-click or hold for a menu")
 rep("Nothing open. Double-click an icon, or","Nothing open. Click an icon, or")
 rep(".wos-icon,.wos-dockb,[data-hold59]",".wos-icon,.wos-dockb,.wos-icons,.wos-bar,[data-hold59]")
+
+# a phone has no room for an 820 px window beside the edge: new windows fill the desktop there
+rep("z:++WOS.z,min:false,max:false,closed:false,arg:opts.arg||''};","z:++WOS.z,min:false,max:(($('#wos-desk')||{}).clientWidth||9999)<700,closed:false,arg:opts.arg||''};")

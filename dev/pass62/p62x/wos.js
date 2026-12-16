@@ -51,11 +51,11 @@ function wos62Sel(ids){WOS62.sel=new Set(ids);wos62Paint();}
 function wos62Paint(){
   const d=$('#wos-desk');if(d&&!d.hasAttribute('tabindex'))d.setAttribute('tabindex','-1');   /* so the keyboard can be on the desktop */
   $$('#wos-root .wos-icon').forEach(b=>{const on=WOS62.sel.has(b.dataset.wicon);if(b.classList.contains('sel62')!==on)b.classList.toggle('sel62',on);});
-  const h=$('#wos-root .wos-icons');if(h){const s=h.scrollHeight>h.clientHeight+4;if(h.classList.contains('scroll62')!==s)h.classList.toggle('scroll62',s);}
+  const h=$('#wos-root .wos-icons');if(h){const v=h.closest('.view'),s=h.scrollHeight>h.clientHeight+4||!!v&&v.scrollHeight>v.clientHeight+4;if(h.classList.contains('scroll62')!==s)h.classList.toggle('scroll62',s);}
 }
 function wos62MarqueeStart(ev,desk){
   const r=desk.getBoundingClientRect(),add=ev.shiftKey||ev.metaKey||ev.ctrlKey;
-  WOS62.mq={id:ev.pointerId,r,x:ev.clientX-r.left,y:ev.clientY-r.top,el:null,base:add?[...WOS62.sel]:[],add,
+  WOS62.mq={id:ev.pointerId,mouse:ev.pointerType==='mouse',r,x:ev.clientX-r.left,y:ev.clientY-r.top,el:null,base:add?[...WOS62.sel]:[],add,
     rects:$$('#wos-root .wos-icon').map(b=>{const q=b.getBoundingClientRect();return{id:b.dataset.wicon,x:q.left-r.left,y:q.top-r.top,w:q.width,h:q.height};})};
 }
 function wos62MarqueeMove(ev){
@@ -67,7 +67,7 @@ function wos62MarqueeMove(ev){
   m.el.style.cssText=`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
   wos62Sel(m.base.concat(wos62Hits(b,m.rects)));
 }
-function wos62MarqueeEnd(){const m=WOS62.mq;WOS62.mq=null;if(m&&m.el){m.el.remove();WOS62.eat=Date.now()+400;}}
+function wos62MarqueeEnd(){const m=WOS62.mq;WOS62.mq=null;if(m&&m.el){m.el.remove();if(m.mouse)WOS62.eat=Date.now()+400;}   /* a finger drag makes no click to swallow */}
 /* a drag that starts on a selected icon carries the selection */
 function wos62Group(id){
   if(WOS62.sel.size<2||!WOS62.sel.has(id))return null;const all=wosAllApps();
@@ -167,7 +167,7 @@ function wos62Init(root){
   document.addEventListener('keydown',ev=>{
     if(currentView()!=='webos')return;
     const open=document.querySelector('.menu59');
-    if(open){if(ev.key==='Escape'&&open._back){ev.preventDefault();ev.stopPropagation();open.remove();open._back();}return;}   /* Escape closes the menu, not the window under it */
+    if(open){if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();open.remove();if(open._back)open._back();}return;}   /* Escape closes the menu, not the window under it */
     const f=document.activeElement,ic=f&&f.closest&&f.closest('#wos-root .wos-icon'),on=f&&(f.id==='wos-desk'||ic||(f===document.body&&WOS62.sel.size));if(!on)return;
     const k=ev.key,done=()=>{ev.preventDefault();ev.stopPropagation();};
     if((ev.metaKey||ev.ctrlKey)&&k.toLowerCase()==='a'){done();return wos62Sel(wosAllApps().map(a=>a.id));}

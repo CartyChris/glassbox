@@ -8,7 +8,32 @@ One HTML file. No build step. No account. No server holding your keys.
 
 [Open it →](https://glassbox-jet.vercel.app) · [Download for macOS](desktop/GlassBox-macOS.dmg) · [Download for Windows](desktop/GlassBox-Windows.zip)
 
+<br>
+
+![The WebOS desktop: a real website next to Claude Code, both running on the Linux inside the tab](docs/img/webos-desktop.jpg)
+
+<sub>One browser tab: GitHub open in the WebOS Browser, and Claude Code running on the Linux inside the page.</sub>
+
 </div>
+
+## What it looks like
+
+**On a laptop or desktop.** Seventy sections, any of which can be pinned, hidden or rearranged, in dark, light and your own themes.
+
+| Dark | Light (Paper) |
+|---|---|
+| ![Home in the dark theme](docs/img/home-dark.jpg) | ![Home in the Paper theme](docs/img/home-light.jpg) |
+
+**On a phone.** Add it to your Home Screen and it opens full screen, like an app.
+
+<img src="docs/img/phones.png" alt="Home, Assistant, WebOS and Design Studio on a phone" width="100%">
+
+**A few things to try**
+
+| Watch a run back | Give the app your colors |
+|---|---|
+| ![Agent Replay: four agents as pixel pets on one timeline](docs/img/agent-replay.jpg) | ![Design Studio: a full palette from one color](docs/img/design-studio.jpg) |
+| **Replay** turns a run by an agent or a whole team into a scene on one clock, exportable as a video. | **Design** builds a full, readable palette from one color, and GlassBox can wear it. |
 
 ---
 
@@ -88,6 +113,14 @@ terminals on the Linux that runs inside the tab: Claude Code (on your own accoun
 Codex, and a plain shell. Drag on the desktop to select icons with a box, and right-click (or hold a finger) for a menu on
 the desktop, an icon, a selection, a window or the dock. The Home Screen app no longer pinches out of size (Settings can
 turn zoom back on), long pages have an "On this page" list under their title, and long lists start short with a filter.
+Every tab was checked at iPhone size, one by one ([what was found and changed](dev/pass62/AUDIT-62.md)).
+
+The **WebOS Browser** opens sites that refuse to be shown inside another page: the Linux in the tab fetches them, so
+cross-origin rules do not apply. Links, forms, back and forward, cookies, search and a server running in that Linux all
+work; a right-click or a held finger gives a menu on any link. Pages are shown in a sealed frame and their scripts do not
+run, so script-built sites fall back to a reader, a real tab, or the full browser on the Linux desktop. Sites that block
+automated visitors (Reddit, the New York Times) still refuse. Linux needs Chrome or Edge 137+, Firefox 153+, or
+Safari and iOS 27+; elsewhere the Browser uses the reader.
 
 **Attach a Mac app or a whole folder (pass 61).** The + menu takes Mac apps (and iPhone .ipa files): GlassBox reads
 what the app is (name, version, which chips and macOS it needs, what it is built with, the permissions it asks for, the

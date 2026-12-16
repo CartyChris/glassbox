@@ -11,6 +11,16 @@ label.field:has(>select),label.field:has(>input[type=number]){display:flex;flex-
 :is(a,label).btn:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:6px}
 /* cards in neighbouring panels keep the same gap as cards in one panel */
 .view .wrap>:has(>.card)~:has(>.card):not(.col),.view .wrap>.card~:has(>.card):not(.col),.view .wrap>:has(>.card)~.card{margin-top:14px}
+:is(.fw-grid,.view .col)>.card{margin-top:0}
+.lx-item>.btn.small{align-self:center}
+/* a field's name is one line of text: an icon, a value or a code word in it does not start a new line */
+.view label.field:has(>:is(b,i,small,code,.emo39,.muted,.help)){display:block}
+.view label.field:has(>:is(b,i,small,code,.emo39,.muted,.help))>:is(input:not([type=checkbox]),select,textarea,.mp){margin-top:5px;width:100%}
+.of-empty p b{display:inline;font-size:inherit;margin:0}
+.view :is(.tag,.pill-sm,.chip-sm):empty{display:none}
+.lx-line>span:first-child,.pane-t{white-space:nowrap}
+/* sections of a tab stick to the very top, so nothing shows above them */
+:root[data-stickysub="1"] .view :is(.sub-tabs,.subnav){top:-24px}
 /* the model picker's button shows an arrow, not a dot */
 .mp.mp-field>.mp-btn{font-size:0;width:34px;padding:0;position:relative}
 .mp.mp-field>.mp-btn::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-6px 0 0 -4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
@@ -19,20 +29,22 @@ label.field:has(>select),label.field:has(>input[type=number]){display:flex;flex-
 .ui62-bar input{flex:1 1 auto;min-width:0;width:auto}
 .ui62-bar button{flex:0 0 auto}
 .ui62-off{display:none!important}
-.ui62-fold>:not(:first-child){display:none!important}
+.ui62-fold:not(.ui62-ph)>:not(:first-child){display:none!important}
+@media (min-width:900px){.ui62-ph>:first-child>.ui62-tog{display:none}}
 .ui62-tog{flex:0 0 auto;width:32px;height:32px;padding:0;border:0;background:transparent;color:var(--ink2);cursor:pointer;position:relative}
 .ui62-tog::after{content:"";position:absolute;left:12px;top:10px;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
 .ui62-tog[aria-expanded="true"]::after{transform:rotate(225deg);top:14px}
 #cz-cards{max-height:none!important;overflow:visible!important}
 /* on this page */
 #toc62[hidden]{display:none}
+h2[tabindex="-1"]:focus,h3[tabindex="-1"]:focus{outline:none}
 .ui62-hit{animation:ui62hit 1.1s ease-out}
 @keyframes ui62hit{0%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 0 0 3px transparent}}
 @media (prefers-reduced-motion:reduce){.ui62-hit{animation:none}.ui62-tog::after{transition:none}}
 :root[data-shell="dock"] .s36-title[data-toc62="1"]::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.6}
 :root[data-shell="dock"] .s36-title{cursor:pointer;padding:8px 6px 8px 0;margin:-8px 0}
 /* text nobody can read */
-.view [style*="font-size:9px"],.view [style*="font-size:9.5px"],.view [style*="font-size:10px"],.view [style*="font-size:10.5px"]{font-size:11px!important}
+.view [style*="font-size:9px"]:not(.ofw-page *),.view [style*="font-size:9.5px"]:not(.ofw-page *),.view [style*="font-size:10px"]:not(.ofw-page *),.view [style*="font-size:10.5px"]:not(.ofw-page *){font-size:11px!important}
 .view :is(.k,.of-sub,.vog-cost,.gu-n,.pill-sm,.of-rev){font-size:11px}
 /* phones: the notices are one line with a count */
 :root[data-phone39="1"] .agentbar{flex-wrap:nowrap}
@@ -47,6 +59,11 @@ label.field:has(>select),label.field:has(>input[type=number]){display:flex;flex-
   .view summary{padding-top:7px;padding-bottom:7px}
   .view .pipe-chip{min-height:36px}
   .view .btn.small{min-height:34px}
+  /* a tick sits on the first line of its text, and further lines start under the text, not under the box */
+  .view label.chk:has(>input[type=checkbox]:first-child):not(:has(>:is(select,input:not([type=checkbox])))){display:inline-block;padding:6px 0 6px 30px}
+  .view label.chk:has(>input[type=checkbox]:first-child):not(:has(>:is(select,input:not([type=checkbox]))))>input{margin:0 6px 0 -30px;vertical-align:-4px}
+  .view label.row:has(>input[type=checkbox]){align-items:center;min-height:32px}
+  .view label.row>input[type=checkbox]{margin:0 4px 0 0}
 }
 /* phones: the page is what scrolls, not a small box in it */
 @media (max-width:899px){
@@ -57,4 +74,63 @@ label.field:has(>select),label.field:has(>input[type=number]){display:flex;flex-
   #view-office .of-rail .of-hd{position:static}
   #view-office .of-rail .of-outline{max-height:none}
   #view-office .of-stage.of-genmode{min-height:60vh}
+  .ui62-fold>:not(:first-child){display:none!important}
+  /* a folded row is one line: its tick, its name, its main action, the arrow. The rest shows when it is open. */
+  .ui62-fold>.row:first-child{flex-wrap:nowrap;margin-bottom:0}
+  .ui62-fold>.row:first-child>:is(.mini,[data-del],[data-edit]){display:none}
+  .advrow.ui62-fold>.row:first-child>label.chip{font-size:0;gap:0;padding:4px;border-color:transparent;flex:0 0 auto}
+  .advrow.ui62-fold{padding:6px 8px 6px 12px}
+  .advrow:has(>.row>.ui62-tog){margin-bottom:8px}
+  .ui62-ph>.row:first-child>.ui62-tog{margin-left:auto}
+  #skill-list>.ui62-fold>.mini{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0 0 4px!important}
+  :root[data-stickysub="1"] .view :is(.sub-tabs,.subnav){top:-16px}
+  .more36{display:block}
+  /* one column here, so the same gap holds however deep a panel sits */
+  .view :is(.card,:has(>.card),:has(>:last-child>.card))+:is(:has(>.card):not(.sub),:has(>:first-child>.card):not(.sub)),.view :is(:has(>.card),:has(>:last-child>.card))+.card,.view .card+div:empty+.card{margin-top:14px}
+  /* rows: what wraps starts at the left, fields fill the line, buttons keep their own height */
+  :where(.view) .row{align-items:center}
+  :where(.view) .row:has(>label.field){align-items:flex-end}
+  .view .row>:is(span[style="flex:1"],.spacer):empty{display:none}
+  .view .row>.btn{flex-shrink:0}
+  .view .row>:is(select,.mp-field),.view .row>input:not([type]),.view .row>input:is([type=text],[type=search],[type=url],[type=password]){flex-grow:1!important}
+  .view .row>input:is(:not([type]),[type=text],[type=search],[type=url],[type=password]):not([style*="flex:0"]){min-width:min(100%,150px)}
+  .view .row>:is(.mp51,:has(>.mp51)){flex:1 1 240px!important}
+  .view .mp51>.cur>.id{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .view .mp-field>input{max-width:none!important;flex-grow:1!important}
+  .view .row>label.help{min-width:0}
+  .view .row>label.help:has(+:is(input,select)){flex:0 0 40%}
+  .view .row>span.help:not([style*="flex"]){min-width:0}
+  .view :is(.card,.card>div:not([class]),.card>div>div:not([class]))>:is(label.field,.row,textarea,table,.mp)+:is(label.field,.row,textarea,button){margin-top:10px}
+  /* a setting and its switch share a line */
+  .ds-arow:has(>div:first-child+:is(button,select):last-child){flex-wrap:nowrap}
+  .ds-arow:has(>div:first-child+:is(button,select):last-child)>div{flex:1 1 0!important}
+  .ds-arow>select:last-child{flex:0 1 58%!important}
+  .setup-row{flex-wrap:nowrap}
+  .setup-row>span[style*="flex:1"]{flex:1 1 0!important}
+  .setup-row>.btn{flex:0 0 auto;margin-left:0}
+  #local-reach .setup-row:not(:nth-last-child(-n+2)) u{display:none}
+  .mh-role{grid-template-columns:minmax(0,1fr);gap:4px}
+  .pane-row{grid-template-columns:78px 20px 1fr}
+  #ho-manifest .row[style*="space-between"]{flex-wrap:nowrap}
+  .plat42-c .row>input{flex-basis:100px!important}
+  /* the skill table: name and switch on the screen, two lines of description, no tags */
+  table:has(>#sk-list) :is(th,td):nth-child(2){display:none}
+  #sk-list .help{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  /* the catalogue: the id on its own line, prices and buttons under it; the page scrolls, not the table */
+  .view :has(>#mdl-table){max-height:none!important;overflow:visible!important}
+  #mdl-table thead tr{display:flex;flex-wrap:wrap;gap:4px 14px}
+  #mdl-table thead th{position:static;padding:6px 0}
+  #mdl-table tbody{display:block}
+  #mdl-table tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:9px 4px;border-bottom:1px solid var(--line)}
+  #mdl-table{padding:4px 12px}
+  #mdl-table tbody td{padding:0;border:0;min-width:0;background:none!important}
+  #mdl-table tbody td:nth-child(2){flex:1 1 100%;font-size:13px}
+  #mdl-table tbody td:nth-child(4)::before{content:"in "}
+  #mdl-table tbody td:nth-child(5)::before{content:"out "}
+  #mdl-table .mdl-act{margin-left:auto}
 }
+/* the floating tab bar: page text must not read through its labels (blur alone left it legible) */
+@media (max-width:899px){:root:not([data-fx="jet"]):not([data-fx="contrast"]) #dock36{background:color-mix(in srgb,var(--panel2) 93%,transparent)}}
+/* the narrowest phones: pickers shrink with their column, a setup row gives its button a line of its own */
+@media (max-width:899px){.view .grid2>*{min-width:0}.view label.field>.mp{min-width:0;max-width:100%}}
+@media (max-width:360px){.view .setup-row{flex-wrap:wrap}.view .setup-row>span[style]{flex:1 1 200px!important}}

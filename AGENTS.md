@@ -141,7 +141,13 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Test Linux at `http://localhost:…`, never 127.0.0.1. Two windows can ask for Linux at once: wait while `UK.busy`.
   - The viewport is locked only in the installed app (`zoom62Meta`, set before first paint); a browser tab always zooms.
   - `.more36` has a bigger tap area on phones; its bottom margin must stay 0 or it covers the control below (layout gate).
-  - Build: `dev/pass62/apply62.py`; checks: `pw/{cli62,wos62,fix62,zoom62}.mjs`.
+  - CLI builds are 130-160 MB and the hosted page's Linux relay moves about 0.3 MB/s, so `cli62Pull` fetches them from npm in the
+    page, checks npm's SHA-512 and hands them over through `/mnt/glassbox`. The terminal install stays as the fallback.
+  - The WebOS Browser (`bw62*`): guest curl, one redirect at a time, each hop through `bw62Allowed` (public sites and this Linux's
+    own localhost only). Pages go in an opaque `srcdoc` frame with a nonce CSP; site scripts never run. Never add
+    `allow-same-origin`, and do not loosen `frame-src` in vercel.json for it.
+  - A menu's Escape must stop there (`wos62Menu`), or it also closes the window behind it.
+  - Build: `dev/pass62/apply62.py`; checks: `pw/{cli62,wos62,fix62,zoom62,web62,rev62}.mjs`; phone audit: `pw/audit62.mjs`, `AUDIT-62.md`.
 
 - Pass 61 (dev/pass61): Mac apps, iPhone apps and folders as attachments (`att61*`), read and never run.
   - A picked `.app` arrives as `Name.app.zip` (Chrome and Safari zip packages); read it from the zip index

@@ -3998,6 +3998,16 @@ label.field:has(>select),label.field:has(>input[type=number]){display:flex;flex-
 :is(a,label).btn:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:6px}
 /* cards in neighbouring panels keep the same gap as cards in one panel */
 .view .wrap>:has(>.card)~:has(>.card):not(.col),.view .wrap>.card~:has(>.card):not(.col),.view .wrap>:has(>.card)~.card{margin-top:14px}
+:is(.fw-grid,.view .col)>.card{margin-top:0}
+.lx-item>.btn.small{align-self:center}
+/* a field's name is one line of text: an icon, a value or a code word in it does not start a new line */
+.view label.field:has(>:is(b,i,small,code,.emo39,.muted,.help)){display:block}
+.view label.field:has(>:is(b,i,small,code,.emo39,.muted,.help))>:is(input:not([type=checkbox]),select,textarea,.mp){margin-top:5px;width:100%}
+.of-empty p b{display:inline;font-size:inherit;margin:0}
+.view :is(.tag,.pill-sm,.chip-sm):empty{display:none}
+.lx-line>span:first-child,.pane-t{white-space:nowrap}
+/* sections of a tab stick to the very top, so nothing shows above them */
+:root[data-stickysub="1"] .view :is(.sub-tabs,.subnav){top:-24px}
 /* the model picker's button shows an arrow, not a dot */
 .mp.mp-field>.mp-btn{font-size:0;width:34px;padding:0;position:relative}
 .mp.mp-field>.mp-btn::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-6px 0 0 -4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
@@ -4006,20 +4016,22 @@ label.field:has(>select),label.field:has(>input[type=number]){display:flex;flex-
 .ui62-bar input{flex:1 1 auto;min-width:0;width:auto}
 .ui62-bar button{flex:0 0 auto}
 .ui62-off{display:none!important}
-.ui62-fold>:not(:first-child){display:none!important}
+.ui62-fold:not(.ui62-ph)>:not(:first-child){display:none!important}
+@media (min-width:900px){.ui62-ph>:first-child>.ui62-tog{display:none}}
 .ui62-tog{flex:0 0 auto;width:32px;height:32px;padding:0;border:0;background:transparent;color:var(--ink2);cursor:pointer;position:relative}
 .ui62-tog::after{content:"";position:absolute;left:12px;top:10px;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
 .ui62-tog[aria-expanded="true"]::after{transform:rotate(225deg);top:14px}
 #cz-cards{max-height:none!important;overflow:visible!important}
 /* on this page */
 #toc62[hidden]{display:none}
+h2[tabindex="-1"]:focus,h3[tabindex="-1"]:focus{outline:none}
 .ui62-hit{animation:ui62hit 1.1s ease-out}
 @keyframes ui62hit{0%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 0 0 3px transparent}}
 @media (prefers-reduced-motion:reduce){.ui62-hit{animation:none}.ui62-tog::after{transition:none}}
 :root[data-shell="dock"] .s36-title[data-toc62="1"]::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.6}
 :root[data-shell="dock"] .s36-title{cursor:pointer;padding:8px 6px 8px 0;margin:-8px 0}
 /* text nobody can read */
-.view [style*="font-size:9px"],.view [style*="font-size:9.5px"],.view [style*="font-size:10px"],.view [style*="font-size:10.5px"]{font-size:11px!important}
+.view [style*="font-size:9px"]:not(.ofw-page *),.view [style*="font-size:9.5px"]:not(.ofw-page *),.view [style*="font-size:10px"]:not(.ofw-page *),.view [style*="font-size:10.5px"]:not(.ofw-page *){font-size:11px!important}
 .view :is(.k,.of-sub,.vog-cost,.gu-n,.pill-sm,.of-rev){font-size:11px}
 /* phones: the notices are one line with a count */
 :root[data-phone39="1"] .agentbar{flex-wrap:nowrap}
@@ -4034,6 +4046,11 @@ label.field:has(>select),label.field:has(>input[type=number]){display:flex;flex-
   .view summary{padding-top:7px;padding-bottom:7px}
   .view .pipe-chip{min-height:36px}
   .view .btn.small{min-height:34px}
+  /* a tick sits on the first line of its text, and further lines start under the text, not under the box */
+  .view label.chk:has(>input[type=checkbox]:first-child):not(:has(>:is(select,input:not([type=checkbox])))){display:inline-block;padding:6px 0 6px 30px}
+  .view label.chk:has(>input[type=checkbox]:first-child):not(:has(>:is(select,input:not([type=checkbox]))))>input{margin:0 6px 0 -30px;vertical-align:-4px}
+  .view label.row:has(>input[type=checkbox]){align-items:center;min-height:32px}
+  .view label.row>input[type=checkbox]{margin:0 4px 0 0}
 }
 /* phones: the page is what scrolls, not a small box in it */
 @media (max-width:899px){
@@ -4044,7 +4061,75 @@ label.field:has(>select),label.field:has(>input[type=number]){display:flex;flex-
   #view-office .of-rail .of-hd{position:static}
   #view-office .of-rail .of-outline{max-height:none}
   #view-office .of-stage.of-genmode{min-height:60vh}
+  .ui62-fold>:not(:first-child){display:none!important}
+  /* a folded row is one line: its tick, its name, its main action, the arrow. The rest shows when it is open. */
+  .ui62-fold>.row:first-child{flex-wrap:nowrap;margin-bottom:0}
+  .ui62-fold>.row:first-child>:is(.mini,[data-del],[data-edit]){display:none}
+  .advrow.ui62-fold>.row:first-child>label.chip{font-size:0;gap:0;padding:4px;border-color:transparent;flex:0 0 auto}
+  .advrow.ui62-fold{padding:6px 8px 6px 12px}
+  .advrow:has(>.row>.ui62-tog){margin-bottom:8px}
+  .ui62-ph>.row:first-child>.ui62-tog{margin-left:auto}
+  #skill-list>.ui62-fold>.mini{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0 0 4px!important}
+  :root[data-stickysub="1"] .view :is(.sub-tabs,.subnav){top:-16px}
+  .more36{display:block}
+  /* one column here, so the same gap holds however deep a panel sits */
+  .view :is(.card,:has(>.card),:has(>:last-child>.card))+:is(:has(>.card):not(.sub),:has(>:first-child>.card):not(.sub)),.view :is(:has(>.card),:has(>:last-child>.card))+.card,.view .card+div:empty+.card{margin-top:14px}
+  /* rows: what wraps starts at the left, fields fill the line, buttons keep their own height */
+  :where(.view) .row{align-items:center}
+  :where(.view) .row:has(>label.field){align-items:flex-end}
+  .view .row>:is(span[style="flex:1"],.spacer):empty{display:none}
+  .view .row>.btn{flex-shrink:0}
+  .view .row>:is(select,.mp-field),.view .row>input:not([type]),.view .row>input:is([type=text],[type=search],[type=url],[type=password]){flex-grow:1!important}
+  .view .row>input:is(:not([type]),[type=text],[type=search],[type=url],[type=password]):not([style*="flex:0"]){min-width:min(100%,150px)}
+  .view .row>:is(.mp51,:has(>.mp51)){flex:1 1 240px!important}
+  .view .mp51>.cur>.id{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .view .mp-field>input{max-width:none!important;flex-grow:1!important}
+  .view .row>label.help{min-width:0}
+  .view .row>label.help:has(+:is(input,select)){flex:0 0 40%}
+  .view .row>span.help:not([style*="flex"]){min-width:0}
+  .view :is(.card,.card>div:not([class]),.card>div>div:not([class]))>:is(label.field,.row,textarea,table,.mp)+:is(label.field,.row,textarea,button){margin-top:10px}
+  /* a setting and its switch share a line */
+  .ds-arow:has(>div:first-child+:is(button,select):last-child){flex-wrap:nowrap}
+  .ds-arow:has(>div:first-child+:is(button,select):last-child)>div{flex:1 1 0!important}
+  .ds-arow>select:last-child{flex:0 1 58%!important}
+  .setup-row{flex-wrap:nowrap}
+  .setup-row>span[style*="flex:1"]{flex:1 1 0!important}
+  .setup-row>.btn{flex:0 0 auto;margin-left:0}
+  #local-reach .setup-row:not(:nth-last-child(-n+2)) u{display:none}
+  .mh-role{grid-template-columns:minmax(0,1fr);gap:4px}
+  .pane-row{grid-template-columns:78px 20px 1fr}
+  #ho-manifest .row[style*="space-between"]{flex-wrap:nowrap}
+  .plat42-c .row>input{flex-basis:100px!important}
+  /* the skill table: name and switch on the screen, two lines of description, no tags */
+  table:has(>#sk-list) :is(th,td):nth-child(2){display:none}
+  #sk-list .help{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  /* the catalogue: the id on its own line, prices and buttons under it; the page scrolls, not the table */
+  .view :has(>#mdl-table){max-height:none!important;overflow:visible!important}
+  #mdl-table thead tr{display:flex;flex-wrap:wrap;gap:4px 14px}
+  #mdl-table thead th{position:static;padding:6px 0}
+  #mdl-table tbody{display:block}
+  #mdl-table tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:9px 4px;border-bottom:1px solid var(--line)}
+  #mdl-table{padding:4px 12px}
+  #mdl-table tbody td{padding:0;border:0;min-width:0;background:none!important}
+  #mdl-table tbody td:nth-child(2){flex:1 1 100%;font-size:13px}
+  #mdl-table tbody td:nth-child(4)::before{content:"in "}
+  #mdl-table tbody td:nth-child(5)::before{content:"out "}
+  #mdl-table .mdl-act{margin-left:auto}
 }
+/* the floating tab bar: page text must not read through its labels (blur alone left it legible) */
+@media (max-width:899px){:root:not([data-fx="jet"]):not([data-fx="contrast"]) #dock36{background:color-mix(in srgb,var(--panel2) 93%,transparent)}}
+/* the narrowest phones: pickers shrink with their column, a setup row gives its button a line of its own */
+@media (max-width:899px){.view .grid2>*{min-width:0}.view label.field>.mp{min-width:0;max-width:100%}}
+@media (max-width:360px){.view .setup-row{flex-wrap:wrap}.view .setup-row>span[style]{flex:1 1 200px!important}}
+/* WebOS Browser */
+.wos-brow{min-height:0}.wos-brow>.wos-frame{flex:1 1 0;min-height:0}
+.wos-brow .wos-browbar input{flex:1 1 0;min-width:60px}
+.wos-brow>.wos-note{margin:0;padding:6px 10px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.wos-brow[aria-busy=true] .wos-browbar{box-shadow:inset 0 -2px 0 var(--acc)}
+.wos-brow .wos-btn:disabled{opacity:.4}
+@media (max-width:899px){.wos-brow .wos-bookmarks{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.wos-brow .wos-bookmarks>*{flex:0 0 auto}.wos-brow .wos-browbar input{height:36px;font-size:16px}}
+/* a window that fills a phone's desktop ends above the floating dock */
+@media (max-width:899px){.wos[data-wglassy] .wos-win.max{height:calc(100% - 84px)!important}}
 
 </style>
 </head>
@@ -7302,7 +7387,7 @@ claude mcp add --transport http glassbox http://glassbox/api/mcp       # GlassBo
 
     <!-- ============ EVIDENCE ENGINE ============ -->
     <section class="view" id="view-evidence"><div class="wrap">
-      <div class="row" style="gap:8px;align-items:center;margin-bottom:2px;flex-wrap:wrap">
+      <div class="row" id="ee-opts" style="gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
         <input id="ee-model" class="mono" style="flex:1;min-width:220px;max-width:380px"
           title="Optional: model for AI analysis passes (EXTRACTOR / SKEPTIC / LOGICIAN / FIRST-PRINCIPLES). Works with any configured provider. Leave empty to stay fully deterministic.">
         <input id="ee-grobid" style="flex:0 1 220px;min-width:160px" placeholder="GROBID URL (optional)" aria-label="Optional GROBID server URL for scholarly PDFs"
@@ -25984,7 +26069,7 @@ function makePicker(host,{value,role,onchange}){
   const el=typeof host==='string'?$(host):host;if(!el)return null;
   const st={value:value||''};
   function render(){const b=st.value?modelBadge(st.value):null;
-    el.classList.add('mp51');el._pick51=()=>st.value;
+    el.classList.add('mp','mp51');el._pick51=()=>st.value;
     el.innerHTML=`<div class="cur" role="button" tabindex="0" aria-label="Choose model"><span class="id mono">${esc(st.value||'select model')}</span>`+
       `${b&&b.label?`<span class="pill-sm mp-${b.kind}">${esc(b.label)}</span>`:''}<span class="muted">▾</span></div>`+
       `<button type="button" class="out51-btn" title="Output settings for this section: most tokens, effort, fast mode, temperature, cost warning" aria-label="Output settings">⚙</button>`;
@@ -36792,11 +36877,11 @@ function gauntletCases(g){
     expect:v=>v==='Foo|2.1|12.0|1,true,2.5|To hear you|70000|Bar|1,2|Apple silicon+Intel',
     antiWhat:'and an Intel-only program says so',
     anti:()=>{const t=new Uint8Array(8);const dv=new DataView(t.buffer);dv.setUint32(0,0xCFFAEDFE);dv.setUint32(4,0x01000007,true);return g.att61Arch(t).join();},antiExpect:v=>v==='Intel'});
-  add({id:'cli-install-line-fits-the-image',sub:'unkernel',uses:['cli62Line','cli62Run','cli62View'],
+  add({id:'cli-install-line-fits-the-image',sub:'unkernel',uses:['cli62Line','cli62Run','cli62View','cli62Pkg'],
     what:'Claude Code, Codex and the other CLIs install with a line the served Linux image can run (it has no npm package), and open as WebOS windows',
     run:()=>{const a=g.cli62Line('claude','alpine'),x=g.cli62Line('codex','alpine'),q=g.cli62Line('qwen','alpine'),d=g.cli62Line('qwen','debian');
-      return [a,/linux-musl\.tar\.gz/.test(x),/apk add[^;&]*npm/.test(a+x+q),/npm i -g --prefix ~\/\.local @qwen-code/.test(q),/apt-get/.test(d),/ANTHROPIC_BASE_URL=http:\/\/glassbox/.test(g.cli62Run('claude','gb')),g.cli62Run('codex'),/data-cli62w="codex"/.test(g.cli62View('codex'))].join('|');},
-    expect:v=>v==='claude --version|true|false|true|true|true|codex|true',
+      return [a,/linux-musl\.tar\.gz/.test(x),/apk add[^;&]*npm/.test(a+x+q),/npm i -g --prefix ~\/\.local @qwen-code/.test(q),/^npm -v/.test(d),/ANTHROPIC_BASE_URL=http:\/\/glassbox/.test(g.cli62Run('claude','gb')),g.cli62Run('codex'),/data-cli62w="codex"/.test(g.cli62View('codex')),/arm64-musl\/latest$/.test(g.cli62Pkg('claude','alpine').meta),/codex\/1\.2-linux-arm64$/.test(g.cli62Pkg('codex','alpine','1.2').meta)].join('|');},
+    expect:v=>v==='claude --version|true|false|true|true|true|codex|true|true|true',
     antiWhat:'and an unknown CLI gives no command at all',anti:()=>g.cli62Line('rm -rf','alpine')+g.cli62Run('nope'),antiExpect:v=>v===''});
   add({id:'webos-marquee-selects',sub:'webos',uses:['wos62Box','wos62Hits'],
     what:'a box drawn on the WebOS desktop, in any direction, selects exactly the icons it touches and stays inside the desktop',
@@ -36834,6 +36919,15 @@ function gauntletCases(g){
     what:'a page several screens long with several headings gets an On this page list',
     run:()=>[g.ui62Toc(9000,800,12),g.ui62Toc(9000,800,2),g.ui62Toc(1500,800,12),g.ui62Toc(9000,0,12)].join(),expect:v=>v==='true,false,false,false',
     antiWhat:'and a short page does not',anti:()=>g.ui62Toc(900,800,9),antiExpect:v=>v===false});
+  add({id:'browser-pages-cannot-run-or-reach-in',sub:'webos',uses:['bw62Allowed','bw62Doc','bw62Page'],
+    what:'a page shown by the WebOS Browser keeps its words and styles, loses everything that runs, and is refused scripts by policy as well',
+    run:()=>{const d=g.bw62Doc('<base href="/a/"><script>x</'+'script><link rel=stylesheet href="s.css"><body onload=x><a href="java\tscript:x" id=j>j</a><a href="p">p</a><noscript><b>hi</b></noscript><img data-src="i.png"><iframe src="https://v.example/e"></iframe>','https://site.example/z/'),
+      h=g.bw62Page(d,'https://site.example/z/','abc',{'https://site.example/a/s.css':'a{background:url(q.png)}</style><script>'});
+      return [(h.match(/<script/g)||[]).length,/<script nonce="abc">/.test(h),/onload|javascript|java\tscript|<iframe|<noscript/.test(h),/<b>hi<\/b>/.test(h),h.includes('url("https://site.example/a/q.png")'),/src="i\.png"/.test(h),/script-src 'nonce-abc'/.test(h),d.sheets.join()].join('|');},
+    expect:v=>v==='2|true|false|true|true|true|true|https://site.example/a/s.css',
+    antiWhat:'and it never goes to GlassBox itself, to the computer, or to a private network on a page’s say-so',
+    anti:()=>['http://glassbox/v1','http://localhost:11434/','http://localhost./','http://192.168.1.1/','http://2130706433/','http://[::1]/','file:///etc/passwd','https://u:p@site.example/'].map(u=>g.bw62Allowed(u,'site.example',false)).concat(g.bw62Allowed('https://site.example/','',false),g.bw62Allowed('http://localhost:3000/','',true),g.bw62Allowed('http://glassbox/','',true)).join(),
+    antiExpect:v=>v==='false,false,false,false,false,false,false,false,true,true,false'});
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -41260,7 +41354,7 @@ function renderEE(){
 }
 
 /* ── event wiring (delegated; ids are all present at render time) ── */
-function eeBind(host){
+function eeBind(host){ui62Opts(host);
   host.querySelectorAll('[data-ee]').forEach(el=>{
     if(el._eeBound)return;el._eeBound=true;
     el.addEventListener('click',ev=>{
@@ -43497,6 +43591,7 @@ const GAUNTLET_SABOTAGE=[
   {id:'installed-app-zooms',export:'zoom62Meta',why:'the Home Screen app can be pinched out of size again',broken:()=>()=>'width=device-width, initial-scale=1, viewport-fit=cover'},
   {id:'long-list-loses-active',export:'ui62Pick',why:'skills that are on are hidden with the rest of a long list',broken:()=>(r,o)=>r.map((x,i)=>i<o.limit)},
   {id:'no-jump-list',export:'ui62Toc',why:'a forty-screen page has no way to its sections but scrolling',broken:()=>()=>false},
+  {id:'browser-follows-anywhere',export:'bw62Allowed',why:'a web page can send the WebOS Browser to private addresses',broken:()=>()=>true},
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
   {id:'junk-sweep-noop',export:'storageJunkSweep',why:'the WebKit residue stays in storage',broken:()=>()=>false},
@@ -62803,6 +62898,7 @@ async function uk46CliChat(a,onUpdate,signal){
 /* Install a CLI from the tab: runs in a visible terminal so its sign-in and questions are answered there. */
 async function uk46Install(k){
   const c=UK46_CLIS[k];if(!c)return;if(!UK.vm)await uk46Boot();if(!UK.vm)return;
+  try{if(await cli62Pull(k,t=>{UK.msg=t;uk46Render();})){UK.msg='';await uk46Detect();toast(c.label+' is installed — run: '+c.bin,3000);return;}}catch(e){console.warn('cli62',e);}UK.msg='';uk46Render();
   const deb=UK46.distro==='debian';
   const line=cli62Line(k,deb?'debian':'alpine')+' && echo && echo "'+c.label+' installed — run: '+c.bin+'"\n';   /* pass 62 */
   const t=UK.terms[UK.cur]||await uk46NewTerm();t.pty.write(line);
@@ -70391,10 +70487,10 @@ function att61Drop(dt){
 /* PURE. The shell line that leaves `bin` installed, on either image. */
 function cli62Line(k,distro){
   const c=UK46_CLIS[k];if(!c)return'';
-  if(k==='claude'||k==='opencode')return c.bin+' --version';
-  if(k==='codex')return 'mkdir -p ~/.local/bin && curl -fL --progress-bar -o /tmp/codex.tgz https://github.com/openai/codex/releases/latest/download/codex-aarch64-unknown-linux-musl.tar.gz'+
-    ' && tar -xzf /tmp/codex.tgz -C /tmp && mv /tmp/codex-aarch64-unknown-linux-musl ~/.local/bin/codex && rm -f /tmp/codex.tgz && codex --version';
-  return (distro==='debian'?'sudo apt-get update -qq && sudo apt-get install -y -qq nodejs npm git >/dev/null':'sudo apk add -q git; npm -v >/dev/null')+' && npm i -g --prefix ~/.local '+c.pkg+' && '+c.bin+' --version';
+  if(k==='claude'||k==='opencode')return (k==='opencode'&&distro!=='debian'?'sudo apk add -q libstdc++ libgcc && ':'')+c.bin+' --version';
+  if(k==='codex')return 'mkdir -p ~/.local/bin && echo "Downloading about 125 MB…" && curl -fL --progress-bar https://github.com/openai/codex/releases/latest/download/codex-aarch64-unknown-linux-musl.tar.gz'+
+    '  | tar -xz -C ~/.local/bin && mv ~/.local/bin/codex-aarch64-unknown-linux-musl ~/.local/bin/codex && codex --version';
+  return (distro==='debian'?'npm -v >/dev/null':'sudo apk add -q git; npm -v >/dev/null')+' && npm i -g --prefix ~/.local '+c.pkg+' && '+c.bin+' --version';
 }
 /* PURE. How the window starts the CLI: on GlassBox's models (no account) where the CLI speaks an API GlassBox answers, or plain. */
 function cli62Run(k,mode){
@@ -70402,7 +70498,39 @@ function cli62Run(k,mode){
   if(mode==='gb'&&k==='claude')return 'ANTHROPIC_BASE_URL=http://glassbox ANTHROPIC_AUTH_TOKEN=glassbox claude';
   return mode==='login'&&UK47_LOGIN[k]?UK47_LOGIN[k].cmd:c.bin;
 }
-const CLI62={T:new Map()};
+const CLI62={T:new Map(),pull:{}};
+/* PURE. The maker's own Linux build on npm: where its version record is, given the latest version, and what to link onto PATH. */
+function cli62Pkg(k,distro,v){
+  const m=distro==='debian'?'':'-musl',R='https://registry.npmjs.org/';
+  return k==='claude'?{meta:R+'@anthropic-ai/claude-code-linux-arm64'+m+'/latest',bin:'claude'}
+    :k==='codex'?{meta:R+'@openai/codex/'+(v?v+'-linux-arm64':'latest'),bin:'vendor/aarch64-unknown-linux-musl/bin/codex',two:!v}
+    :k==='opencode'?{meta:R+'@opencode/cli-linux-arm64'+m+'/latest',bin:'bin/opencode'}:null;
+}
+/* These builds are 130–160 MB, and Linux's free network relay gives a hosted page about 0.3 MB/s. npm lets a page download directly,
+   so the page does: checked against npm's SHA-512, handed over through the shared folder, unpacked on Linux's disk. */
+function cli62Pull(k,say){return CLI62.pull[k]||(CLI62.pull[k]=cli62Fetch(k,say).finally(()=>{delete CLI62.pull[k];}));}
+async function cli62Fetch(k,say){
+  const c=UK46_CLIS[k];let p=cli62Pkg(k,UK46.distro);if(!p||UK46.net==='off')return false;
+  if((await uk48Sh('p=$(command -v '+c.bin+') && ! readlink -f "$p" | grep -q /usr/lib/kw',20000)).code===0)return true;
+  const meta=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(20000),credentials:'omit'});if(!r.ok)throw new Error('npm answered '+r.status);return r.json();};
+  let j=await meta(p.meta);if(p.two){p=cli62Pkg(k,UK46.distro,j.version);j=await meta(p.meta);}
+  const d=j.dist||{},want=/^sha512-([A-Za-z0-9+/=]+)$/.exec(d.integrity||'');if(!want||!/^https:\/\/registry\.npmjs\.org\//.test(d.tarball||''))throw new Error('npm gave no checksum');
+  const r=await fetch(d.tarball,{credentials:'omit',signal:deadline(900000)});if(!r.ok)throw new Error('npm answered '+r.status);
+  const total=+r.headers.get('content-length')||0;let buf=new Uint8Array(total||64<<20),n=0,shown=-1;
+  for(const rd=r.body.getReader();;){const x=await rd.read();if(x.done)break;
+    if(n+x.value.length>buf.length){const b=new Uint8Array(Math.max(buf.length*2,n+x.value.length));b.set(buf.subarray(0,n));buf=b;}
+    buf.set(x.value,n);n+=x.value.length;const mb=n>>20;if(mb>=shown+4){shown=mb;say('Downloading '+c.label+' '+(j.version||'').split('-')[0]+'… '+mb+(total?' of '+(total>>20):'')+' MB');}}
+  buf=buf.subarray(0,n);say('Checking the download…');
+  const h=new Uint8Array(await crypto.subtle.digest('SHA-512',buf));let s='';h.forEach(b=>{s+=String.fromCharCode(b);});
+  if(btoa(s)!==want[1])throw new Error('the download does not match npm’s checksum');
+  const f='/install-'+k+'.tgz',dir='~/.local/share/glassbox-cli/'+k;say('Unpacking '+c.label+'…');
+  try{await UK.mem.writeFile(f,buf);
+    const o=await uk48Sh('set -e; rm -rf '+dir+'; mkdir -p '+dir+' ~/.local/bin; tar -xzf /mnt/glassbox'+f+' -C '+dir+' --strip-components=1; rm -rf '+dir+'/vendor/*/codex-resources/voice; ln -sf '+dir+'/'+p.bin+' ~/.local/bin/'+c.bin+
+      (k==='opencode'&&UK46.distro!=='debian'?'; sudo apk add -q libstdc++ libgcc':''),180000);
+    if(o.code)throw new Error(o.out.trim().split('\n').pop()||'it could not be unpacked');
+  }finally{try{await UK.mem.rm(f);}catch(_){}}
+  return true;
+}
 function cli62View(k){
   const c=UK46_CLIS[k],s=uk46Support();
   const b=(v,l,p)=>`<button class="wos-btn${p?' primary':''}" data-cli62="${v}">${l}</button>`;
@@ -70421,13 +70549,16 @@ async function cli62Go(w,mode){
     if(!w.isConnected)return;
     if(!UK.vm)throw new Error('Linux could not start'+(UK.err?': '+UK.err:''));
     const old=CLI62.T.get(w);if(old){try{old.pty.close();}catch(_){}try{old.x.dispose();}catch(_){}old.box.remove();}
+    if(c){cli62Say(w,'Looking for '+c.label+'…');try{await cli62Pull(k,t=>cli62Say(w,t));}catch(e){console.warn('cli62',e);}   /* if it fails, the terminal installs it the slow way and shows why */
+      if(!w.isConnected)return;}
     cli62Say(w,c?'Opening '+c.label+'…':'');
     /* one terminal does both: install if it is missing, then run, then leave a shell */
     const line=c?`command -v ${c.bin} >/dev/null 2>&1 && ! readlink -f "$(command -v ${c.bin})" | grep -q /usr/lib/kw || { echo "Installing ${c.label}…"; ${cli62Line(k,UK46.distro)} || { echo "Install failed. The reason is above."; exec sh -l; }; }; ${cli62Run(k,mode)}; exec sh -l`:'';
     const t=c?await uk46NewTerm('sh',['-lc',line],host):await uk46NewTerm(undefined,[],host);
     if(!t)throw new Error('the terminal could not be drawn');
     CLI62.T.set(w,t);cli62Sweep();   /* closed while it was opening */
-    cli62Say(w,mode==='login'&&UK47_LOGIN[k]?UK47_LOGIN[k].say:mode==='gb'?'Answering with GlassBox’s models.':c?(UK46.persist===false?'“Keep changes” is off, so this install is lost when Linux stops.':'Kept on this Linux’s disk.'):'');
+    const lost=UK.diskShared?'Another GlassBox tab has the saved disk, so nothing done here is kept when Linux stops.':UK46.persist===false?'“Keep changes” is off, so nothing done here is kept when Linux stops.':'';
+    cli62Say(w,[mode==='login'&&UK47_LOGIN[k]?UK47_LOGIN[k].say:mode==='gb'?'Answering with GlassBox’s models.':c&&!lost?'Kept on this Linux’s disk.':'',lost].filter(Boolean).join(' '));
     setTimeout(()=>uk46Detect(),45000);
   }catch(e){cli62Say(w,String(e&&e.message||e));}
   finally{w._busy=0;w.querySelectorAll('[data-cli62]').forEach(b=>b.disabled=false);}
@@ -70489,11 +70620,11 @@ function wos62Sel(ids){WOS62.sel=new Set(ids);wos62Paint();}
 function wos62Paint(){
   const d=$('#wos-desk');if(d&&!d.hasAttribute('tabindex'))d.setAttribute('tabindex','-1');   /* so the keyboard can be on the desktop */
   $$('#wos-root .wos-icon').forEach(b=>{const on=WOS62.sel.has(b.dataset.wicon);if(b.classList.contains('sel62')!==on)b.classList.toggle('sel62',on);});
-  const h=$('#wos-root .wos-icons');if(h){const s=h.scrollHeight>h.clientHeight+4;if(h.classList.contains('scroll62')!==s)h.classList.toggle('scroll62',s);}
+  const h=$('#wos-root .wos-icons');if(h){const v=h.closest('.view'),s=h.scrollHeight>h.clientHeight+4||!!v&&v.scrollHeight>v.clientHeight+4;if(h.classList.contains('scroll62')!==s)h.classList.toggle('scroll62',s);}
 }
 function wos62MarqueeStart(ev,desk){
   const r=desk.getBoundingClientRect(),add=ev.shiftKey||ev.metaKey||ev.ctrlKey;
-  WOS62.mq={id:ev.pointerId,r,x:ev.clientX-r.left,y:ev.clientY-r.top,el:null,base:add?[...WOS62.sel]:[],add,
+  WOS62.mq={id:ev.pointerId,mouse:ev.pointerType==='mouse',r,x:ev.clientX-r.left,y:ev.clientY-r.top,el:null,base:add?[...WOS62.sel]:[],add,
     rects:$$('#wos-root .wos-icon').map(b=>{const q=b.getBoundingClientRect();return{id:b.dataset.wicon,x:q.left-r.left,y:q.top-r.top,w:q.width,h:q.height};})};
 }
 function wos62MarqueeMove(ev){
@@ -70505,7 +70636,7 @@ function wos62MarqueeMove(ev){
   m.el.style.cssText=`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
   wos62Sel(m.base.concat(wos62Hits(b,m.rects)));
 }
-function wos62MarqueeEnd(){const m=WOS62.mq;WOS62.mq=null;if(m&&m.el){m.el.remove();WOS62.eat=Date.now()+400;}}
+function wos62MarqueeEnd(){const m=WOS62.mq;WOS62.mq=null;if(m&&m.el){m.el.remove();if(m.mouse)WOS62.eat=Date.now()+400;}   /* a finger drag makes no click to swallow */}
 /* a drag that starts on a selected icon carries the selection */
 function wos62Group(id){
   if(WOS62.sel.size<2||!WOS62.sel.has(id))return null;const all=wosAllApps();
@@ -70605,7 +70736,7 @@ function wos62Init(root){
   document.addEventListener('keydown',ev=>{
     if(currentView()!=='webos')return;
     const open=document.querySelector('.menu59');
-    if(open){if(ev.key==='Escape'&&open._back){ev.preventDefault();ev.stopPropagation();open.remove();open._back();}return;}   /* Escape closes the menu, not the window under it */
+    if(open){if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();open.remove();if(open._back)open._back();}return;}   /* Escape closes the menu, not the window under it */
     const f=document.activeElement,ic=f&&f.closest&&f.closest('#wos-root .wos-icon'),on=f&&(f.id==='wos-desk'||ic||(f===document.body&&WOS62.sel.size));if(!on)return;
     const k=ev.key,done=()=>{ev.preventDefault();ev.stopPropagation();};
     if((ev.metaKey||ev.ctrlKey)&&k.toLowerCase()==='a'){done();return wos62Sel(wosAllApps().map(a=>a.id));}
@@ -70634,7 +70765,7 @@ function ui62Pick(rows,o){
 }
 /* PURE. Does a page get a jump list? Several screens long, and enough headings to be worth choosing from. */
 function ui62Toc(scrollH,clientH,n){return clientH>0&&scrollH>clientH*3&&n>=4;}
-const UI62={all:{},q:{},open:new Set()};
+const UI62={all:{},q:{},kept:{},open:new Set()};
 /* a long list: filter + "Show all". The rows stay in the page, so nothing that reads them changes. */
 function ui62Limit(host,key,noun,limit){
   const tbl=host.tagName==='TBODY'?host.closest('table'):host,rows=[...host.children].filter(r=>r.tagName!=='P');
@@ -70648,12 +70779,13 @@ function ui62Limit(host,key,noun,limit){
   }
   bar.style.display=rows.length>limit+4?'':'none';
   const b=bar.lastElementChild;b.textContent=UI62.all[key]?'Show fewer':'Show all '+rows.length;b.setAttribute('aria-pressed',UI62.all[key]?'true':'false');
-  const on=ui62Pick(rows.map(r=>({text:r.textContent,on:!!r.querySelector('[data-on]:checked')||/^✓/.test((r.querySelector('.sk-tog')||{}).textContent||'')})),{q:UI62.q[key],all:UI62.all[key],limit});
-  rows.forEach((r,i)=>r.classList.toggle('ui62-off',!on[i]));
+  const kept=UI62.kept[key]||(UI62.kept[key]=new Set()),nm=r=>(r.querySelector('b')||r).textContent;   /* switched off just now: it stays where the finger is */
+  const on=ui62Pick(rows.map(r=>({text:r.textContent,on:kept.has(nm(r))||!!r.querySelector('[data-on]:checked')||r.classList.contains('on')||/^✓/.test((r.querySelector('.sk-tog')||{}).textContent||'')})),{q:UI62.q[key],all:UI62.all[key],limit});
+  rows.forEach((r,i)=>{if(on[i]&&!UI62.q[key]&&!UI62.all[key])kept.add(nm(r));r.classList.toggle('ui62-off',!on[i]);});
 }
 /* a block whose first row is its name: the rest folds. What was opened stays open when the list is drawn again. */
-function ui62Fold(el,key,open){
-  const head=el.firstElementChild;if(!head||head.querySelector('.ui62-tog'))return;
+function ui62Fold(el,key,open,phone){
+  const head=el.firstElementChild;if(!head||head.querySelector('.ui62-tog'))return;if(phone)el.classList.add('ui62-ph');   /* ui62-ph: folded on a phone only */
   const b=document.createElement('button');b.type='button';b.className='ui62-tog';const name=(head.querySelector('b')||head).textContent.trim();b.setAttribute('aria-label','Details of '+name);
   const set=o=>{el.classList.toggle('ui62-fold',!o);b.setAttribute('aria-expanded',o?'true':'false');};
   set(open||UI62.open.has(key));
@@ -70663,8 +70795,15 @@ function ui62Fold(el,key,open){
 }
 function ui62Lists(){
   const sk=$('#skill-list');if(sk&&sk.children.length)ui62Limit(sk,'skills','skills',12);
+  if(sk)[...sk.children].forEach(el=>{const b=el.querySelector('b');if(b)ui62Fold(el,'sk:'+b.textContent,false,true);});
+  const pr=$('#prompt-list');if(pr)[...pr.children].forEach(el=>{const b=el.querySelector('b');if(b)ui62Fold(el,'pr:'+b.textContent,false,true);});
+  $$('#hh-panel .hh-card').forEach(el=>{const b=el.querySelector('b');if(b)ui62Fold(el,'hh:'+b.textContent,false,true);});
+  const al=$('#sksurf-panel [data-skalways]');if(al)ui62Limit(al.parentElement,'always','skills',12);
   const sl=$('#sk-list');if(sl&&sl.children.length)ui62Limit(sl,'sel','skills',12);
-  const pv=$('#prov-list');if(pv)[...pv.children].forEach((el,i)=>{const on=el.querySelector('[data-on]'),k=el.querySelector('[data-key]');ui62Fold(el,'prov'+i,!!(on&&on.checked&&k&&k.value));});
+  const pv=$('#prov-list');if(pv&&pv.children.length===PROVIDERS.length){const was=UI62.prov;UI62.prov=new Set(PROVIDERS);
+    [...pv.children].forEach((el,i)=>{const p=PROVIDERS[i],on=el.querySelector('[data-on]'),fresh=was&&!was.has(p);if(fresh)UI62.open.add(p);ui62Fold(el,p,!!(p.on&&p.key));
+      if(on)on.addEventListener('change',()=>{if(on.checked&&el.classList.contains('ui62-fold'))el.querySelector('.ui62-tog').click();});
+      if(fresh)el.scrollIntoView({block:'center'});});}
   const cz=$('#cz-cards');if(cz){const q=!!(($('#cz-filter')||{}).value||'').trim();
     [...cz.children].forEach(el=>{const a=el.querySelector('[data-taball]');if(a)ui62Fold(el,'cz'+a.dataset.taball,q);});}
 }
@@ -70677,6 +70816,7 @@ function ui62Scroller(v){return v;}
 function ui62Go(el,v){
   const c=el.closest('.card')||el;c.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   c.classList.remove('ui62-hit');void c.offsetWidth;c.classList.add('ui62-hit');setTimeout(()=>c.classList.remove('ui62-hit'),1200);
+  if(!el.hasAttribute('tabindex'))el.tabIndex=-1;el.focus({preventScroll:true});   /* the keyboard and a screen reader go there too */
 }
 function ui62Menu(btn){
   const v=document.querySelector('.view.active');if(!v)return;
@@ -70684,6 +70824,14 @@ function ui62Menu(btn){
   if(!ui62Toc(v.scrollHeight,v.clientHeight,hs.length))return top.run();
   menu59(btn,[top].concat(hs.map(h=>({l:(h.firstChild&&h.firstChild.nodeType===3&&h.firstChild.data.trim().length>3?h.firstChild.data:h.textContent).replace(/\s+/g,' ').trim().slice(0,60),run:()=>ui62Go(h,v)}))));
 }
+/* Help on a phone: the topics are above the article, so choosing one brings the article up, with a way back to the topics. */
+function ui62Article(){
+  const m=$('#help-panel .hc-main'),s=$('#help-panel .hc-side');if(!m||!s||m.getBoundingClientRect().top<s.getBoundingClientRect().bottom-4)return;
+  const b=document.createElement('button');b.type='button';b.className='btn ghost small';b.textContent='‹ All topics';b.onclick=()=>{const v=m.closest('.view');if(v)v.scrollTo({top:0,behavior:'smooth'});};
+  m.prepend(b);m.scrollIntoView({block:'start'});
+}
+/* Evidence: the optional inputs live in the title card, under its buttons. The card is redrawn, the inputs are not. */
+function ui62Opts(host){const o=UI62.ee||(UI62.ee=$('#ee-opts')),c=host.querySelector('.card');if(o&&c)c.appendChild(o);}
 let UI62_T=0;
 function ui62Sync(){
   clearTimeout(UI62_T);UI62_T=setTimeout(()=>{
@@ -70703,10 +70851,191 @@ function ui62Init(){
   const t=head&&head.querySelector('.s36-title');
   if(t){t.setAttribute('role','button');t.tabIndex=0;t.addEventListener('click',e=>{if(document.documentElement.getAttribute('data-shell')!=='dock')return;e.stopPropagation();ui62Menu(t);});
     t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ui62Menu(t);}});}
-  ['#skill-list','#sk-list','#prov-list','#cz-cards'].forEach(s=>{const el=$(s);if(el)new MutationObserver(ui62Lists).observe(el,{childList:true});});
+  ['#skill-list','#sk-list','#prov-list','#cz-cards','#prompt-list','#hh-panel','#sksurf-panel'].forEach(s=>{const el=$(s);if(el)new MutationObserver(ui62Lists).observe(el,{childList:true});});
   ui62Lists();ui62Sync();
   const z=$('#zoom62-on');if(z){z.checked=!!UI.pinchZoom;z.onchange=()=>{UI.pinchZoom=z.checked;saveUI();zoom62Apply();toast(z.checked?'Pinch zoom is on in the installed app':'Pinch zoom is off in the installed app');};}
 }
+
+/* ═══════════════════ PASS 62 — the WebOS Browser reads the web through Linux ═══════════════════
+   A page cannot frame or fetch most sites (X-Frame-Options, CORS). Linux in this tab has its own network, so its curl fetches the
+   page and GlassBox draws it. What arrives is somebody else's HTML, so it is shown in an opaque sandboxed frame: the site's
+   scripts are removed AND refused by a nonce policy, and only bw62's few lines run there, reporting clicks, forms and holds.
+   No service-worker proxy: that would run sites on GlassBox's own origin, where the keys are. */
+/* PURE. May the Browser go there? Public sites always; this Linux's localhost only when a person typed it or it links to itself. */
+function bw62Allowed(url,from,typed){
+  let u;try{u=new URL(url);}catch(_){return false;}
+  if(!/^https?:$/.test(u.protocol)||u.username||u.password)return false;
+  const h=u.hostname.replace(/\.$/,'');
+  if(h.includes('.')&&readerUrlOk('http://'+h+'/'))return true;
+  return /^(localhost|127\.\d+\.\d+\.\d+)$/.test(h)&&(!!typed||from===u.host);
+}
+/* PURE. What was typed: an address, or words to search for. */
+function bw62Typed(v){
+  v=String(v||'').trim();if(/^https?:\/\//i.test(v))return{url:v};
+  if(/^(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(v))return{url:'http://'+v};
+  return !/\s/.test(v)&&/^[\w-]+(\.[\w-]+)+(:\d+)?([/?#]|$)/.test(v)?{url:'https://'+v}:{q:v};
+}
+function bw62Abs(u,base){try{return new URL(u,base).href;}catch(_){return'';}}
+/* PURE. A stylesheet with its addresses made absolute, safe to sit inside a <style>. */
+function bw62Css(t,base){
+  return String(t||'').replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g,(m,q,u)=>/^(data:|#)/i.test(u.trim())?m:'url("'+bw62Abs(u.trim(),base)+'")').replace(/<\/style/gi,'<\\/style');
+}
+/* PURE. The page as data: nothing in it that could run, its stylesheets listed. DOMParser neither runs nor loads anything. */
+function bw62Doc(html,url){
+  const doc=new DOMParser().parseFromString(String(html||''),'text/html'),b=doc.querySelector('base[href]'),base=(b&&bw62Abs(b.getAttribute('href'),url))||url;
+  const scripts=doc.querySelectorAll('script').length,title=(doc.title||'').trim().slice(0,160);
+  doc.querySelectorAll('iframe[src]').forEach(f=>{const u=bw62Abs(f.getAttribute('src'),base);if(!/^https?:/.test(u))return;const a=doc.createElement('a');a.href=u;a.textContent='▸ Embedded: '+new URL(u).host;f.replaceWith(a);});
+  doc.querySelectorAll('script,iframe,frame,frameset,object,embed,applet,base,meta[http-equiv],title~title,link:not([rel~="stylesheet" i])').forEach(e=>e.remove());
+  doc.querySelectorAll('noscript').forEach(n=>n.replaceWith(...n.childNodes));
+  const sheets=[];
+  doc.querySelectorAll('link').forEach(l=>{const u=bw62Abs(l.getAttribute('href')||'',base);if(!u||l.hasAttribute('disabled')||sheets.length>=40)return l.remove();
+    const s=doc.createElement('style');s.setAttribute('data-bw62',u);if(l.media)s.media=l.media;l.replaceWith(s);if(!sheets.includes(u))sheets.push(u);});
+  doc.querySelectorAll('style:not([data-bw62])').forEach(s=>{s.textContent=bw62Css(s.textContent,base);});
+  doc.querySelectorAll('*').forEach(e=>{
+    for(const a of [...e.attributes]){const n=a.name;if(/^on/i.test(n)||/^(nonce|integrity|srcdoc|ping|crossorigin)$/i.test(n)||(/^(href|src|action|formaction|xlink:href)$/i.test(n)&&/^\s*(javascript|vbscript):/i.test(a.value.replace(/[\x00-\x20]/g,''))))e.removeAttribute(n);}
+    if(/^(IMG|SOURCE)$/.test(e.tagName)){const s=e.getAttribute('data-src')||e.getAttribute('data-original'),ss=e.getAttribute('data-srcset'),c=e.getAttribute('src');if(s&&(!c||/^data:/.test(c)))e.setAttribute('src',s);if(ss&&!e.getAttribute('srcset'))e.setAttribute('srcset',ss);}
+  });
+  return{doc,base,title,sheets,scripts,text:((doc.body||{}).textContent||'').replace(/\s+/g,' ').trim()};
+}
+/* runs inside the frame, as text. It can only talk to the window that drew it. */
+const BW62_IN=`(()=>{const P=m=>parent.postMessage(Object.assign({bw62:1},m),'*'),Q=s=>{try{return document.getElementById(decodeURIComponent(s))}catch(_){}};
+if(H){const t=Q(H);if(t)addEventListener('load',()=>t.scrollIntoView())}
+const L=e=>e.target.closest&&e.target.closest('a[href],area[href]');let held=0;
+addEventListener('click',e=>{if(Date.now()<held){held=0;e.preventDefault();return}P({t:'tap'});const a=L(e);if(!a)return;e.preventDefault();const h=a.getAttribute('href');if(h[0]==='#'){const t=Q(h.slice(1));t?t.scrollIntoView():scrollTo(0,0);return}P({t:'go',u:String(a.href)})},true);
+addEventListener('submit',e=>{e.preventDefault();const f=e.target,b=e.submitter,d=new URLSearchParams();new FormData(f).forEach((v,k)=>{if(typeof v==='string')d.append(k,v)});if(b&&b.name)d.append(b.name,b.value);
+P({t:'form',u:new URL((b&&b.getAttribute('formaction'))||f.getAttribute('action')||U,document.baseURI).href,m:((b&&b.getAttribute('formmethod'))||f.getAttribute('method')||'get').toLowerCase(),d:d.toString()})},true);
+const M=(e,x,y)=>{const a=L(e),i=e.target.closest&&e.target.closest('img');P({t:'menu',x,y,u:a?String(a.href):'',i:i?i.currentSrc||i.src:'',s:String(getSelection()).slice(0,4000)})};
+addEventListener('contextmenu',e=>{e.preventDefault();M(e,e.clientX,e.clientY)});
+let T=0;addEventListener('touchstart',e=>{clearTimeout(T);const t=e.touches[0];if(e.touches.length===1)T=setTimeout(()=>{held=Date.now()+1500;M(e,t.clientX,t.clientY)},600)},{passive:true});
+['touchmove','touchend','touchcancel'].forEach(n=>addEventListener(n,()=>clearTimeout(T),{passive:true}))})()`;
+/* PURE. The document the frame gets. css: {url: text} */
+function bw62Page(d,url,nonce,css){
+  const {doc,base}=d,local=!bw62Allowed(url,'',false),J=s=>JSON.stringify(s).replace(/</g,'\\u003c');
+  doc.querySelectorAll('style[data-bw62]').forEach(s=>{const u=s.getAttribute('data-bw62');s.removeAttribute('data-bw62');s.textContent=bw62Css((css||{})[u]||'',u);});
+  const img=local?'data:':'http: https: data: blob:';   /* a page of this Linux's localhost must not reach for the computer's own */
+  const head=`<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${img}; media-src ${img}; style-src 'unsafe-inline'; font-src data:; script-src 'nonce-${nonce}'; form-action 'none'"><base href="${esc(base)}">`+
+    '<style>a,img{-webkit-touch-callout:none}html{background:#fff}</style>';
+  doc.head.querySelectorAll('meta[charset]').forEach(m=>m.remove());if(!doc.querySelector('meta[name=viewport]'))doc.head.insertAdjacentHTML('beforeend','<meta name="viewport" content="width=device-width,initial-scale=1">');
+  const h=new URL(url).hash.slice(1);
+  return '<!doctype html>'+doc.documentElement.outerHTML.replace(/<head([^>]*)>/i,(m)=>m+head).replace(/<\/body>\s*<\/html>\s*$/i,()=>`<script nonce="${nonce}">const U=${J(url)},H=${J(h)};${BW62_IN}</`+'script></body></html>');
+}
+/* PURE. Bytes → text: the header's charset, else the page's own, else UTF-8. */
+function bw62Text(bytes,type){
+  const a=new TextDecoder('latin1').decode(bytes.subarray(0,3000)),c=(/charset=["']?([\w-]+)/i.exec(type||'')||/<meta[^>]+charset=["']?([\w-]+)/i.exec(a)||[])[1]||'utf-8';
+  try{return new TextDecoder(c).decode(bytes);}catch(_){return new TextDecoder().decode(bytes);}
+}
+const BW62={S:new WeakMap(),css:new Map()},BW62_JAR='/home/user/.glassbox-web/jar';
+function bw62State(el){let s=BW62.S.get(el);if(!s)BW62.S.set(el,s={h:[],i:-1,n:0,mode:uk46Support().ok&&UK46.net!=='off'?'linux':'reader'});return s;}
+async function bw62Exec(args,ms){
+  const r=await Promise.race([UK.vm.exec('sh',['-lc','umask 077; mkdir -p ~/.glassbox-web /mnt/glassbox/web; exec curl "$@"','sh','-gsS','--compressed','--proto','=http,https','--max-filesize','25000000','-A',navigator.userAgent,...args],{user:'user',cwd:'/home/user'}),
+    new Promise((_,no)=>setTimeout(()=>no(new Error('no answer in '+ms/1000+' s')),ms))]);
+  return{code:r.exitCode,out:String(r.stdout||''),err:String(r.stderr||'').trim().split('\n').pop()};
+}
+function bw62Take(id){const p='/web/'+id;try{return new Uint8Array(UK.mem.readFile(p));}catch(_){return new Uint8Array(0);}finally{try{UK.mem.rm(p);}catch(_){}}}
+/* one page through Linux. Redirects are followed here, one at a time, so each target passes bw62Allowed. */
+async function bw62Linux(url,o){
+  let from=o.from||'',typed=o.typed,post=o.post;
+  for(let hop=0;hop<10;hop++){
+    if(!bw62Allowed(url,from,typed))throw new Error('that address is not a public site');
+    const id=uid(),r=await bw62Exec(['-m','40','-b',BW62_JAR,'-c',BW62_JAR,'-H','Accept: text/html,application/xhtml+xml,*/*;q=0.8','-H','Accept-Language: '+(navigator.language||'en'),...(post!=null?['--data-raw',post]:[]),'-o','/mnt/glassbox/web/'+id,'-w','%{http_code}\n%{redirect_url}\n%{content_type}',url],60000);
+    const bytes=bw62Take(id),[st,to,type]=r.out.split('\n').slice(-3);
+    if(r.code)throw new Error(r.err||'curl stopped with '+r.code);
+    if(!to)return{url,status:+st,type:type||'',bytes};
+    if(st!=='307'&&st!=='308')post=null;
+    from=new URL(url).host;typed=false;url=to+(to.includes('#')?'':new URL(url).hash);
+  }
+  throw new Error('the site keeps redirecting');
+}
+async function bw62Sheets(urls,linux,from,again){
+  const out={},need=urls.filter(u=>{if(BW62.css.has(u)){out[u]=BW62.css.get(u);return false;}return bw62Allowed(u,from,false);});
+  if(linux&&need.length){const ids=need.map(()=>uid()),a=['-Z','-m','15'];need.forEach((u,i)=>a.push('-o','/mnt/glassbox/web/'+ids[i],u));
+    try{await bw62Exec(a,20000);}catch(_){}need.forEach((u,i)=>{const t=new TextDecoder().decode(bw62Take(ids[i]));if(t&&!/^\s*<(!doctype|html)/i.test(t))out[u]=t;});}
+  else await Promise.all(need.map(async u=>{try{const r=await fetch(u,{signal:AbortSignal.timeout(8000),credentials:'omit',referrerPolicy:'no-referrer'});if(r.ok)out[u]=await r.text();}catch(_){}}));
+  if(linux&&need.length&&!again&&!need.some(u=>out[u]))Object.assign(out,await bw62Sheets(need,linux,from,true));   /* seen on iOS: the first request after Linux starts can fail */
+  need.forEach(u=>{if(out[u])BW62.css.set(u,out[u]);});while(BW62.css.size>60)BW62.css.delete(BW62.css.keys().next().value);
+  return out;
+}
+/* PURE. web48Search's numbered list as a page. */
+function bw62Results(q,txt){
+  const R=[];String(txt).replace(/^\d+\. (.+)\n {3}(https?:\S+)(?:\n {3}(.+))?/gm,(m,t,u,s)=>{R.push([t,u,s||'']);return m;});
+  return `<title>${esc(q)}</title><style>body{font:16px/1.5 system-ui;margin:0 auto;max-width:720px;padding:18px;color:#1b1d24}a{color:#1a4fd0;font-size:18px;text-decoration:none}small{color:#2c6b3f;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}div{margin:0 0 20px}</style>`+
+    `<h2>${esc(q)}</h2>`+(R.length?R.map(r=>`<div><a href="${esc(r[1])}">${esc(r[0])}</a><small>${esc(r[1])}</small>${esc(r[2])}</div>`).join(''):'<p>No results. Try other words.</p>');
+}
+function bw62Say(el,t,acts){const s=el.querySelector('[data-bw62s]');if(s)s.innerHTML=esc(t)+(acts||[]).map(a=>` <button class="wos-chip" data-bw62="${a[0]}">${esc(a[1])}</button>`).join('');}
+function bw62Nonce(){return[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');}
+function bw62Show(el,d,url,css){
+  const f=el.querySelector('iframe');f.setAttribute('sandbox','allow-scripts allow-forms');f.removeAttribute('src');f.srcdoc=bw62Page(d,url,bw62Nonce(),css);
+}
+/* o: {typed, from, post, at} — at: a step in the history instead of a new one */
+async function bw62Go(el,url,o){
+  o=o||{};const s=bw62State(el),n=++s.n,inp=el.querySelector('[data-wurl]'),live=()=>s.n===n&&el.isConnected,q=/^search:/.test(url)?url.slice(7):'';
+  if(!q)url=bw62Abs(url)||url;
+  inp.value=q||url;el.setAttribute('aria-busy','true');s.want=[url,o];
+  try{
+    let r,via,from='';
+    if(q){bw62Say(el,'Searching…');r={url:'https://duckduckgo.com/?q='+encodeURIComponent(q),status:200,type:'text/html',html:bw62Results(q,await web48Search({query:q,n:15}).catch(e=>{throw new Error('search: '+e.message);}))};via='Results through Jina Reader, which sees your search.';}
+    else if(s.mode==='frame'){
+      if(!bw62Allowed(url,'',o.typed))throw new Error('that address is not a public site');
+      const f=el.querySelector('iframe');f.setAttribute('sandbox','allow-scripts allow-forms allow-popups allow-downloads allow-pointer-lock');f.removeAttribute('srcdoc');f.src=url;r={url};
+      via='The site itself, with its scripts. If it stays blank, it refuses to be framed.';
+    }else if(s.mode==='linux'){
+      if(!UK.vm){bw62Say(el,'Starting Linux…');if(!UK.busy)await uk46Boot();else while(UK.busy)await new Promise(z=>setTimeout(z,250));if(!UK.vm)throw new Error('Linux could not start'+(UK.err?': '+UK.err:''));}
+      if(!live())return;bw62Say(el,'Loading '+new URL(url).host+' through Linux…');r=await bw62Linux(url,o);via='Through Linux in this tab.';
+    }else{
+      if(!bw62Allowed(url,'',false))throw new Error('only public sites can be read this way');if(o.post!=null)throw new Error('forms like this one need Linux');
+      bw62Say(el,'Loading '+new URL(url).host+' through Jina Reader…');
+      const x=await fetch('https://r.jina.ai/'+url,{headers:{'X-Return-Format':'html'},signal:AbortSignal.timeout(45000)});if(!x.ok)throw new Error('the reader answered '+x.status+(x.status===429?' (free limit, wait a minute)':''));
+      r={url,status:200,type:'text/html',html:await x.text()};via='Through Jina Reader (r.jina.ai sees the address).';
+    }
+    if(!live())return;
+    if(s.mode!=='frame'||q){
+      const ty=r.type.toLowerCase(),name=decodeURIComponent((new URL(r.url).pathname.split('/').pop()||'file').replace(/%(?![\da-f]{2})/gi,'%25'));
+      if(r.bytes&&!r.bytes.length)r.html='<p>The site sent an empty page.</p>';
+      else if(r.bytes&&/^image\//.test(ty)){let b='';for(let i=0;i<r.bytes.length;i+=32768)b+=String.fromCharCode(...r.bytes.subarray(i,i+32768));r.html=`<title>${esc(name)}</title><img style="max-width:100%" src="data:${esc(ty.split(';')[0])};base64,${btoa(b)}">`;}
+      else if(r.bytes&&(!ty||/html|xml/.test(ty)))r.html=bw62Text(r.bytes,r.type);
+      else if(r.bytes&&/^text\/|json|javascript/.test(ty))r.html=`<title>${esc(name)}</title><pre style="white-space:pre-wrap;padding:12px">${esc(bw62Text(r.bytes,r.type).slice(0,2e6))}</pre>`;
+      else if(r.bytes){s.file={name,bytes:r.bytes,type:ty};bw62Say(el,`${name} is a file (${ty.split(';')[0]}, ${(r.bytes.length/1048576).toFixed(1)} MB).`,[['save','Save it']]);inp.value=r.url;return;}
+      const d=bw62Doc(r.html,r.url),lin=s.mode==='linux'&&!q,css=d.sheets.length?await bw62Sheets(d.sheets,lin,new URL(r.url).host):{};
+      if(!live())return;
+      s.text=d.text;s.title=d.title||new URL(r.url).host;const thin=!q&&d.scripts>0&&(d.text.length<110||(d.text.length<500&&/enable javascript/i.test(d.text))),walled=r.status===403||r.status===429||r.status===503;
+      bw62Show(el,d,r.url,css);
+      if(walled)bw62Say(el,`${new URL(r.url).host} answered ${r.status}: it does not serve this kind of visit.`,[['ext','Open in a real tab']]);
+      else if(thin)bw62Say(el,'This page builds itself with scripts, and a site’s scripts do not run here.',[...(s.mode==='linux'?[['reader','Try Jina Reader']]:[]),['ext','Open in a real tab'],['desk','Full browser on the Linux desktop']]);
+      else bw62Say(el,s.title+' · '+via+(q?'':' Its scripts do not run here.'));
+    }else{s.text='';s.title=new URL(url).host;bw62Say(el,via,[['ext','Open in a real tab']]);}
+    if(!q)inp.value=r.url;
+    const step={u:q?url:r.url,typed:!!o.typed&&r.url===url};if(o.at!=null){s.i=o.at;s.h[s.i]=step;}else{s.h=s.h.slice(0,s.i+1).concat([step]);s.i=s.h.length-1;}
+  }catch(e){if(live())bw62Say(el,'Could not open it: '+String(e&&e.message||e),[...(s.mode!=='reader'&&!q&&o.post==null?[['reader','Try Jina Reader']]:[]),['ext','Open in a real tab']]);}
+  finally{if(live()){el.removeAttribute('aria-busy');el.querySelector('[data-bw62=back]').disabled=s.i<1;el.querySelector('[data-bw62=fwd]').disabled=s.i>=s.h.length-1;}}
+}
+function bw62Step(el,i){const s=bw62State(el),h=s.h[i];if(h)bw62Go(el,h.u,{at:i,typed:h.typed});}
+function bw62Open(el,v){const t=bw62Typed(v);if(t.url)bw62Go(el,t.url,{typed:true});else if(t.q)bw62Go(el,'search:'+t.q);}
+function bw62Act(el,a,btn){
+  const s=bw62State(el),cur=(s.h[s.i]||{}).u||'',want=(s.want||[])[0]||cur,ext=u=>{if(/^search:/.test(u))u='https://duckduckgo.com/?q='+encodeURIComponent(u.slice(7));if(/^https?:/.test(u))window.open(u,'_blank','noopener');};
+  const mode=m=>{s.mode=m;if(want)bw62Go(el,want,Object.assign({},(s.want||[])[1]));};
+  if(a==='back')return bw62Step(el,s.i-1);if(a==='fwd')return bw62Step(el,s.i+1);
+  if(a==='go')return bw62Open(el,el.querySelector('[data-wurl]').value);
+  if(a==='re')return cur?bw62Step(el,s.i):bw62Open(el,el.querySelector('[data-wurl]').value);
+  if(a==='ext')return ext(want||bw62Typed(el.querySelector('[data-wurl]').value).url||'');
+  if(a==='reader')return mode('reader');if(a==='desk')return void wosOpen('linuxdesk');
+  if(a==='save'&&s.file){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([s.file.bytes],{type:'application/octet-stream'}));l.download=s.file.name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),60000);return;}
+  if(a==='menu'){const k=(m,l,d)=>({l:(s.mode===m?'✓ ':'')+l,d,run:()=>mode(m)});
+    menu59(btn,[...(uk46Support().ok?[k('linux','Through Linux','private to this tab; sites’ scripts stay off')]:[]),k('reader','Through Jina Reader','draws script-built pages; r.jina.ai sees the address'),k('frame','The site itself, framed','only sites that allow it'),
+      {l:'Open in a real tab',run:()=>bw62Act(el,'ext')},...(s.text?[{l:'Ask the Assistant about this page',run:()=>connRun('assistant',connMake('text','From '+cur+'\n\n'+s.text.slice(0,20000),s.title,'webos'))}]:[]),
+      {l:'Full browser on the Linux desktop',run:()=>wosOpen('linuxdesk')},...(UK.vm?[{l:'Forget sites’ cookies',run:async()=>{await uk48Sh('rm -f '+BW62_JAR);bw62Say(el,'Cookies cleared.');}}]:[])]);}
+}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;const el=t.closest('.wos-brow');if(!el)return;const m=t.closest('[data-bw62u]'),b=t.closest('[data-bw62]');if(m)bw62Go(el,m.dataset.bw62u,{typed:true});else if(b)bw62Act(el,b.dataset.bw62,b);});
+window.addEventListener('message',e=>{
+  const m=e.data;if(!m||m.bw62!==1||typeof m.t!=='string')return;
+  const el=$$('#wos-root .wos-brow').find(x=>{const f=x.querySelector('iframe');return f&&f.contentWindow===e.source;});if(!el)return;
+  const s=bw62State(el),cur=(s.h[s.i]||{}).u||'',from=/^https?:/.test(cur)?new URL(cur).host:'',str=v=>typeof v==='string'?v:'';document.querySelectorAll('.menu59').forEach(x=>x.remove());
+  const go=(u,o)=>bw62Allowed(u,from,false)?bw62Go(el,u,Object.assign({from},o)):bw62Say(el,'That link does not lead to a public site.');
+  if(m.t==='go')return go(str(m.u));
+  if(m.t==='form'){const u=str(m.u),d=str(m.d);if(m.m==='post')return go(u,{post:d});const x=bw62Abs(u,cur);if(!x)return;const y=new URL(x);y.search=d;return go(y.href);}
+  if(m.t==='menu'){const u=str(m.u),i=str(m.i),sel=str(m.s).trim(),r=el.querySelector('iframe').getBoundingClientRect(),x=r.left+(+m.x||0),y=r.top+(+m.y||0),pub=v=>bw62Allowed(v,from,false),copy=v=>navigator.clipboard.writeText(v).then(()=>toast('Copied',1200),()=>toast('Could not copy',1800));
+    menu59({getBoundingClientRect:()=>({left:x,right:x,top:y,bottom:y}),focus(){}},[...(pub(u)?[{l:'Open link',run:()=>go(u)},{l:'Open link in a real tab',run:()=>window.open(u,'_blank','noopener')},{l:'Copy link',run:()=>copy(u)}]:[]),...(sel?[{l:'Copy',run:()=>copy(sel)},{l:'Search for it',run:()=>bw62Go(el,'search:'+sel.slice(0,200))}]:[]),
+      ...(pub(i)?[{l:'Open image',run:()=>go(i)}]:[]),...(s.i>0?[{l:'Back',run:()=>bw62Step(el,s.i-1)}]:[]),{l:'Reload',run:()=>bw62Act(el,'re')},{l:'Open page in a real tab',run:()=>bw62Act(el,'ext')}]);}
+});
 
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
    A ChatGPT/Codex-shaped surface over everything already in this app. It is deliberately a
@@ -75141,7 +75470,7 @@ function openPalette(){
       <span class="pbadge">${esc(it.kind)}</span></div>`).join('')
       :'<div class="palrow"><div class="pk"><div class="ps">Nothing matches.</div></div></div>';
     list.querySelectorAll('[data-i]').forEach(r=>{
-      r.onmouseenter=()=>{sel=+r.dataset.i;draw();};
+      r.onmouseenter=()=>{const a=list.querySelector('.palrow.sel');if(a)a.classList.remove('sel');sel=+r.dataset.i;r.classList.add('sel');};
       r.onclick=()=>{const it=shown[+r.dataset.i];closePalette();it&&it.run();};});
     const s=list.querySelector('.palrow.sel');if(s)s.scrollIntoView({block:'nearest'});
   };
@@ -80034,7 +80363,7 @@ function renderHelp(){
     </div>`;
   const q=$('#hc-q');
   if(q)q.oninput=()=>{HELPC.q=q.value;renderHelp();const n=$('#hc-q');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length);}};
-  $$('[data-hct]').forEach(b=>b.onclick=()=>{HELPC.topic=b.dataset.hct;HELPC.q='';renderHelp();});
+  $$('[data-hct]').forEach(b=>b.onclick=()=>{HELPC.topic=b.dataset.hct;HELPC.q='';renderHelp();ui62Article();});
   const su=$('#hc-setup');if(su)su.onclick=()=>{ONB.done=false;ONB.step=0;saveOnb();onbRender();};
   const tb=$('#hc-tabs');if(tb)tb.onclick=openTabManager;
 }
@@ -82899,7 +83228,7 @@ function wosOpen(appId,opts){
   if(!w){
     const n=(WOS.wins||[]).filter(x=>!x.closed).length;
     w={id:uid(),app:appId,x:56+n*26,y:36+n*20,
-       w:opts.w||820,h:opts.h||560,z:++WOS.z,min:false,max:false,closed:false,arg:opts.arg||''};
+       w:opts.w||820,h:opts.h||560,z:++WOS.z,min:false,max:(($('#wos-desk')||{}).clientWidth||9999)<700,closed:false,arg:opts.arg||''};
     WOS.wins=(WOS.wins||[]).concat([w]);
   }
   w.closed=false;w.min=false;w.z=++WOS.z;
@@ -83326,27 +83655,26 @@ function wosFilesView(){
     </div>
   </div>`;
 }
-function wosBrowserView(w){
+function wosBrowserView(){   /* pass 62: bw62 */
   return `<div class="wos-brow">
     <div class="wos-browbar">
-      <button class="wos-btn" data-wbback>←</button>
-      <button class="wos-btn" data-wbre>↻</button>
-      <input class="wos-in" data-wurl value="${esc((w&&w.arg)||'https://en.wikipedia.org/wiki/Special:Random')}" placeholder="Type a URL or a search">
-      <button class="wos-btn primary" data-wgo>Go</button>
-      <button class="wos-btn" data-wext>↗ Real tab</button>
+      <button class="wos-btn" data-bw62="back" aria-label="Back" disabled>←</button>
+      <button class="wos-btn" data-bw62="fwd" aria-label="Forward" disabled>→</button>
+      <button class="wos-btn" data-bw62="re" aria-label="Reload">↻</button>
+      <input class="wos-in" data-wurl type="text" inputmode="url" enterkeyhint="go" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" aria-label="Address or search" placeholder="Type an address or a search">
+      <button class="wos-btn primary" data-bw62="go">Go</button>
+      <button class="wos-btn" data-bw62="menu" aria-label="More" aria-haspopup="menu">⋯</button>
     </div>
     <div class="wos-bookmarks">${[
-      ['Wikipedia','https://en.wikipedia.org/wiki/Special:Random'],
-      ['MDN','https://developer.mozilla.org/'],
+      ['Wikipedia','https://en.wikipedia.org/wiki/Main_Page'],
       ['Hacker News','https://news.ycombinator.com/'],
-      ['CodePen','https://codepen.io/trending'],
+      ['GitHub trending','https://github.com/trending'],
+      ['MDN','https://developer.mozilla.org/en-US/'],
+      ['arXiv AI','https://arxiv.org/list/cs.AI/recent'],
       ['three.js','https://threejs.org/examples/'],
-      ['OpenRouter','https://openrouter.ai/models'],
-    ].map(([n,u])=>`<button class="wos-chip" data-wbm="${esc(u)}">${esc(n)}</button>`).join('')}</div>
-    <iframe class="wos-frame" data-wbrowframe sandbox="allow-scripts allow-forms allow-popups allow-downloads allow-pointer-lock"></iframe>
-    <p class="wos-note" data-wbnote>Many large sites send <code>X-Frame-Options</code> and will stay blank
-      here — that is their choice, not a fault in this window. The bookmarks above are ones that do allow
-      framing. Use <b>Real tab</b> for anything that refuses.</p>
+    ].map(([n,u])=>`<button class="wos-chip" data-bw62u="${esc(u)}">${esc(n)}</button>`).join('')}</div>
+    <p class="wos-note" role="status" data-bw62s>${uk46Support().ok?'Pages load through the Linux in this tab, so sites that refuse to be framed open here too. The first page starts it.':'Pages load through Jina Reader here: this browser cannot run the Linux (it needs Safari 27, Chrome 137 or Firefox 153).'}</p>
+    <iframe class="wos-frame" title="Web page" sandbox="allow-scripts allow-forms"></iframe>
   </div>`;
 }
 function wosNotesView(){
@@ -83626,7 +83954,7 @@ function wosNativeExtra(app){
         in a real tab instead of showing you a blank rectangle.</p>
       ${sites.map(([n,u,d])=>`<div class="wos-frow"><b>${esc(n)}</b>
         <span class="wos-desc">${esc(d)}</span><span style="flex:1"></span>
-        <button class="wos-btn" data-watlas="${esc(u)}">Try to frame it</button>
+        <button class="wos-btn" data-watlas="${esc(u)}">Open in Browser</button>
         <button class="wos-btn" data-wexturl="${esc(u)}">Real tab</button></div>`).join('')}</div>`;
   }
   if(app.native==='youtube')return `<div class="wos-brow">
@@ -83955,14 +84283,7 @@ function wosInit(){
     if(g('data-wpettalk')){wosPetChat();return;}
     if(ev.target.closest('#wos-pet')){wosPetSay();return;}
     // browser
-    if((el=g('data-wbm'))){const u=root.querySelector('[data-wurl]');
-      if(u){u.value=el.dataset.wbm;wosBrowse(u.value);}return;}
-    if(g('data-wgo')){const u=root.querySelector('[data-wurl]');if(u)wosBrowse(u.value);return;}
-    if(g('data-wbre')){const f=root.querySelector('[data-wbrowframe]');if(f)f.src=f.src;return;}
-    if(g('data-wbback')){const f=root.querySelector('[data-wbrowframe]');
-      try{f.contentWindow.history.back();}catch(_){toast('That site will not let us go back from here',2600);}return;}
-    if(g('data-wext')){const u=root.querySelector('[data-wurl]');if(u&&u.value)window.open(u.value,'_blank','noopener');return;}
-    if((el=g('data-watlas'))){wosOpen('browser',{arg:el.dataset.watlas});return;}
+    if((el=g('data-watlas'))){const u=el.dataset.watlas;wosOpen('browser');wosBrowse(u);return;}
     if((el=g('data-wexturl'))){window.open(el.dataset.wexturl,'_blank','noopener');return;}
     if(g('data-wytgo')){const v=root.querySelector('[data-wyt]').value.trim();
       const id=(v.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)||[])[1]||(/^[\w-]{11}$/.test(v)?v:'');
@@ -84137,20 +84458,7 @@ function wosInit(){
 }
 
 /* ── Small app helpers ──────────────────────────────────────────────────── */
-function wosBrowse(u){
-  const f=$('#wos-root [data-wbrowframe]'),note=$('#wos-root [data-wbnote]');
-  if(!f||!u)return;
-  let v=String(u).trim();
-  /* Anything that is not obviously a host goes to a search engine rather than becoming a
-     broken URL — a browser that only accepts perfect input is not a browser. */
-  if(!/^https?:\/\//i.test(v)){
-    if(/^[\w-]+(\.[\w-]+)+(\/|$)/.test(v))v='https://'+v;
-    else v='https://duckduckgo.com/?q='+encodeURIComponent(v);
-  }
-  const inp=$('#wos-root [data-wurl]');if(inp)inp.value=v;
-  f.src=v;
-  if(note)note.textContent='Loading '+v+' … if it stays blank, that site refuses to be framed. Use “Real tab”.';
-}
+function wosBrowse(u){const el=$('#wos-root .wos-brow');if(el&&u)bw62Open(el,u);}
 let WOS_CALC={cur:'0',prev:null,op:null};
 function wosCalcKey(k){
   const d=$('#wos-root [data-wcd]');if(!d)return;
@@ -86008,7 +86316,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='ef91b0fe99870ac3';
+const APP_BUILD='7a4089c41936968a';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -87860,7 +88168,7 @@ function renderWhy(){
       server of ours, no telemetry. If that ever stops being true, it will be written here first.</p>
     <div class="row" style="gap:8px;margin-top:10px">
       <button class="btn ghost small" id="why-mail">✉ Tell us what is missing</button>
-      <button class="btn ghost small" id="why-help">Open the help centre</button>
+      <button class="btn ghost small" id="why-help">Open the help center</button>
     </div>
   </div>`;
   const m=$('#why-mail');if(m)m.onclick=()=>{if(typeof devMailDraft==='function')devMailDraft();};
@@ -89917,7 +90225,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},sk55Want,sk55Auto,sk55Held,cs55Effort,cs55Turns,cs55Opts,cs55Err,cs55Models,uc55Plan,uc55Verdict,uc55Budget,get UC55(){return UC55},wos56Hue,wos56DockList,play56Doc,wos56SaverFor,WOS56_STARTERS,upd57Plan,upd57SelfUrl,spill54Set,gfx57Env,drag57Slot,drag57Vertical,drag57Dist,pane57Clamp,pane57Width,pane57Height,fav58List,fav58Without,pet58Clean,pet58Grid,pet58Frame,pet58Mood,replay58Chapters,replay58ThemeClean,replay58State,PET58_DEFAULTS,shellMode36,tabPosFor36,tabFace36,cli62Line,cli62Run,cli62View,wos62Box,wos62Hits,wos62Shift,wos62Line,wos62Items,wos62PetAt,zoom62Meta,zoom62Apply,ui62Pick,ui62Toc,ui62Limit,ui62Lists,ui62Heads,ui62Menu,att61Plist,att61Bplist,att61Arch,att61ZipIndex,att61FromFiles,att61FromEntry,att61Describe,att61FromZip,att61Add,att61PickDir,att61Drop,ct60Rgb,ct60Ratio,ct60Fit,ct60Apply,CT60,lc60Local,lc60Cap,lc60Time,lc60Steps,lc60NetErr,lc60SameServer,lc60Msg,lc60Reach,lc60Stable,lc60Tools,lc60WaitText,lc60Keep,nt60Complete,LC60,cx59Plan,cx59Align,cx59Chain,cx59Rules,cx59Anchors,cx59Check,cx59Digest,cx59Compose,cx59Extract,cx59Join,cx59Recall,cx59Fit,cx59Helper,cx59Split,CX59,CX59_MEM,cx59Says,SR59_ID,sr59Hard,sr59Score,sr59Order,sr59Bad,sr59Why,flow59Opts,flow59Next,flow59Ready,flow59Node,flow59Walk,flow59Copy,col59Bad,edge59,att59Kind,att59Sheet,att59Content,ATT59,HOLD59,menu59,ld59Html,ld59Steps,juice59Err,sc59Sum,SC59,MP59,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},sk55Want,sk55Auto,sk55Held,cs55Effort,cs55Turns,cs55Opts,cs55Err,cs55Models,uc55Plan,uc55Verdict,uc55Budget,get UC55(){return UC55},wos56Hue,wos56DockList,play56Doc,wos56SaverFor,WOS56_STARTERS,upd57Plan,upd57SelfUrl,spill54Set,gfx57Env,drag57Slot,drag57Vertical,drag57Dist,pane57Clamp,pane57Width,pane57Height,fav58List,fav58Without,pet58Clean,pet58Grid,pet58Frame,pet58Mood,replay58Chapters,replay58ThemeClean,replay58State,PET58_DEFAULTS,shellMode36,tabPosFor36,tabFace36,cli62Line,cli62Run,cli62View,cli62Pkg,wos62Box,wos62Hits,wos62Shift,wos62Line,wos62Items,wos62PetAt,zoom62Meta,zoom62Apply,ui62Pick,ui62Toc,ui62Limit,ui62Lists,ui62Heads,ui62Menu,bw62Allowed,bw62Typed,bw62Doc,bw62Page,bw62Css,bw62Results,att61Plist,att61Bplist,att61Arch,att61ZipIndex,att61FromFiles,att61FromEntry,att61Describe,att61FromZip,att61Add,att61PickDir,att61Drop,ct60Rgb,ct60Ratio,ct60Fit,ct60Apply,CT60,lc60Local,lc60Cap,lc60Time,lc60Steps,lc60NetErr,lc60SameServer,lc60Msg,lc60Reach,lc60Stable,lc60Tools,lc60WaitText,lc60Keep,nt60Complete,LC60,cx59Plan,cx59Align,cx59Chain,cx59Rules,cx59Anchors,cx59Check,cx59Digest,cx59Compose,cx59Extract,cx59Join,cx59Recall,cx59Fit,cx59Helper,cx59Split,CX59,CX59_MEM,cx59Says,SR59_ID,sr59Hard,sr59Score,sr59Order,sr59Bad,sr59Why,flow59Opts,flow59Next,flow59Ready,flow59Node,flow59Walk,flow59Copy,col59Bad,edge59,att59Kind,att59Sheet,att59Content,ATT59,HOLD59,menu59,ld59Html,ld59Steps,juice59Err,sc59Sum,SC59,MP59,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,

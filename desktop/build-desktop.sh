@@ -43,7 +43,7 @@ bash -n "$APP/Contents/MacOS/GlassBox" || { echo "FAIL: launcher has a syntax er
 
 # Stamp the bundle version from the app's own build id, so "which build is this?" has an answer
 # that does not depend on anyone remembering to bump a number.
-STAMP=$(python3 -c "import re;print(re.search(r\"const APP_BUILD='([^']*)'\",open('$ROOT/GlassBox.html').read()).group(1))")
+STAMP=$(python3 -c "import re;print(re.search(r\"const APP_BUILD='([0-9a-f]{16})'\",open('$ROOT/GlassBox.html').read()).group(1))")
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $STAMP"            "$APP/Contents/Info.plist" >/dev/null
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $STAMP" "$APP/Contents/Info.plist" >/dev/null
 say "bundle stamped $STAMP"

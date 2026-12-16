@@ -22,3 +22,6 @@ rep('const EMO39_MAP={"🧠":"brain",','const EMO39_MAP={"🐧":"terminal","✳"
 rep("icon:'🐧', kind:'builtin', feat:'unkernel', desc:","icon:'🐧', kind:'builtin', desc:")
 # an installer left in the image (a link into /usr/lib/kw) is not an installed CLI
 rep("UK46_CLIS).map(c=>c.bin).join(' ')+'; do command -v $c >/dev/null 2>&1 && echo $c; done'","UK46_CLIS).map(c=>c.bin).join(' ')+'; do p=$(command -v $c 2>/dev/null) && ! readlink -f \"$p\" | grep -q /usr/lib/kw && echo $c; done'")
+
+rep("if(!UK.vm)await uk46Boot();if(!UK.vm)return;\n  const deb=","if(!UK.vm)await uk46Boot();if(!UK.vm)return;\n  try{if(await cli62Pull(k,t=>{UK.msg=t;uk46Render();})){UK.msg='';await uk46Detect();toast(c.label+' is installed — run: '+c.bin,3000);return;}}catch(e){console.warn('cli62',e);}UK.msg='';uk46Render();\n  const deb=")
+EXPORTS+=['cli62Pkg']
