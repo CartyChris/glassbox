@@ -13,9 +13,10 @@ function cli62Line(k,distro){
   return (distro==='debian'?'npm -v >/dev/null':'sudo apk add -q git; npm -v >/dev/null')+' && npm i -g --prefix ~/.local '+c.pkg+' && '+c.bin+' --version';
 }
 /* PURE. How the window starts the CLI: on GlassBox's models (no account) where the CLI speaks an API GlassBox answers, or plain. */
-function cli62Run(k,mode){
+function cli62Run(k,mode,model){
   const c=UK46_CLIS[k];if(!c)return'';
   if(mode==='gb'&&k==='claude')return 'ANTHROPIC_BASE_URL=http://glassbox ANTHROPIC_AUTH_TOKEN=glassbox claude';
+  if(k==='opencode'&&mode==='start')return 'opencode mini -m opencode/'+oc62Pick(model);
   return mode==='login'&&UK47_LOGIN[k]?UK47_LOGIN[k].cmd:c.bin;
 }
 const CLI62={T:new Map(),pull:{}};
@@ -51,23 +52,58 @@ async function cli62Fetch(k,say){
   }finally{try{await UK.mem.rm(f);}catch(_){}}
   return true;
 }
+/* OpenCode's free models need no account, but OpenCode allows them only in its own app (and its API refuses browsers), so this is the
+   real OpenCode in this tab's Linux, not a copy of its requests. OpenCode's public model list refreshes the names; what each does with prompts is from opencode.ai/docs/zen. */
+const OC62=[['deepseek-v4.1-flash-free','DeepSeek V4.1 Flash','OpenCode says prompts are not kept or trained on.'],['hy4-flash-free','Hy4 Flash','OpenCode says prompts are not kept or trained on.'],
+  ['muse-ember-1.1-free','Muse Ember 1.1','Prompts are kept for 30 days, not trained on. Not offered in every country.'],['mimo-v2.6-flash-free','MiMo V2.6 Flash',''],
+  ['subq-savant-1.4-free','SubQ Savant 1.4','Prompts are kept and may be reviewed for misuse. Daily limit.'],['flint-v1.1-free','Flint 1.1','Prompts may be used to improve the model.'],
+  ['big-pickle','Big Pickle','Prompts may be used to improve the model.'],['iceman-free','Iceman','Prompts are kept and used to improve the model.'],['tidepool-alpha-free','Tidepool Alpha','Prompts are kept and used to improve the model.'],
+  ['nemotron-3.5-lightning-free','Nemotron 3.5 Lightning','Trial use, logged: nothing personal or confidential.'],['nemotron-3.5-super-vl-free','Nemotron 3.5 Super VL','Trial use, logged: nothing personal or confidential.']];
+/* PURE. The free chat models in OpenCode's public list (jev is a different kind of endpoint). */
+function oc62Parse(j){return [...new Set((j&&Array.isArray(j.data)?j.data:[]).map(m=>String(m&&m.id||'')).filter(x=>/^[a-z0-9][a-z0-9.-]{0,60}$/.test(x)&&(/-free$/.test(x)||x==='big-pickle')&&!/^jev/.test(x)))];}
+function oc62List(){const L=UK46.oc&&UK46.oc.length?UK46.oc:OC62.map(x=>x[0]);return OC62.filter(x=>L.includes(x[0])).concat(L.filter(id=>!OC62.some(x=>x[0]===id)).map(id=>[id,id.replace(/-free$/,''),'']));}
+/* PURE but for the list. Only a listed id reaches a shell line. */
+function oc62Pick(id){const L=oc62List();return (L.find(x=>x[0]===(id||UK46.ocPick))||L[0])[0];}
+function oc62Note(){const x=oc62List().find(y=>y[0]===oc62Pick());return (x[2]||'See opencode.ai/docs/zen for how it handles prompts.')+' Free for a limited time.';}
+async function oc62Refresh(){const r=await fetch('https://opencode.ai/inference/v1/models',{credentials:'omit',signal:AbortSignal.timeout(8000)}),L=r.ok?oc62Parse(await r.json()):[];if(L.length){UK46.oc=L;saveUk46();uk46Models();}}
+function oc62Open(){goEnsure('webos');setTimeout(()=>wosOpen('opencode'),250);}
+/* a new chat in the Assistant, answered by the picked model */
+async function oc62Chat(w){
+  if(w._busy)return;w._busy=1;
+  try{if(!UK.vm){cli62Say(w,'Starting Linux…');if(!UK.busy)await uk46Boot();else while(UK.busy)await new Promise(r=>setTimeout(r,250));}
+    if(!UK.vm)throw new Error('Linux could not start'+(UK.err?': '+UK.err:''));
+    await oc62Refresh().catch(()=>{});await cli62Pull('opencode',t=>cli62Say(w,t));await uk46Detect();if(!w.isConnected)return;
+    const c=achatNew();c.model='unkernel/opencode:'+oc62Pick();saveAChats();cli62Say(w,oc62Note());go('assistant');renderAsst();
+    toast('This chat is answered by OpenCode. The first answer can take a minute.',5000);
+  }catch(e){cli62Say(w,String(e&&e.message||e));}finally{w._busy=0;}
+}
+/* a sign-in link printed in a window's terminal, as a button a finger can reach */
+function cli62Link(t){
+  for(const [w,x] of CLI62.T)if(x===t&&!t._link){
+    const u=uk47FindLinks(t._tail).urls.reverse().find(u=>{try{const x=new URL(u);return /device|oauth|login|auth/i.test(x.pathname)&&/(^|\.)(opencode\.ai|openai\.com|claude\.ai|claude\.com|anthropic\.com)$/.test(x.hostname);}catch(_){return false;}});
+    if(!u)return;t._link=1;const a=document.createElement('a');a.className='wos-btn primary cli62-link';a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open the sign-in page';
+    w.querySelectorAll('.cli62-link').forEach(e=>e.remove());w.querySelector('.cli62-st').before(a);}
+}
 function cli62View(k){
   const c=UK46_CLIS[k],s=uk46Support();
   const b=(v,l,p)=>`<button class="wos-btn${p?' primary':''}" data-cli62="${v}">${l}</button>`;
   return `<div class="cli62" data-cli62w="${esc(k)}"><div class="cli62-bar">${
     !s.ok?'<button class="wos-btn primary" data-wicon="linuxdesk">Open the Linux desktop</button>'
+    :k==='opencode'?`<select class="cli62-pick" data-oc62 aria-label="Free model">${oc62List().map(x=>`<option value="${esc(x[0])}"${x[0]===oc62Pick()?' selected':''}>${esc(x[1])} · free</option>`).join('')}</select>`+b('start','Start free',1)+b('chat','Use in Assistant')+b('login','Sign in or create account')
     :c?b('start','Install & start',1)+(k==='claude'?b('gb','Use GlassBox models'):'')+(UK47_LOGIN[k]?b('login','Sign in'):''):b('start','New terminal',1)+'<button class="wos-btn" data-wjump="unkernel">Linux settings</button>'}<span class="cli62-st" role="status">${
-    esc(!s.ok?s.why:c?c.label+' runs in Linux, inside this tab. The first install downloads it.':'The Linux inside this tab. Claude Code, Codex and the App Store’s Linux apps run in the same one.')}</span></div>
+    esc(!s.ok?s.why:k==='opencode'?'No account needed. '+oc62Note():c?c.label+' runs in Linux, inside this tab. The first install downloads it.':'The Linux inside this tab. Claude Code, Codex and the App Store’s Linux apps run in the same one.')}</span></div>
     <div class="cli62-term"></div></div>`;
 }
 function cli62Say(w,t){const e=w.querySelector('.cli62-st');if(e)e.textContent=t;}
 async function cli62Go(w,mode){
   const k=w.dataset.cli62w,c=UK46_CLIS[k],host=w.querySelector('.cli62-term');
-  if(w._busy)return;w._busy=1;w.querySelectorAll('[data-cli62]').forEach(b=>b.disabled=true);
+  if(mode==='chat')return oc62Chat(w);
+  if(w._busy)return;w._busy=1;w.querySelectorAll('[data-cli62]').forEach(b=>b.disabled=true);w.querySelectorAll('.cli62-link').forEach(e=>e.remove());
   try{
     if(!UK.vm){cli62Say(w,'Starting Linux…');if(!UK.busy)await uk46Boot();else while(UK.busy)await new Promise(r=>setTimeout(r,250));}   /* another window may be starting it */
     if(!w.isConnected)return;
     if(!UK.vm)throw new Error('Linux could not start'+(UK.err?': '+UK.err:''));
+    if(k==='opencode'&&mode==='start')await oc62Refresh().catch(()=>{});   /* a model that is no longer free drops out before it is asked for */
     const old=CLI62.T.get(w);if(old){try{old.pty.close();}catch(_){}try{old.x.dispose();}catch(_){}old.box.remove();}
     if(c){cli62Say(w,'Looking for '+c.label+'…');try{await cli62Pull(k,t=>cli62Say(w,t));}catch(e){console.warn('cli62',e);}   /* if it fails, the terminal installs it the slow way and shows why */
       if(!w.isConnected)return;}
@@ -76,9 +112,10 @@ async function cli62Go(w,mode){
     const line=c?`command -v ${c.bin} >/dev/null 2>&1 && ! readlink -f "$(command -v ${c.bin})" | grep -q /usr/lib/kw || { echo "Installing ${c.label}…"; ${cli62Line(k,UK46.distro)} || { echo "Install failed. The reason is above."; exec sh -l; }; }; ${cli62Run(k,mode)}; exec sh -l`:'';
     const t=c?await uk46NewTerm('sh',['-lc',line],host):await uk46NewTerm(undefined,[],host);
     if(!t)throw new Error('the terminal could not be drawn');
+    if(k==='opencode'&&mode==='login')t._enter=1;
     CLI62.T.set(w,t);cli62Sweep();   /* closed while it was opening */
     const lost=UK.diskShared?'Another GlassBox tab has the saved disk, so nothing done here is kept when Linux stops.':UK46.persist===false?'“Keep changes” is off, so nothing done here is kept when Linux stops.':'';
-    cli62Say(w,[mode==='login'&&UK47_LOGIN[k]?UK47_LOGIN[k].say:mode==='gb'?'Answering with GlassBox’s models.':c&&!lost?'Kept on this Linux’s disk.':'',lost].filter(Boolean).join(' '));
+    cli62Say(w,[mode==='login'&&UK47_LOGIN[k]?UK47_LOGIN[k].say:mode==='gb'?'Answering with GlassBox’s models.':k==='opencode'?'Starting takes about a minute; if Enter does nothing, it is still loading. '+oc62Note():c&&!lost?'Kept on this Linux’s disk.':'',lost].filter(Boolean).join(' '));
     setTimeout(()=>uk46Detect(),45000);
   }catch(e){cli62Say(w,String(e&&e.message||e));}
   finally{w._busy=0;w.querySelectorAll('[data-cli62]').forEach(b=>b.disabled=false);}
@@ -86,3 +123,4 @@ async function cli62Go(w,mode){
 /* a closed window ends its terminal */
 function cli62Sweep(){for(const [w,t] of CLI62.T)if(!w.isConnected){CLI62.T.delete(w);try{t.pty.close();}catch(_){}try{t.x.dispose();}catch(_){}}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cli62]');if(b)cli62Go(b.closest('.cli62'),b.dataset.cli62);});
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-oc62]');if(!s)return;UK46.ocPick=s.value;saveUk46();cli62Say(s.closest('.cli62'),oc62Note());});

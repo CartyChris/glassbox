@@ -29,3 +29,12 @@ Source and tests: `dev/pass62/`. Phone audit of all 70 tabs: `dev/pass62/AUDIT-6
 ## Checks
 `node dev/pass62/pw/<name>.mjs http://localhost:8839/GlassBox.html`: cli62, wos62, fix62, zoom62, web62 (needs the internet), rev62.
 README images: `pw/readme62.mjs`. `gb48 g4` and `p56 pin` changed on purpose: the Linux icon is a terminal, and the dock has a menu.
+
+## 5. OpenCode, free with no account (`oc62*`)
+- A WebOS window, a Home row (while no key is connected) and `unkernel/opencode:<model>` entries in every model list. Default: DeepSeek V4.1 Flash.
+- OpenCode's docs say its free chat models require OpenCode, and its API sends no CORS headers. So the real client runs in the tab's
+  Linux. Do not call those models directly or imitate the client.
+- The names come from `https://opencode.ai/inference/v1/models` (readable from a page); the privacy notes in `OC62` come from opencode.ai/docs/zen and need
+  checking when models change. Free models are free "for a limited time".
+- Sign-in is `opencode auth login opencode`: their page, their code. `cli62Link` turns the printed link into a button, for a short list of hosts.
+- Starting takes 45-75 s (emulated CPU). Test: `pw/oc62.mjs` (needs the internet).

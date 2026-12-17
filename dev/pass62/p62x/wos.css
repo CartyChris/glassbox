@@ -18,3 +18,5 @@
 }
 .wos .wos-pet.r62 .wos-petbubble{left:auto;right:0;transform:none}
 @media (max-width:899px){.wos .wos-dockin{scrollbar-width:none}.wos .wos-dockin::-webkit-scrollbar{display:none}}
+/* phones: the icons end above the floating dock and scroll there, however many apps are installed */
+@media (max-width:499px){.wos[data-wglassy] .wos-icons{bottom:76px;padding-bottom:0}}

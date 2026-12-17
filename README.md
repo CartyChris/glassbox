@@ -16,6 +16,8 @@ One HTML file. No build step. No account. No server holding your keys.
 
 </div>
 
+**Free, with no account:** open **OpenCode** on the WebOS desktop to use DeepSeek V4.1 Flash and OpenCode's other free models. The real OpenCode runs in the tab's Linux (Chrome or Edge 137+, Firefox 153+, Safari or iOS 27+).
+
 ## What it looks like
 
 **On a laptop or desktop.** Seventy sections, any of which can be pinned, hidden or rearranged, in dark, light and your own themes.
