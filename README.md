@@ -18,6 +18,16 @@ One HTML file. No build step. No account. No server holding your keys.
 
 **Free, with no account:** open **OpenCode** on the WebOS desktop to use DeepSeek V4.1 Flash and OpenCode's other free models. The real OpenCode runs in the tab's Linux (Chrome or Edge 137+, Firefox 153+, Safari or iOS 27+).
 
+## Answers that finish
+
+If a model stops on a tool call, says nothing, or only says "let me…", GlassBox asks it again with tools turned off and tells you so under the reply. After a web search it reads result pages and checks what is still missing. You can set Research passes from 0 to 4 (the default is 2).
+
+A reply that gets cut off continues by itself. With Auto-continue off, you get a Continue button instead.
+
+For looped-architecture models, the "Model loops" setting chooses how many loops each request uses. NVIDIA Dory on vLLM takes it. GLM-5.4 and Grok 4.8 have not published a setting yet.
+
+Limits: research and the Continue button are in the Assistant. Other tabs only ask again and continue automatically.
+
 ## What it looks like
 
 **On a laptop or desktop.** Seventy sections, any of which can be pinned, hidden or rearranged, in dark, light and your own themes.
