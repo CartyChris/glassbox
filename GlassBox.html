@@ -19706,7 +19706,8 @@ function s1DeciderFor(kind,envKind,scenario){
     /* Any model that can RUN — its own provider's endpoint, a local model, or (with no key) the free
        route. It used to be OpenRouter-only and refused outright without a key. A slow free tier gets
        one vote instead of five, so a step is not five rate-limited calls. */
-    let model=c.llmModel||settings.archModel,free=false;
+    let s1m;try{s1m=S1H52.list[0];}catch(_){}   /* pass 65 */
+    let model=c.llmModel||s1m||settings.archModel,free=false;
     if(!modelRunnable(model)){const f=freeModelFor(model);if(!f)return{error:'That model cannot run (no key) and no free model is available — see Settings → Free models.'};model=f;free=true;}
     const r=routeFor(model);
     if(r.viaBridge)return{error:model+' is reached through the local bridge, which the one-letter decider does not use — pick another model.'};
@@ -25880,6 +25881,7 @@ function initFree(){
   renderFree();
 }
 async function streamComplete(opts,onUpdate,signal,label){
+  if(opts&&opts.noBackup)return streamCompleteOnce(opts,onUpdate,signal,label);   /* pass 65: the caller has its own backups */
   /* The free route first (a model that cannot run is swapped for one that can), then the fallback. */
   const fr=freeRoute(opts);let o=fr||opts;
   const cfg=Object.assign({},FALLBACK_DEFAULTS,(typeof OPS!=='undefined'&&OPS.fallback)||{});
@@ -25939,7 +25941,7 @@ async function streamCompleteBody64(opts,onUpdate,signal,label){
      tokens are already paid for. So: abort, resample once, and keep whichever attempt is clean.
      ONCE, deliberately. If a resampled retry still loops, the prompt is the problem and retrying
      harder just spends more to reach the same place. */
-  if(acc&&acc.degenerated&&acc.intervention&&!opts._loopRetry){
+  if(acc&&acc.degenerated&&acc.intervention&&!opts._loopRetry&&!opts.noBackup){
     logEvent('guard',{reason:'degeneration-retry',msg:'resampling once at a higher temperature'});
     toast('Local model was circling — retrying once with different sampling',4200);
     try{
@@ -25950,7 +25952,7 @@ async function streamCompleteBody64(opts,onUpdate,signal,label){
     }catch(e){/* keep the original result rather than losing everything to a failed retry */}
   }
   spanEnd(_span,acc);
-  if(fin64Cut64(acc)&&!(opts._fin64&&opts.maxTokens&&opts.maxTokens<=200)){
+  if(!opts.noBackup&&fin64Cut64(acc)&&!(opts._fin64&&opts.maxTokens&&opts.maxTokens<=200)){
     const most=fin64Most(opts.model);
     if(AUTO_CONTINUE&&most&&!(signal&&signal.aborted))acc=await fin64Extend(acc,opts,(o,up)=>streamChat(o,up,signal,label),onUpdate,signal,most,label);
     else{acc.stillTruncated=true;fin64Mark(acc.content,false);}
@@ -37008,6 +37010,15 @@ function gauntletCases(g){
     what:'only result pages about the query are read',
     run:()=>g.fin64Hits([{name:'web_search',ok:true,result:'1. Ski snow\n   https://ski.example/a\n   lifts\n2. Compound interest guide\n   https://fin.example/b\n   compound interest'}],'compound interest').join(),expect:v=>v==='https://fin.example/b',
     antiWhat:'and a failed search offers nothing',anti:()=>g.fin64Hits([{name:'web_search',ok:false,result:'1. a\n   https://a.example/'}],'a').length,antiExpect:v=>v===0});
+  add({id:'s1-fast-models',sub:'s1',uses:['s1Fast65'],
+    what:'reasoning and heavy models are not picked for quick decisions',
+    run:()=>['deepseek-r1','x/y-reasoning:free','openai/o3-mini','anthropic/claude-opus','x/llama-405b','g/gemini-pro'].map(m=>g.s1Fast65(m)).join(),expect:v=>v==='false,false,false,false,false,false',
+    antiWhat:'and small fast ones are',anti:()=>['google/gemini-flash','x/qwen-7b','openai/gpt-mini','minimax/m1'].map(m=>g.s1Fast65(m)).join(),antiExpect:v=>v==='true,true,true,true'});
+  add({id:'s1-chain-privacy',sub:'s1',uses:['s1Chain65'],
+    what:'an on-device S1 model is backed up by the person\'s list and local models, never an automatic cloud pick',
+    run:()=>g.s1Chain65('ollama/a',{list:['v/mine'],auto:true,can:()=>true,local:m=>/^ollama\//.test(m),cloudLocal:false,free:true,cands:['ollama/b','free/flash'],cool:{}}).join(),expect:v=>v==='ollama/a,v/mine,ollama/b',
+    antiWhat:'and a working paid model is not passed to a free one, while a cooled list is not emptied',
+    anti:()=>g.s1Chain65('v/paid',{list:[],auto:true,can:()=>true,local:()=>false,free:true,cands:['free/flash'],cool:{'v/paid':Date.now()+9e4}}).join(),antiExpect:v=>v==='v/paid'});
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -43686,6 +43697,8 @@ const GAUNTLET_SABOTAGE=[
   {id:'continuation-overflows',export:'fin64ContMsgs',why:'the whole history goes back to a 6k model',broken:()=>(o,so)=>o.messages.concat([{role:'assistant',content:so},{role:'user',content:'continue'}])},
   {id:'research-loops-on-itself',export:'fin64Gaps',why:'the same search is run again and again',broken:()=>t=>[...String(t).matchAll(/SEARCH: (.+)/g)].map(m=>m[1])},
   {id:'research-reads-junk',export:'fin64Hits',why:'ski pages are read for a finance task',broken:()=>ts=>[...String(ts[0].result).matchAll(/https?:\S+/g)].map(m=>m[0])},
+  {id:'s1-everything-is-fast',export:'s1Fast65',why:'a reasoning model is given a quick decision and returns nothing',broken:()=>()=>true},
+  {id:'s1-no-backups',export:'s1Chain65',why:'one failing model is an error in the harness',broken:()=>p=>[p]},
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
   {id:'junk-sweep-noop',export:'storageJunkSweep',why:'the WebKit residue stays in storage',broken:()=>()=>false},
@@ -64253,7 +64266,7 @@ async function lr48Run(a,onUpdate,signal,label){
     return last;
   }
   rec.state='interrupted';rec.content=partial||rec.content;
-  if(String(rec.content||'').trim()||String(rec.reasoning||'').trim())lr48Journal(rec,{content:rec.content,reasoningPlain:rec.reasoning},true);else lr48Drop(rec.id);
+  if(String(rec.content||'').trim()||String(rec.reasoning||'').trim())lr48Journal(rec,{content:rec.content,reasoningPlain:rec.reasoning},true);else{rec.closed=true;clearTimeout(LR48.saving.get(rec.id));LR48.saving.delete(rec.id);lr48Drop(rec.id);}
   if(err)throw err;
   if(last){last.partial=true;return last;}
   throw new Error('the model returned nothing');
@@ -65346,8 +65359,9 @@ const S1H52_SYS='You are a System-1 decision model: fast, terse and calibrated. 
   'Choice questions: answer with one of the listed option names, spelled exactly. Score questions: answer with the index of one level. Yes/no questions: answer with the probability of yes, from 0 to 1. '+
   'Give every answer a confidence from 0 to 1 that matches how often you would be right. If steering from the person is included, follow it. '+
   'Reply with JSON only: {"answers":{"<question id>":{"choice":"<option name>","confidence":0.0}}} — use "score" for score questions and "yes" for yes/no questions.';
-let S1H52=Object.assign({model:'',chatModel:'',sys:'',answered:0},store.get('s1h52',{}));
-const saveS1h52=()=>store.set('s1h52',{model:S1H52.model||'',chatModel:S1H52.chatModel||'',sys:S1H52.sys||'',answered:S1H52.answered||0});
+let S1H52=Object.assign({model:'',chatModel:'',sys:'',answered:0,list:[],auto:true},store.get('s1h52',{}));
+if(!Array.isArray(S1H52.list))S1H52.list=[];
+const saveS1h52=()=>store.set('s1h52',{model:S1H52.model||'',chatModel:S1H52.chatModel||'',sys:S1H52.sys||'',answered:S1H52.answered||0,list:S1H52.list,auto:S1H52.auto!==false});
 let DL52=Object.assign({log:[],golden:[],runs:[]},store.get('declab52',{}));
 const saveDl52=()=>{DL52.log=DL52.log.slice(-300);DL52.runs=DL52.runs.slice(-20);store.set('declab52',DL52);};
 const s1hModel52=()=>S1H52.model||(typeof primaryModel==='function'?primaryModel():'')||KL45_ID;
@@ -65379,15 +65393,131 @@ function s1Parse52(text,questions){
   });
   return out;
 }
-/* Any GlassBox model acting as an S1. req: {input, questions}. → {answers, usage, ms, model, cost, missing} */
-async function s1Decide52(req,model,signal){
-  const m=model||s1hModel52(),t0=performance.now(),qs=req.questions||[];
+/* pass 65: S1 models — fast models for quick decisions, tried in order. No free-route swap, no fallback hand-off:
+   each attempt is one model, and the next one is chosen here. */
+const S1H_COOL={};let S1H_LAST=null;
+/* PURE. False for reasoning and heavy models: they spend a small answer budget thinking. */
+function s1Fast65(id){return !/reason|think|magistral|deepseek-?r|qwq|(^|[^a-z0-9])(r1|o1|o3|o4)($|[^a-z0-9])|opus|fable|ultra|-pro($|[^a-z])|(^|[^\d.])\d{3,}(\.\d+)?b($|[^a-z])/i.test(String(id||''));}
+function s1Small65(id){const b=modelParamsB(id);return /(^|[\/\-_.:])(flash|mini|nano|instant|lite|small|haiku|tiny)($|[\/\-_.:\d])/i.test(id)||(b!=null&&b<=9&&b>0)?1:0;}
+const s1Local65=m=>cx59Dev(m)||/^unkernel\//.test(m)||!!(routeFor(m)||{}).local;
+function s1Think65(m){const c=CATMAP.get(m);return !s1Fast65(m)&&(/reason|think|magistral|deepseek-?r|qwq|(^|[^a-z0-9])(r1|o1|o3|o4)($|[^a-z0-9])/i.test(m)||!!(c&&(c.supported_parameters||[]).includes('reasoning')));}
+/* The order of attempts: the chosen model, the person's S1 list, then fast automatic picks. The list is the person's consent;
+   automatic picks never send an on-device chat to a cloud (unless allowed) or a working paid model's prompt to a free one. */
+function s1Chain65(primary,st){
+  const S=st||{},list=S.list||S1H52.list,auto=S.auto!=null?S.auto:S1H52.auto,can=S.can||modelRunnable,local=S.local||s1Local65,
+    cool=S.cool||S1H_COOL,cands=S.cands||(auto?freeCandidates():[]);
+  let picks=[];
+  if(auto){
+    const cloud=(S.free!=null?S.free:FREE.on!==false)&&(primary&&local(primary)?!!(S.cloudLocal!=null?S.cloudLocal:CX59.cloudForLocal)
+      :(!primary||primary===KL45_ID||!can(primary)||cands.includes(primary)));
+    picks=cands.filter(m=>s1Fast65(m)&&(local(m)||cloud)).sort((a,b)=>s1Small65(b)-s1Small65(a)).slice(0,4);
+    if(cloud)picks.push(KL45_ID);
+  }
+  const all=[...new Set([primary,...list,...picks])].filter(m=>m&&can(m));
+  const warm=all.filter(m=>!(cool[m]>Date.now()));
+  return warm.length?warm:all;
+}
+/* One attempt after another until call(model, options, signal) returns something without a `why`. 38 s in all: the harness
+   gives up at 45. A lone candidate keeps the ordinary time limits. */
+async function s1Try65({primary,strict,signal,call}){
+  const chain=strict?[primary]:s1Chain65(primary),t0=performance.now();
+  /* a chosen model that cannot run is left out of the chain — say so rather than skip it silently */
+  const tried=!strict&&primary&&!chain.includes(primary)&&!modelRunnable(primary)?[{model:primary,why:'cannot run (no key, or not connected)'}]:[];
+  const stopped=()=>new DOMException('Aborted','AbortError');
+  for(const m of chain){
+    if(signal&&signal.aborted)throw stopped();
+    const solo=chain.length===1,left=38-(performance.now()-t0)/1000;
+    /* the last one gets all the time left; before it, leave room for a backup */
+    const local=s1Local65(m),per=m===chain[chain.length-1]?left:Math.min(local?25:12,left);
+    if(!solo&&per<1){tried.push({model:m,why:'no time left'});continue;}
+    if(!modelRunnable(m)){tried.push({model:m,why:'cannot run (no key, or not connected)'});continue;}
+    const ac=new AbortController();let late=false,timer=0,stop;
+    const onAbort=()=>ac.abort();if(signal)signal.addEventListener('abort',onAbort,{once:true});
+    const gone=new Promise((_,rej)=>{stop=()=>rej(stopped());ac.signal.addEventListener('abort',stop,{once:true});});
+    if(!solo)timer=setTimeout(()=>{late=true;ac.abort();},per*1000);
+    const extra=Object.assign({model:m,noBackup:true,shortOk:true,_view:'sharness'},local?{reasoning:{effort:'none'}}:{},solo?{}:{timeout:Math.ceil(per)});
+    let r;
+    try{r=await Promise.race([call(m,extra,ac.signal),gone]);}
+    catch(e){r={why:String(e&&e.message||e).slice(0,160)};}
+    finally{clearTimeout(timer);ac.signal.removeEventListener('abort',stop);if(signal)signal.removeEventListener('abort',onAbort);}
+    if(signal&&signal.aborted)throw stopped();
+    if(!r.why)return Object.assign(r,{model:r.acc.freeModel||m,tried,ms:Math.round(performance.now()-t0)});
+    if(late)r.why='no answer in '+Math.round(per)+' s';
+    tried.push({model:m,why:r.why});if(!strict)S1H_COOL[m]=Date.now()+60000;
+  }
+  if(!strict){S1H_LAST={failed:true,tried};s1LastPaint65();}
+  throw new Error((tried.length?'No S1 model answered — '+tried.map(t=>t.model+': '+t.why).join('; '):'No S1 model can run')+'. Add a fast model to S1 models.');
+}
+/* A reply that was no use must not come back from the response cache next time. */
+function s1Forget65(acc){if(typeof RCACHE!=='undefined')RCACHE.forEach((v,k)=>{if(v.content===acc.content)RCACHE.delete(k);});}
+/* Any GlassBox model acting as an S1. req: {input, questions}. → {answers, usage, ms, model, cost, missing, tried}
+   o.strict: that model only (evaluations). */
+async function s1Decide52(req,model,signal,o){
+  const primary=model||s1hModel52(),qs=req.questions||[];
   const inp=typeof req.input==='string'?req.input:JSON.stringify(req.input||{});
-  const acc=await streamComplete({model:m,messages:[{role:'system',content:S1H52.sys||S1H52_SYS},
-    {role:'user',content:'INPUT:\n'+inp.slice(0,6000)+'\n\nQUESTIONS:\n'+s1Lines52(qs)}],maxTokens:Math.min(1200,120+qs.length*60),temperature:0,
-    response_format:{type:'json_object'},_view:'sharness',noCache:false},null,signal,'s1-decide');
-  const answers=s1Parse52(acc.content,qs),missing=qs.filter(q=>!answers[q.id]).map(q=>q.id);
-  return{answers,usage:acc.usage||null,ms:Math.round(performance.now()-t0),model:acc.freeModel||m,cost:acc.cost||0,missing};
+  const messages=[{role:'system',content:S1H52.sys||S1H52_SYS},{role:'user',content:'INPUT:\n'+inp.slice(0,6000)+'\n\nQUESTIONS:\n'+s1Lines52(qs)}];
+  const tokens=Math.min(1200,120+qs.length*60);let spent=0;
+  const r=await s1Try65({primary,strict:!!(o&&o.strict),signal,call:async(m,extra,sg)=>{
+    const acc=await streamComplete(Object.assign({messages,maxTokens:s1Think65(m)?Math.max(2000,tokens):tokens,temperature:0,response_format:{type:'json_object'},noCache:false},extra),null,sg,'s1-decide');
+    spent+=acc.cost||0;const answers=s1Parse52(acc.content,qs);
+    if(qs.length&&!Object.keys(answers).length){s1Forget65(acc);return{why:String(acc.content||'').trim()?'reply not in the S1 format':'empty reply'};}
+    return{acc,answers};}});
+  return{answers:r.answers,usage:r.acc.usage||null,ms:r.ms,model:r.model,cost:spent,missing:qs.filter(q=>!r.answers[q.id]).map(q=>q.id),tried:r.tried};
+}
+/* A quick decision sent as a chat completion: the same chain; success is a non-empty (and, if asked, JSON) reply. */
+async function s1Quick65(body,primary,signal){
+  const asked=body.max_completion_tokens||body.max_tokens||2000,json=/^json/.test(body.response_format&&body.response_format.type||'');
+  const r=await s1Try65({primary,signal,call:async(m,extra,sg)=>{
+    const acc=await streamComplete(Object.assign({messages:body.messages||[],maxTokens:s1Think65(m)?Math.max(2000,asked):asked,temperature:body.temperature,response_format:body.response_format},extra),null,sg,'s1-harness');
+    const text=String(acc.content||'').replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();
+    let ok=!!text;if(ok&&json){const a=text.indexOf('{'),b=text.lastIndexOf('}');try{JSON.parse(text);}catch(_){try{JSON.parse(text.slice(a,b+1));}catch(_){ok=false;}}}
+    if(!ok){s1Forget65(acc);return{why:text?'reply was not JSON':'empty reply'};}
+    return{acc,text};}});
+  s1Last65(r);return r;
+}
+function s1Last65(r){S1H_LAST={model:r.model,ms:r.ms,tried:r.tried};s1LastPaint65();}
+function s1LastPaint65(){const el=$('#s1h65-last'),l=S1H_LAST;if(!el)return;
+  const why=l?l.tried.map(t=>t.model+' — '+t.why).join('; '):'';
+  el.textContent=!l?'Last decision: none yet.':l.failed?'Last decision: no S1 model answered'+(why?' ('+why+')':'')+'.':'Last decision: answered by '+l.model+' in '+l.ms+' ms'+(why?' (skipped: '+why+')':'');}
+/* ── the S1 models card ── */
+function s1Rows65(){const el=$('#s1h65-rows');if(!el)return;const L=S1H52.list;
+  const b=(a,i,t,label,off)=>`<button type="button" class="btn ghost small" data-s65="${a}" data-i="${i}" aria-label="${label}"${off?' disabled':''}>${t}</button>`;
+  el.innerHTML=L.map((id,i)=>`<div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap"><span class="mono" style="flex:1 1 0;min-width:0;overflow-wrap:anywhere">${i+1}. ${esc(id)}${modelRunnable(id)?'':' <span class="muted">(cannot run now)</span>'}</span>`+
+    b('up',i,'↑','Move '+esc(id)+' up',!i)+b('down',i,'↓','Move '+esc(id)+' down',i===L.length-1)+b('del',i,'×','Remove '+esc(id))+'</div>').join('')
+    ||'<p class="help">No models added yet.</p>';}
+function s1Edit65(act,i){const L=S1H52.list;
+  if(act==='del')L.splice(i,1);else{const j=act==='up'?i-1:i+1;if(j<0||j>=L.length)return;const x=L[i];L[i]=L[j];L[j]=x;}
+  saveS1h52();s1Rows65();}
+let S1H_TEST=null;
+async function s1Speed65(){const el=$('#s1h65-speed');if(!el||S1H_TEST)return;S1H_TEST=1;
+  const req={input:'The parcel arrived broken and the customer wants their money back.',questions:[{id:'q1',type:'yes_no',question:'Is this a refund request?'}]};
+  const chain=s1Chain65(s1hModel52(),{cool:{}}),out=[];
+  try{
+    el.innerHTML=chain.length?'':'No S1 model can run. Add a fast model above.';
+    for(const m of chain){
+      const ac=new AbortController(),t=setTimeout(()=>ac.abort(),35000);let line;
+      el.innerHTML=out.join('')+`<div style="overflow-wrap:anywhere">${esc(m)}: testing…</div>`;
+      try{const r=await s1Decide52(req,m,ac.signal,{strict:true});line=r.ms+' ms';}
+      catch(e){line=ac.signal.aborted?'no answer in 35 s':String(e&&e.message||e).replace(/^No S1 model answered — /,'').replace(/\. Add a fast model to S1 models\.$/,'').replace(m+': ','');}
+      finally{clearTimeout(t);}
+      out.push(`<div style="overflow-wrap:anywhere"><span class="mono">${esc(m)}</span>: ${esc(line)}</div>`);el.innerHTML=out.join('');}
+  }finally{S1H_TEST=null;}}
+const S1H65_CARD=`<div class="card" id="s1h65-card"><h2 style="margin-top:0">S1 models</h2>
+      <p class="help">Fast models for quick decisions, tried in order after your S1 model.</p>
+      <div id="s1h65-rows"></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><div class="mp" id="s1h65-pick" style="flex:1 1 200px;min-width:0"></div>
+        <button type="button" class="btn small" id="s1h65-add" aria-label="Add the chosen model to S1 models">Add</button></div>
+      <label class="chk" style="margin-top:8px;white-space:normal"><input type="checkbox" id="s1h65-auto"> Also try fast free and local models automatically</label>
+      <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn ghost small" id="s1h65-test">Test speed</button></div>
+      <div class="help" id="s1h65-speed" role="status"></div>
+      <p class="help" id="s1h65-last" role="status" style="overflow-wrap:anywhere"></p></div>`;
+function s1Card65(){
+  pickers.s1h65=makePicker('#s1h65-pick',{value:'',role:'any'});
+  $('#s1h65-add').onclick=()=>{const id=pickers.s1h65.get();if(!id)return toast('Choose a model first',2200);
+    if(!S1H52.list.includes(id)){S1H52.list.push(id);saveS1h52();s1Rows65();}pickers.s1h65.set('');};
+  $('#s1h65-rows').onclick=e=>{const b=e.target.closest('[data-s65]');if(b)s1Edit65(b.dataset.s65,+b.dataset.i);};
+  const a=$('#s1h65-auto');a.checked=S1H52.auto;a.onchange=()=>{S1H52.auto=a.checked;saveS1h52();};
+  $('#s1h65-test').onclick=s1Speed65;s1Rows65();s1LastPaint65();
 }
 /* PURE. One answer as a comparable value: the option name, the score index, or yes/no. */
 function s1Value52(q,a){if(!a)return null;return q.type==='choice'?a.choice:q.type==='score'?a.score:(a.probabilities&&a.probabilities.yes>=0.5?'yes':'no');}
@@ -65434,15 +65564,18 @@ async function s1hServe52(d){
   const u=new URL(d.url),p=u.pathname.replace(/\/+$/,'');let body={};try{body=d.body?JSON.parse(d.body):{};}catch(_){}
   const ctl=new AbortController();S1H52_ABORT.set(d.id,ctl);
   try{
-    if(p==='/v1/models')return{status:200,body:JSON.stringify({object:'list',data:uk46Known().filter(id=>modelRunnable(id)||id===KL45_ID).map(id=>({id,object:'model'}))})};
+    if(p==='/v1/models')return{status:200,body:JSON.stringify({object:'list',data:[...new Set(S1H52.list.concat(uk46Known()))].filter(id=>modelRunnable(id)||id===KL45_ID).map(id=>({id,object:'model'}))})};
     if(p==='/v1/decisions'){
       const known=uk46Known(),m=body.model&&known.includes(body.model)?body.model:s1hModel52();
       const res=await s1Decide52(body,m,ctl.signal);
-      if(res.missing.length&&res.missing.length===(body.questions||[]).length)return{status:502,body:JSON.stringify({error:{message:'The model ('+res.model+') did not answer in the S1 format. Try another model, or edit the S1 instructions in the Decision Lab.'}})};
+      s1Last65(res);
       dl52Record('s1 harness',body,res);S1H52.answered=(S1H52.answered||0)+(body.questions||[]).length;saveS1h52();s1hStat52();
       return{status:200,body:JSON.stringify({answers:res.answers,usage:res.usage,model:res.model})};}
     if(p==='/v1/chat/completions'){
       const known=uk46Known(),m=body.model&&known.includes(body.model)?body.model:(S1H52.chatModel||primaryModel());
+      const asked=body.max_completion_tokens||body.max_tokens;
+      if(body.response_format||(asked&&asked<=600)){const r=await s1Quick65(body,m,ctl.signal);
+        return{status:200,body:JSON.stringify({id:'gb-'+uid(),object:'chat.completion',model:r.model,choices:[{index:0,message:{role:'assistant',content:r.text},finish_reason:'stop'}],usage:r.acc.usage||null})};}
       const acc=await streamComplete({model:m,messages:body.messages||[],maxTokens:body.max_completion_tokens||body.max_tokens||2000,temperature:body.temperature,
         response_format:body.response_format,_view:'sharness'},null,ctl.signal,'s1-harness');
       return{status:200,body:JSON.stringify({id:'gb-'+uid(),object:'chat.completion',model:acc.freeModel||m,choices:[{index:0,message:{role:'assistant',content:String(acc.content||'')},finish_reason:'stop'}],usage:acc.usage||null})};}
@@ -65483,6 +65616,7 @@ function s1hRender52(){
         <button class="btn ghost small" id="s1h52-full" type="button">⛶ Full screen</button>
         <button class="btn ghost small" id="s1h52-lab" type="button">Decision Lab →</button>
         <span class="mini muted" id="s1h52-stat"></span></div></div>
+      ${S1H65_CARD}
       <div class="card" style="padding:0;overflow:hidden"><iframe id="s1h52-frame" title="S1 Harness" sandbox="${S1H52_SANDBOX}" style="width:100%;height:78vh;min-height:520px;border:0;display:block;background:#0e0f12"></iframe></div>`;
     pickers.s1h1=makePicker('#s1h52-s1',{value:S1H52.model||primaryModel(),role:'any',onchange:id=>{S1H52.model=id;saveS1h52();}});
     pickers.s1h2=makePicker('#s1h52-s2',{value:S1H52.chatModel||primaryModel(),role:'any',onchange:id=>{S1H52.chatModel=id;saveS1h52();}});
@@ -65491,7 +65625,7 @@ function s1hRender52(){
     $('#s1h52-reload').onclick=load;
     $('#s1h52-full').onclick=()=>{const f=$('#s1h52-frame');if(f.requestFullscreen)f.requestFullscreen();};
     $('#s1h52-lab').onclick=()=>go('declab');
-    s1hPreset52(false);load();ld59Render();
+    s1hPreset52(false);load();ld59Render();s1Card65();
     $('#mp59-go').onclick=()=>mp59SignIn().catch(e=>toast(String(e.message||e),4200));}
   s1hStat52();
 }
@@ -65522,7 +65656,7 @@ async function dl52RunGolden(model){
   try{
     for(const g of set){if(sig.aborted)break;
       const q=Object.assign({},g.question,{id:'q1'});let res=null,err='';
-      try{res=await s1Decide52({input:g.input,questions:[q]},model,sig);}catch(e){err=String(e&&e.message||e);}
+      try{res=await s1Decide52({input:g.input,questions:[q]},model,sig,{strict:true});}catch(e){err=String(e&&e.message||e);}
       const a=res&&res.answers.q1,got=s1Value52(q,a);
       items.push({id:g.id,expected:g.expected,got,ok:got!=null&&String(got)===String(g.expected),confidence:a?a.confidence:null,ms:res?res.ms:0,cost:res?res.cost:0,err});
       const st=$('#dl52-status');if(st)st.textContent='Running '+items.length+' / '+set.length+'…';}
@@ -71589,9 +71723,9 @@ function fin64NetWhy(opts,acc){
 async function streamCompleteInner(opts,onUpdate,signal,label){
   let acc=null,err=null;
   try{acc=await streamCompleteBody64(opts,onUpdate,signal,label);}
-  catch(e){if(opts._fin64||(signal&&signal.aborted)||!/returned nothing|empty answer/i.test(String(e&&e.message)))throw e;err=e;}
+  catch(e){if(opts._fin64||opts.noBackup||(signal&&signal.aborted)||!/returned nothing|empty answer/i.test(String(e&&e.message)))throw e;err=e;}
   const why=err?'empty':fin64NetWhy(opts,acc);
-  if(!why||(signal&&signal.aborted))return acc;
+  if(!why||opts.noBackup||(signal&&signal.aborted))return acc;
   logEvent('guard',{reason:'fin64-net',why,msg:'re-asked once — '+FIN64_WHY[why]});
   const again=Object.assign({},opts,{_fin64:true,_sm52:false,_sm52tools:undefined,web:undefined,
     messages:(opts.messages||[]).concat([{role:'user',content:'Answer directly, in full. There are no tools here: do not write a tool call.'}])});
@@ -86954,7 +87088,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='b4419b7409c4c624';
+const APP_BUILD='8a82c380e436720d';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -90863,7 +90997,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},sk55Want,sk55Auto,sk55Held,cs55Effort,cs55Turns,cs55Opts,cs55Err,cs55Models,uc55Plan,uc55Verdict,uc55Budget,get UC55(){return UC55},wos56Hue,wos56DockList,play56Doc,wos56SaverFor,WOS56_STARTERS,upd57Plan,upd57SelfUrl,spill54Set,gfx57Env,drag57Slot,drag57Vertical,drag57Dist,pane57Clamp,pane57Width,pane57Height,fav58List,fav58Without,pet58Clean,pet58Grid,pet58Frame,pet58Mood,replay58Chapters,replay58ThemeClean,replay58State,PET58_DEFAULTS,shellMode36,tabPosFor36,tabFace36,fin64Why,fin64Strip,fin64Again,fin64Build,fin64Digest,fin64Finish,fin64NetWhy,fin64Open,fin64Join,fin64ContMsgs,fin64Gaps,fin64Hits,web64Relevant,loops64Apply,loops64Set,prov40,cli62Line,cli62Run,cli62View,cli62Pkg,oc62Parse,oc62Pick,wos62Box,wos62Hits,wos62Shift,wos62Line,wos62Items,wos62PetAt,zoom62Meta,zoom62Apply,ui62Pick,ui62Toc,ui62Limit,ui62Lists,ui62Heads,ui62Menu,bw62Allowed,bw62Typed,bw62Doc,bw62Page,bw62Css,bw62Results,att61Plist,att61Bplist,att61Arch,att61ZipIndex,att61FromFiles,att61FromEntry,att61Describe,att61FromZip,att61Add,att61PickDir,att61Drop,ct60Rgb,ct60Ratio,ct60Fit,ct60Apply,CT60,lc60Local,lc60Cap,lc60Time,lc60Steps,lc60NetErr,lc60SameServer,lc60Msg,lc60Reach,lc60Stable,lc60Tools,lc60WaitText,lc60Keep,nt60Complete,LC60,cx59Plan,cx59Align,cx59Chain,cx59Rules,cx59Anchors,cx59Check,cx59Digest,cx59Compose,cx59Extract,cx59Join,cx59Recall,cx59Fit,cx59Helper,cx59Split,CX59,CX59_MEM,cx59Says,SR59_ID,sr59Hard,sr59Score,sr59Order,sr59Bad,sr59Why,flow59Opts,flow59Next,flow59Ready,flow59Node,flow59Walk,flow59Copy,col59Bad,edge59,att59Kind,att59Sheet,att59Content,ATT59,HOLD59,menu59,ld59Html,ld59Steps,juice59Err,sc59Sum,SC59,MP59,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},sk55Want,sk55Auto,sk55Held,cs55Effort,cs55Turns,cs55Opts,cs55Err,cs55Models,uc55Plan,uc55Verdict,uc55Budget,get UC55(){return UC55},wos56Hue,wos56DockList,play56Doc,wos56SaverFor,WOS56_STARTERS,upd57Plan,upd57SelfUrl,spill54Set,gfx57Env,drag57Slot,drag57Vertical,drag57Dist,pane57Clamp,pane57Width,pane57Height,fav58List,fav58Without,pet58Clean,pet58Grid,pet58Frame,pet58Mood,replay58Chapters,replay58ThemeClean,replay58State,PET58_DEFAULTS,shellMode36,tabPosFor36,tabFace36,s1Fast65,s1Chain65,fin64Why,fin64Strip,fin64Again,fin64Build,fin64Digest,fin64Finish,fin64NetWhy,fin64Open,fin64Join,fin64ContMsgs,fin64Gaps,fin64Hits,web64Relevant,loops64Apply,loops64Set,prov40,cli62Line,cli62Run,cli62View,cli62Pkg,oc62Parse,oc62Pick,wos62Box,wos62Hits,wos62Shift,wos62Line,wos62Items,wos62PetAt,zoom62Meta,zoom62Apply,ui62Pick,ui62Toc,ui62Limit,ui62Lists,ui62Heads,ui62Menu,bw62Allowed,bw62Typed,bw62Doc,bw62Page,bw62Css,bw62Results,att61Plist,att61Bplist,att61Arch,att61ZipIndex,att61FromFiles,att61FromEntry,att61Describe,att61FromZip,att61Add,att61PickDir,att61Drop,ct60Rgb,ct60Ratio,ct60Fit,ct60Apply,CT60,lc60Local,lc60Cap,lc60Time,lc60Steps,lc60NetErr,lc60SameServer,lc60Msg,lc60Reach,lc60Stable,lc60Tools,lc60WaitText,lc60Keep,nt60Complete,LC60,cx59Plan,cx59Align,cx59Chain,cx59Rules,cx59Anchors,cx59Check,cx59Digest,cx59Compose,cx59Extract,cx59Join,cx59Recall,cx59Fit,cx59Helper,cx59Split,CX59,CX59_MEM,cx59Says,SR59_ID,sr59Hard,sr59Score,sr59Order,sr59Bad,sr59Why,flow59Opts,flow59Next,flow59Ready,flow59Node,flow59Walk,flow59Copy,col59Bad,edge59,att59Kind,att59Sheet,att59Content,ATT59,HOLD59,menu59,ld59Html,ld59Steps,juice59Err,sc59Sum,SC59,MP59,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,

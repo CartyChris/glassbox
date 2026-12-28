@@ -28,6 +28,10 @@ For looped-architecture models, the "Model loops" setting chooses how many loops
 
 Limits: research and the Continue button are in the Assistant. Other tabs only ask again and continue automatically.
 
+## S1 models
+
+The S1 Harness needs quick, short answers, so it has its own list of fast models. A decision goes to your S1 model first, then down the list, then (if you leave it on) to fast free and local models. A model that answers with nothing, or in the wrong format, is skipped and named. **Test speed** shows how long each one takes, and a line under the list says which one answered.
+
 ## What it looks like
 
 **On a laptop or desktop.** Seventy sections, any of which can be pinned, hidden or rearranged, in dark, light and your own themes.
