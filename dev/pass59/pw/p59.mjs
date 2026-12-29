@@ -31,13 +31,15 @@ await ctx.route(/:11434\//, async rt => { const q = rt.request(), u = q.url(); c
   if (/chat\/completions/.test(u)) { const bd = JSON.parse(q.postData() || '{}'); local.push(bd); const sys = sysOf(bd); const t = /running notes/.test(sys) ? NOTES.replace('helper', 'device') : /You read one part/.test(sys) ? (/NEEDLE/.test(JSON.stringify(bd.messages[1])) ? 'The vault code is NEEDLE-7741.' : 'NONE') : 'Local reply. ' + 'It says something useful here. '.repeat(6);
     return rt.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: ' + JSON.stringify({ choices: [{ delta: { content: t } }] }) + '\n\ndata: ' + JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }] }) + '\n\ndata: [DONE]\n\n' }); }
   return rt.fulfill({ status: 200, headers: H, contentType: 'application/json', body: '{}' }); });
-await ctx.route(/(openrouter\.ai|kilo\.ai|llm7\.io|pollinations|ovh)/, r => r.abort());
+// nothing leaves this machine: a live model list landing mid-run rebuilds the catalog and makes results depend on the network
+await ctx.route(u => u.hostname !== new URL(U).hostname && !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(u.hostname), r => r.abort());
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
 await p.addInitScript(() => { try { localStorage.setItem('gb.onboarding', JSON.stringify({ done: true })); } catch (_) {} });
 const boot = async () => { await p.waitForFunction(() => window.__gb && document.querySelector('.view.active')); await p.waitForTimeout(700); };
-const setup = () => p.evaluate(() => { const o = PROVIDERS.find(x => x.id === 'openai'); Object.assign(o, { base: 'http://127.0.0.1:8899/v1', key: 'sk-test', on: true, viaBridge: false, models: ['big-1', 'big-1-mini'] }); rebuildProviderModels();
+const setup = () => p.evaluate(() => { const o = PROVIDERS.find(x => x.id === 'openai'); Object.assign(o, { base: 'http://127.0.0.1:8899/v1', key: 'sk-test', on: true, viaBridge: false, models: ['big-1', 'big-1-mini'] });
+  // price and window go on the provider, not on the built catalog rows, so a later catalog rebuild keeps them
+  o.meta = Object.fromEntries([['big-1', '0.000005', '0.00002'], ['big-1-mini', '0.0000003', '0.0000012']].map(([m, prompt, completion]) => [m, { context_length: 128000, pricing: { prompt, completion } }])); rebuildProviderModels();
   OLLAMA_MODELS = [{ id: 'ollama/tiny:3b', name: 'tiny', _local: true, _paramsB: 3, pricing: { prompt: '0', completion: '0' }, context_length: null }]; mergeCatalog();
-  for (const [id, p] of [['openai/big-1', 5e-6], ['openai/big-1-mini', 3e-7]]) { const m = CATMAP.get(id); m.context_length = 128000; m.pricing = { prompt: String(p), completion: String(p * 4) }; delete m._pi58k; }
   CX59_WAIT.ms = 150; ASST.mode = 'chat'; ASST.native = 'text'; setPrimaryModel('openai/big-1'); ASST.perMode = Object.assign({}, ASST.perMode, { chat: { model: '' } }); OPS.fallback = { on: false }; OPS.rcache = false; go('assistant'); });
 await p.goto(U); await boot(); await setup();
 const R = {}, ok = {};
@@ -78,12 +80,13 @@ const bw = chats(local).pop(); R.bigw = { parts: local.slice(l0).filter(x => /Yo
 ok.big = !R.big.err && R.bigw.parts >= 3 && R.bigw.needle && R.bigw.chars < 8192 * 3.6 && cloud.length === c0;
 // 5 · Auto · smart
 await p.evaluate(() => { TIER_OVERRIDE['openai/big-1'] = 'frontier'; TIER_OVERRIDE['openai/big-1-mini'] = 'mid'; settings.archModel = 'openai/big-1'; settings.buildModel = 'openai/big-1-mini'; ASST.model = ''; OLLAMA_MODELS = []; mergeCatalog();
-  for (const [id, p] of [['openai/big-1', 5e-6], ['openai/big-1-mini', 3e-7]]) { const m = CATMAP.get(id); m.context_length = 128000; m.pricing = { prompt: String(p), completion: String(p * 4) }; delete m._pi58k; } PROVIDERS.forEach(p => { if (p.anonymous) p.on = false; }); achatNew('smart').model = 'auto/smart'; });
+  PROVIDERS.forEach(p => { if (p.anonymous) p.on = false; }); achatNew('smart').model = 'auto/smart'; });
 R.s1 = await send('hi there'); const m1 = chats(cloud).pop().model;
 R.s2 = await send('Debug this race condition and refactor the whole architecture step by step; prove it is correct. ' + 'Here is the code. '.repeat(120)); const m2 = chats(cloud).pop().model;
 S.fail['big-1-mini'] = 9; R.s3 = await send('ok thanks'); S.fail = {}; const m3 = chats(cloud).pop().model;
 R.smart = { m1, m2, m3, listed: await p.evaluate(() => CATALOG[1].id), badge: await p.evaluate(() => modelBadge('auto/smart').label) };
 ok.smart = m1 === 'big-1-mini' && m2 === 'big-1' && m3 === 'big-1' && !R.s3.err && /Auto · smart/.test(R.s2.tools.join()) && /after big-1-mini/.test(R.s3.tools.join()) && R.smart.listed === 'auto/smart';
+if (!ok.smart) console.log('smart scenario failed', JSON.stringify({ smart: R.smart, s1: R.s1, s2: R.s2, s3: R.s3 }));
 // 6 · Flows
 S.slow = 250; S.maxLive = 0;
 R.flow = await p.evaluate(async () => { const f = flow53New('t'); const t = flow53AddNode(f, 'n8n-nodes-base.manualTrigger', 0, 0), A = flow53AddNode(f, 'glassbox.model', 200, 0, { model: 'openai/big-1', prompt: 'a' }, 'A'), B = flow53AddNode(f, 'glassbox.model', 200, 100, { model: 'openai/big-1', prompt: 'b' }, 'B'), C = flow53AddNode(f, 'glassbox.model', 200, 200, { model: 'openai/big-1', prompt: 'c' }, 'C'), M = flow53AddNode(f, 'n8n-nodes-base.merge', 400, 100, {}, 'M');
