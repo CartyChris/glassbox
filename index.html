@@ -2095,6 +2095,10 @@ tbody tr:hover td{background:color-mix(in srgb,var(--ink) 9%,var(--panel2))}
   .ed3-side{border-right:0;border-bottom:1px solid var(--edge)}
   .ed3-right{border-left:0}
   .ed3-tree{max-height:22vh}}
+.ed3-kept69{position:absolute;right:10px;top:10px;max-width:calc(100% - 20px);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}
+.ed3-kept69 span{font:11px var(--mono);color:#93a4c4;background:#0b0f18;border:1px solid #ffffff18;padding:4px 9px;border-radius:8px}
+.ed3-kept69 span:empty,.ed3-kept69 [hidden]{display:none}.ed3-kept69 button.btn{pointer-events:auto;background:#0b0f18!important;color:#dbe6ff!important;border-color:#ffffff40!important}
+@media(max-width:700px){#ed3-whole69,#ed3-dup69{display:none}}
 
 .ed3-pal{padding:6px 8px;border-bottom:1px solid var(--edge)}
 .ed3-pal select{width:100%;margin-bottom:6px}
@@ -7211,6 +7215,7 @@ claude mcp add --transport http glassbox http://glassbox/api/mcp       # GlassBo
           <p class="help">Free, genuinely reusable 3D asset sources — every entry here is CC0 or
             an explicitly permissive licence, with the licence named. Pick the packs you want and
             the game builder is told to use those specifically rather than inventing geometry.</p>
+          <div class="row" style="margin-top:8px"><button class="btn ghost small" id="as-p3" title="Pick a downloaded STL, 3MF, OBJ or GLB">Send to 3D Printer</button></div>
           <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
             <input id="as-filter" placeholder="filter — kenney, nature, kit…" style="flex:1;min-width:180px">
             <select id="as-lic" style="flex:0 0 160px" aria-label="Licence">
@@ -7240,6 +7245,8 @@ claude mcp add --transport http glassbox http://glassbox/api/mcp       # GlassBo
             <button class="btn ghost small" id="ed3-focus" title="Frame selection (F)">◎ Focus</button>
             <button class="btn ghost small" id="ed3-ground" title="Drop onto the ground plane">⤓ Ground</button>
             <button class="btn ghost small" id="ed3-group" title="Wrap selection in a group">◫ Group</button>
+            <button class="btn ghost small" id="ed3-whole69" title="Select the whole object this part belongs to (Q)">⬚ Whole object</button>
+            <button class="btn ghost small" id="ed3-dup69" title="Duplicate the selection (⌘D)">⧉ Duplicate</button>
             <button class="btn ghost small" id="ed3-undo" title="⌘Z">↶</button>
             <button class="btn ghost small" id="ed3-redo" title="⇧⌘Z">↷</button>
             <span style="flex:1"></span>
@@ -7264,6 +7271,7 @@ claude mcp add --transport http glassbox http://glassbox/api/mcp       # GlassBo
             <div class="ed3-view">
               <iframe id="ed3-frame" title="3D viewport" data-firstparty="this app's own editor document, not user or model code"></iframe>
               <div class="ed3-hint" id="ed3-hint">W move · E rotate · R scale · F focus · ⌘Z undo · click to select</div>
+              <div class="ed3-kept69"><span id="ed3-saved69" role="status"></span><button class="btn small" id="ed3-mine69" hidden>Keep this one instead</button></div>
             </div>
             <div class="ed3-side ed3-right">
               <div class="ed3-hd">Properties</div>
@@ -7293,6 +7301,7 @@ claude mcp add --transport http glassbox http://glassbox/api/mcp       # GlassBo
             <input type="file" id="i3-file" accept="image/*" style="flex:1;min-width:200px" aria-label="Reference image">
             <button class="btn ghost small" id="i3-gen">✨ Generate a reference first</button>
           </div>
+          <div id="i3-ref69"></div><div id="i3-say69" role="status"></div>
           <div id="i3-out" style="margin-top:12px"></div>
         </div>
       </div>
@@ -7367,6 +7376,7 @@ claude mcp add --transport http glassbox http://glassbox/api/mcp       # GlassBo
             <label class="chk"><input type="checkbox" id="r3f-phys" checked> physics (Rapier)</label>
             <label class="chk"><input type="checkbox" id="r3f-ui" checked> React HUD</label>
             <label class="chk"><input type="checkbox" id="r3f-ts" checked> TypeScript</label>
+            <label class="chk"><input type="checkbox" id="r3f-scene69" checked> my editor scene</label>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
             <button class="btn" id="r3f-gen">📦 Generate &amp; download</button>
@@ -9934,6 +9944,18 @@ const h=box?Math.max(0.8,box.max.y-box.min.y):1.8;
 let t=0;(function loop(){t+=0.01;
   camera.position.set(Math.cos(t)*h*2.2,h*0.9,Math.sin(t)*h*2.2);camera.lookAt(0,h*0.45,0);
   renderer.render(scene,camera);requestAnimationFrame(loop);})();
+addEventListener('message',function(__gbE){
+  if(__gbE.source!==window.parent||!__gbE.data||!__gbE.data.__gbMeshAsk)return;
+  const __gbO=[],__gbV=new THREE.Vector3(),__gbM=new THREE.Matrix4();
+  if(obj){obj.updateMatrixWorld(true);obj.traverseVisible(function(__gbN){
+    if(!__gbN.isMesh||!__gbN.geometry||!__gbN.geometry.attributes.position)return;
+    const at=__gbN.geometry.attributes.position,ix=__gbN.geometry.index,n=ix?ix.count:at.count;
+    for(let j=0;j<(__gbN.isInstancedMesh?__gbN.count:1);j++){
+      if(__gbN.isInstancedMesh){__gbN.getMatrixAt(j,__gbM);__gbM.premultiply(__gbN.matrixWorld);}else __gbM.copy(__gbN.matrixWorld);
+      for(let i=0;i+2<n&&__gbO.length+9<=3000000;i+=3)for(let k=0;k<3;k++){
+        __gbV.fromBufferAttribute(at,ix?ix.getX(i+k):i+k).applyMatrix4(__gbM);__gbO.push(__gbV.x,__gbV.y,__gbV.z);}
+    }});}
+  window.parent.postMessage({__gbMesh:__gbO},'*');});
 <\/script></body></html>`;
 }
 
@@ -10343,7 +10365,7 @@ function initThree(){
   $('#i3-go').onclick=async()=>{
     const p=$('#i3-prompt').value.trim();
     const file=$('#i3-file').files&&$('#i3-file').files[0];
-    if(!p&&!file)return toast('Describe it or attach an image',2600);
+    if(!p&&!file&&!I3_REF)return toast('Describe it or attach an image',2600);
     $('#i3-go').disabled=true;$('#i3-out').innerHTML='<p class="help">Building…</p>';
     let dataUrl=I3_REF||null;
     if(file)dataUrl=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});
@@ -10354,11 +10376,14 @@ function initThree(){
       <iframe id="i3-frame" sandbox="allow-scripts allow-modals allow-pointer-lock" style="width:100%;height:44vh;border:0;border-radius:12px;background:#0b0f16"></iframe>
       <div class="row" style="gap:8px;margin-top:8px">
         <button class="btn ghost small" id="i3-dl">⬇ Export .js</button>
-        <button class="btn ghost small" id="i3-studio">→ Send to Studio</button></div>
+        <button class="btn ghost small" id="i3-studio">→ Send to Studio</button>
+        <button class="btn ghost small" id="i3-p3">Send to 3D Printer</button></div>
       <details style="margin-top:8px"><summary>Code</summary>
         <textarea class="mono" rows="14" style="width:100%">${esc(r.code)}</textarea></details>`;
     safeSrcdoc54($('#i3-frame'),i3Preview(r.code));
     $('#i3-dl').onclick=()=>downloadText('model.js',r.code);
+    i3After69(r.code,p);
+    $('#i3-p3').onclick=()=>p3SendTo(p||'Image to 3D',()=>i3Mesh($('#i3-frame')));
     $('#i3-studio').onclick=()=>{WS.files=WS.files||{};
       WS.files['index.html']=i3Preview(r.code);WS.entry='index.html';go('studio');};};
   /* Reference images come from the ComfyUI integration this app already has — a local,
@@ -10379,7 +10404,7 @@ function initThree(){
       }else{
         const first=(r.assets&&r.assets[0])||(r.saved&&r.saved[0])||null;
         const url=first&&(first.dataUrl||first.url);
-        I3_REF=url||null;
+        I3_REF=url||null;i3Ref69();
         $('#i3-out').innerHTML=url
           ?`<p class="help">✓ reference generated — it will be used by <b>Build in code</b>.</p>
             <img src="${esc(url)}" style="max-width:100%;border-radius:12px">`
@@ -10398,6 +10423,7 @@ function initThree(){
       const affords=est=>!cap||(spent+est)<=cap;
       /* The scene the user actually built is the strongest signal about what they want, and
          ignoring it is why "generate a game" usually returns something generic. */
+      if(($('#g3-scene')||{}).checked)await ed3Fresh69();
       let sceneTxt='';
       if(($('#g3-scene')||{}).checked&&ED3._lastScene){
         try{
@@ -10405,8 +10431,7 @@ function initThree(){
           const names=(ED3.tree||[]).map(n=>n.name).filter(Boolean).slice(0,40);
           sceneTxt='\n\nTHE USER HAS ALREADY BUILT THIS SCENE — reuse it as the starting world '+
             'rather than inventing a new one. Objects present: '+names.join(', ')+
-            '\n\nFull scene JSON (load it with THREE.ObjectLoader):\n'+
-            JSON.stringify(sc).slice(0,6000);
+            '\n\n'+ed3SceneText69(sc);
         }catch(_){}
       }
       let plan='';
@@ -10443,8 +10468,9 @@ function initThree(){
       acc.cost=(acc.cost||0)+spent;
       spanEnd(span,acc);styleNote(acc);
       const html=(acc.content||'').replace(/^```html\n?/m,'').replace(/```\s*$/,'');
-      WS.files=WS.files||{};WS.files['index.html']=html;WS.entry='index.html';
-      $('#g3-out').innerHTML=`<p class="help">✓ built${acc.cost?' · '+cash(acc.cost):''} — sent to Studio</p>
+      const sent69=studioKeep69('the generated game',1)!==false;
+      if(sent69){WS.files=WS.files||{};WS.files['index.html']=html;WS.entry='index.html';}
+      $('#g3-out').innerHTML=`<p class="help">✓ built${acc.cost?' · '+cash(acc.cost):''} — ${sent69?'sent to Studio':'Studio was left as it was'}</p>
         <iframe style="width:100%;height:52vh;border:0;border-radius:12px;background:#0b0f16"
           sandbox="allow-scripts allow-modals allow-popups allow-pointer-lock"
           srcdoc="${esc(html)}"></iframe>`;
@@ -12869,10 +12895,13 @@ function a3dRenderLib(){
           <span class="mini muted">${P.icon} ${esc(pr.label)} · ${esc(lxBytes(it.bytes||0))}${it.seconds?' · '+it.seconds+'s':''}</span></span>
       </button>
       <button class="btn ghost small" data-a3dget="${esc(it.id)}" title="Download the .glb">⬇</button>
+      <button class="btn ghost small" data-a3dp3="${esc(it.id)}" title="Send to 3D Printer" aria-label="Send to 3D Printer">🖨</button>
       <button class="btn ghost small" data-a3ddrop="${esc(it.id)}" title="Remove from the library">✕</button>
     </div>`;}).join('')+'</div>';
   $$('[data-a3dplace]').forEach(b=>b.onclick=()=>a3dPlace(b.dataset.a3dplace));
   $$('[data-a3dget]').forEach(b=>b.onclick=()=>a3dDownload(b.dataset.a3dget));
+  $$('[data-a3dp3]').forEach(b=>b.onclick=()=>{const id=b.dataset.a3dp3,it=(A3D.items||[]).find(x=>x.id===id);
+    p3SendTo((it&&it.name)||'model',async()=>{const d=await a3dLoad(id);return p3FromData('',d&&d.glb);});});
   $$('[data-a3ddrop]').forEach(b=>b.onclick=()=>a3dForget(b.dataset.a3ddrop));
 }
 
@@ -12966,7 +12995,7 @@ renderer.setPixelRatio(Math.min(2,devicePixelRatio));
 renderer.shadowMap.enabled=true;
 document.body.appendChild(renderer.domElement);
 try{scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;}catch(e){}   /* pass 48: metal needs something to reflect */
-const json48=()=>{const e=scene.environment;scene.environment=null;try{return scene.toJSON();}finally{scene.environment=e;}};   /* exports stay as they were */
+const json48=()=>{scene.updateMatrixWorld(true);const e=scene.environment;scene.environment=null;try{return scene.toJSON();}finally{scene.environment=e;}};   /* exports stay as they were */
 
 const grid=new THREE.GridHelper(20,20,0x3a4560,0x232c3c);
 grid.name='__grid';scene.add(grid);
@@ -13157,6 +13186,114 @@ function select(o){
   post('sel',selected?selected.uuid:null);
   post('props',serialiseSelected());
 }
+/* pass 69: a copy owns its materials, so recolouring it leaves the original alone */
+const own69=o=>{o.traverse(m=>{if(m.material)m.material=Array.isArray(m.material)?m.material.map(x=>x.clone()):m.material.clone();});return o;};
+function clone69(){
+  const o=selected;if(!o)return;
+  const c=own69(o.clone());c.name=o.name+' copy';
+  if(o.parent!==scene){o.updateWorldMatrix(true,false);o.matrixWorld.decompose(c.position,c.quaternion,c.scale);}
+  c.position.x+=1;addObject(c);
+}
+function whole69(){let o=selected;while(o&&o.parent&&o.parent!==scene)o=o.parent;if(o)select(o);}
+/* the editor's own nodes, by identity: a model may have a node called "__root__" */
+const OWN69=[grid,axes,HELPERS,tcHelper,box];
+const mine69=o=>{for(let c=o;c;c=c.parent)if(OWN69.includes(c))return true;return false;};
+const top69=()=>scene.children.filter(o=>!OWN69.includes(o));
+/* the scene as JSON, without the gizmo's geometries and materials */
+function json69(){
+  const j=json48(),own=new Set(OWN69.map(o=>o.uuid)),G=new Set(),M=new Set();
+  j.object.children=(j.object.children||[]).filter(c=>!own.has(c.uuid));
+  const walk=o=>{if(o.geometry)G.add(o.geometry);[].concat(o.material||[]).forEach(x=>M.add(x));(o.children||[]).forEach(walk);};walk(j.object);
+  if(j.geometries)j.geometries=j.geometries.filter(x=>G.has(x.uuid));
+  if(j.materials)j.materials=j.materials.filter(x=>M.has(x.uuid));
+  return j;
+}
+const tooBig69=${ed3TooBig69};
+/* a picture is turned into text once, not on every save */
+function once69(s){
+  if(s.real69)return;s.real69=s.toJSON;let v=-1,out=null;
+  s.toJSON=function(meta){
+    if(!meta||!meta.images)return this.real69(meta);
+    if(!out||v!==this.version){out=this.real69(meta);v=this.version;}
+    return meta.images[this.uuid]=out;};
+}
+function size69(){
+  let verts=0,px=0;const seen=new Set();
+  top69().forEach(r=>r.traverse(o=>{
+    const g=o.geometry;
+    if(g&&!seen.has(g)){seen.add(g);if(!g.parameters&&g.attributes.position)verts+=g.attributes.position.count;}
+    [].concat(o.material||[]).forEach(m=>Object.values(m).forEach(t=>{
+      if(t&&t.isTexture&&!seen.has(t)){seen.add(t);if(t.source)once69(t.source);px+=t.image&&t.image.width?t.image.width*t.image.height:0;}}));}));
+  return {verts,px};
+}
+function snap69(force){
+  const n=top69().length,z=size69();
+  return !force&&tooBig69(z)?{n,big:z}:{n,json:json69()};
+}
+const look69=()=>post('look69',{bg:scene.background&&scene.background.isColor?'#'+scene.background.getHexString():null,fog:!!scene.fog});
+/* Replaces the scene, background and fog included. With done (the restore at start) it only adds: that can finish late, and is not an undo step. */
+function load69(json,done){
+  new THREE.ObjectLoader().parse(typeof json==='string'?JSON.parse(json):json,obj=>{
+    const was=top69(),now=obj.isScene?[...obj.children]:[obj],bg=scene.background,fog=scene.fog;
+    const bg2=(obj.isScene&&obj.background)||bg,fog2=obj.isScene?obj.fog:fog;
+    const put=(out,inn,b,f)=>{out.forEach(o=>scene.remove(o));inn.forEach(o=>scene.add(o));scene.background=b;scene.fog=f;select(null);look69();};
+    if(done){
+      now.forEach(o=>scene.add(o));
+      if(!fog&&bg&&bg.isColor&&bg.getHex()===0x11151f){scene.background=bg2;scene.fog=fog2;look69();}
+      if(was.length)markDirty();
+      frame48();sync();return done();
+    }
+    exec({do(){put(was,now,bg2,fog2);},undo(){put(now,was,bg,fog);}});
+  });
+}
+/* change an object by name; returns why not, or '' */
+function edit69(a){
+  const want=String(a.name||'').toLowerCase();let o=null;
+  for(const r of top69()){r.traverse(x=>{if(!o&&String(x.name).toLowerCase()===want)o=x;});if(o)break;}
+  if(!o)return 'There is no object called "'+a.name+'".';
+  const ch=[],put=(t,k,v)=>ch.push([t,k,v,readKey(t,k)]);
+  ['position','rotation','scale'].forEach(k=>{if(a[k])put(o,k,a[k]);});
+  if(a.rename)put(o,'name',a.rename);
+  if(a.visible!==undefined)put(o,'visible',a.visible);
+  o.traverse(m=>{
+    if(m.isLight){if(a.color)put(m,'color',a.color);if(a.intensity!==undefined)put(m,'intensity',a.intensity);return;}
+    if(!m.material||Array.isArray(m.material))return;
+    ['color','emissive','roughness','metalness','opacity'].forEach(k=>{if(a[k]!==undefined&&m.material[k]!==undefined)put(m,'material.'+k,a[k]);});
+    if(a.opacity!==undefined)put(m,'material.transparent',a.opacity<1);
+  });
+  if(!ch.length)return 'Nothing to change was given for "'+a.name+'".';
+  exec({do(){ch.forEach(c=>writeKey(c[0],c[1],c[2]));},undo(){ch.forEach(c=>writeKey(c[0],c[1],c[3]));}});
+  return '';
+}
+/* a list of steps that lands as ONE undo step */
+function build69(a){
+  const held=undoStack.splice(0),bg=scene.background,fog=scene.fog,notes=[];
+  (a.steps||[]).forEach(s=>{
+    if(s[0]==='edit69'){const why=edit69(s[1]);if(why)notes.push(why);return;}
+    dispatchEvent(new MessageEvent('message',{source:parent,data:{__ed3cmd:1,cmd:s[0],a:s[1]}}));
+  });
+  const made=undoStack.splice(0),bg2=scene.background,fog2=scene.fog;
+  undoStack.push(...held);
+  if(made.length||bg!==bg2||fog!==fog2){
+    undoStack.push({do(){made.forEach(c=>c.do());scene.background=bg2;scene.fog=fog2;look69();},
+      undo(){made.slice().reverse().forEach(c=>c.undo());scene.background=bg;scene.fog=fog;look69();}});
+    if(undoStack.length>200)undoStack.shift();
+  }
+  look69();post('built69',{id:a.id,n:made.length,notes});
+}
+/* autosave: after a change, never in the middle of a drag, and not before the app has read the saved scene (hold69).
+   It is timed, and the next one waits 30 times as long (a minute at most), so a heavy scene costs a few percent instead of a stall per edit. */
+let hold69=true,next69=0,told69=false,seen69=true;
+function save69(now){
+  if(!dirty||hold69||tc.dragging)return;
+  const t=performance.now();
+  if(!now&&t<next69){if(!told69){told69=true;post('wait69',{});}return;}
+  dirty=told69=false;
+  try{const s=snap69(false);if(s.json)s.json=JSON.stringify(s.json);post('snap69',{auto:1,...s});}catch(e){post('err','autosave: '+(e&&e.message||e));}
+  next69=performance.now()+Math.min(60000,30*(performance.now()-t));
+}
+setInterval(()=>{const left=seen69&&!RUN44;seen69=RUN44;save69(left);},1500);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save69(true);});
 function findByUuid(id){let f=null;scene.traverse(o=>{if(o.uuid===id)f=o;});return f;}
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
 renderer.domElement.addEventListener('pointerdown',e=>{
@@ -13220,7 +13357,7 @@ addEventListener('message',ev=>{
      in this app checks its sender, and a rule with four exceptions is not a rule. */
   if(ev.source!==parent)return;
   const d=ev.data;if(!d||!d.__ed3cmd)return;
-  const {cmd,a}=d;
+  const {cmd,a}=d;if(cmd==='bg'||cmd==='fog')markDirty();
   try{
     if(cmd==='run'){RUN44=!!a.on;if(RUN44&&!looping)loop();}
     else if(cmd==='add')add(a.kind,a.sub);
@@ -13235,8 +13372,7 @@ addEventListener('message',ev=>{
     else if(cmd==='redo')redo();
     else if(cmd==='delete'){const o=selected;if(o){const par=o.parent;
       exec({do(){par.remove(o);select(null);},undo(){par.add(o);select(o);}});}}
-    else if(cmd==='clone'){const o=selected;if(o){const c=o.clone();c.name=o.name+' copy';
-      c.position.x+=1;addObject(c);}}
+    else if(cmd==='clone'){const o=selected;if(o){clone69();}}
     else if(cmd==='center'){const o=selected;if(o){const b=new THREE.Box3().setFromObject(o);
       const c=b.getCenter(new THREE.Vector3());const before=o.position.clone();
       exec({do(){o.position.sub(c);},undo(){o.position.copy(before);}});}}
@@ -13249,6 +13385,7 @@ addEventListener('message',ev=>{
       const b=new THREE.Box3();let any=false;
       scene.traverse(o=>{
         if(!o.isMesh||!o.visible)return;
+        if(mine69(o))return;
         if(o===grid||o===axes||(HELPERS&&HELPERS.getObjectById&&HELPERS.getObjectById(o.id)))return;
         let p=o.parent,inHelper=false;
         while(p){if(p===HELPERS||p===grid||p===axes){inHelper=true;break;}p=p.parent;}
@@ -13277,18 +13414,19 @@ addEventListener('message',ev=>{
     else if(cmd==='clear'){const kids=scene.children.filter(o=>!isSystem(o)&&o!==tcHelper&&o!==box);
       exec({do(){kids.forEach(k=>scene.remove(k));select(null);},
             undo(){kids.forEach(k=>scene.add(k));}});}
-    else if(cmd==='loadJSON'){
-      new THREE.ObjectLoader().parse(a.json,obj=>{
-        scene.children.filter(o=>!isSystem(o)&&o!==tcHelper&&o!==box).forEach(o=>scene.remove(o));
-        (obj.children?[...obj.children]:[obj]).forEach(c=>scene.add(c));
-        select(null);sync();});}
+    else if(cmd==='loadJSON')load69(a.json);
+    else if(cmd==='restore69'){try{load69(a.json,()=>post('restored69',{id:a.id}));}catch(e){post('restored69',{id:a.id,why:String(e&&e.message||e)});}}
+    else if(cmd==='keep69'){hold69=!a.on;if(a.touch)markDirty();}
+    else if(cmd==='whole69')whole69();
+    else if(cmd==='snap69')post('snap69',{id:a.id,...snap69(a.force)});
+    else if(cmd==='build69')build69(a);
     else if(cmd==='exportJSON'){
       const out={...json48()};
       post('file',{name:'scene.json',mime:'application/json',
         text:JSON.stringify(stripSystem(out),null,1)});}
     else if(cmd==='p3dMesh'){const out=[];scene.updateMatrixWorld(true);
-      scene.children.filter(o=>!isSystem(o)&&o!==tcHelper&&o!==box).forEach(top=>top.traverse(o=>{
-        if(!o.isMesh||!o.geometry||!o.visible||o.geometry.type==='PlaneGeometry'||isSystem(o))return;
+      top69().forEach(top=>top.traverse(o=>{
+        if(!o.isMesh||!o.geometry||!o.visible||o.geometry.type==='PlaneGeometry'||mine69(o))return;
         const at=o.geometry.attributes.position,ix=o.geometry.index,n=ix?ix.count:at.count,v=new THREE.Vector3();
         for(let i=0;i<n&&out.length<3000000;i++){v.fromBufferAttribute(at,ix?ix.getX(i):i).applyMatrix4(o.matrixWorld);out.push(v.x,v.y,v.z);}}));
       post('p3dmesh',out);}
@@ -13367,7 +13505,7 @@ addEventListener('message',ev=>{
       const out=[];
       scene.traverse(o=>{
         if(o===scene||!o.name)return;
-        if(o.userData&&o.userData.helper)return;          // grids and gizmos are not the scene
+        if(o.userData&&o.userData.helper)return;if(mine69(o))return;          // grids and gizmos are not the scene
         const isLight=!!o.isLight, isMesh=!!o.isMesh;
         if(!isLight&&!isMesh)return;
         const p=o.getWorldPosition(new THREE.Vector3());
@@ -13503,6 +13641,9 @@ addEventListener('keydown',e=>{
   else if(k==='e')tc.setMode('rotate');
   else if(k==='r')tc.setMode('scale');
   else if(k==='f')parent.postMessage({__ed3:1,k:'want',v:'focus'},'*');
+  else if(k==='q')whole69();
+  else if(k==='escape')select(null);
+  else if(k==='d'&&(e.metaKey||e.ctrlKey)){e.preventDefault();clone69();}
   else if(k==='z'&&(e.metaKey||e.ctrlKey)){e.preventDefault();e.shiftKey?redo():undo();}
   else if(k==='delete'||k==='backspace'){
     const o=selected;if(o){const par=o.parent;exec({do(){par.remove(o);select(null);},undo(){par.add(o);select(o);}});}}
@@ -13604,6 +13745,7 @@ const ED3_MENUS=[
     {t:'Screenshot (.png)',c:()=>ed3Send('screenshot')},
     {sep:1},
     {t:'→ Send to Studio',c:()=>{ED3._toStudio=true;ed3Send('exportHTML');}},
+    {t:'→ Send to 3D Printer',c:()=>p3SendTo('3D Editor scene',p3EditorMesh)},
   ]},
   {label:'Edit',items:[
     {t:'Undo   ⌘Z',c:()=>ed3Send('undo')},
@@ -13611,6 +13753,8 @@ const ED3_MENUS=[
     {sep:1},
     {t:'Clone',c:()=>ed3Send('clone')},
     {t:'Center',c:()=>ed3Send('center')},
+    {t:'Select whole object   Q',c:()=>ed3Send('whole69')},
+    {t:'Deselect   Esc',c:()=>ed3Send('select',{})},
     {t:'Delete',c:()=>ed3Send('delete')},
   ]},
   {label:'Add',items:[
@@ -13664,7 +13808,7 @@ function ed3Props(){
   const num=(k,label,v,step)=>`<div class="ed3-f"><label>${label}</label>
     <input type="number" step="${step||0.1}" value="${v}" data-k="${k}"></div>`;
   const vec=(k,label,v,step)=>`<div class="ed3-f"><label>${label}</label><div class="ed3-v3">
-    ${[0,1,2].map(i=>`<input type="number" step="${step||0.1}" value="${v[i]}" data-k="${k}" data-i="${i}">`).join('')}
+    ${[0,1,2].map(i=>`<input type="number" step="${step||0.1}" value="${v[i]}" data-k="${k}" data-i="${i}" aria-label="${label} ${'xyz'[i]}">`).join('')}
     </div></div>`;
   const col=(k,label,v)=>`<div class="ed3-f"><label>${label}</label>
     <input type="color" value="${v}" data-k="${k}"></div>`;
@@ -13751,7 +13895,8 @@ function initEd3(){
        sink is textContent), but a lie about what is in the scene. */
     const _f=$('#ed3-frame');
     if(_f&&ev.source&&ev.source!==_f.contentWindow)return;
-    if(d.k==='ready')return ed3Ready44();
+    if(d.k==='ready')return ed3Restore69().then(ed3Ready44,ed3Ready44);
+    if(/69$/.test(d.k))return ed3Msg69(d);
     if(d.k==='err'&&typeof ed3Log==='function')ed3Log('err',d.v);
     if(d.k==='p3dmesh'&&P3_ED3CB)P3_ED3CB(d.v);
     if(d.k==='dump'&&ED3_DUMP_CB){const cb=ED3_DUMP_CB;ED3_DUMP_CB=null;cb(d.v);}
@@ -13792,6 +13937,9 @@ function initEd3(){
   $('#ed3-focus').onclick=()=>ed3Send('focus');
   $('#ed3-ground').onclick=()=>ed3Send('ground');
   $('#ed3-group').onclick=()=>ed3Send('group');
+  $('#ed3-whole69').onclick=()=>ed3Send('whole69');
+  $('#ed3-dup69').onclick=()=>ed3Send('clone');
+  $('#ed3-mine69').onclick=ed3Mine69;
   ed3PaletteInit();
   $('#ed3-undo').onclick=()=>ed3Send('undo');
   $('#ed3-redo').onclick=()=>ed3Send('redo');
@@ -15908,10 +16056,11 @@ function initSystemsUI(){
   const gen=$('#r3f-gen');
   if(gen)gen.onclick=async ()=>{
     if(!hasScaffold())return toast('The R3F scaffold module is not present in this build',3400);
+    if($('#r3f-scene69').checked)await ed3Fresh69();
     const path=$('#r3f-path').value;
     const opts={name:$('#r3f-name').value.trim()||'my-game',
       includePhysics:$('#r3f-phys').checked,includeUI:$('#r3f-ui').checked,
-      typescript:$('#r3f-ts').checked,sceneJSON:ED3._lastScene||null};
+      typescript:$('#r3f-ts').checked,sceneJSON:$('#r3f-scene69').checked&&ED3._lastScene||null};
     const files=path==='B'&&typeof r3fHybrid==='function'?r3fHybrid(opts):r3fProject(opts);
     const blob=await makeZip(files);
     const a=document.createElement('a');
@@ -15927,10 +16076,11 @@ function initSystemsUI(){
     if(!hasScaffold())return toast('The R3F scaffold module is not present in this build',3400);
     const brief=($('#r3f-brief')?$('#r3f-brief').value.trim():'');
     if(!brief)return toast('Describe the game first, or use Generate for the bare scaffold',3200);
+    if($('#r3f-scene69').checked)await ed3Fresh69();
     const path=$('#r3f-path').value;
     const opts={name:$('#r3f-name').value.trim()||'my-game',
       includePhysics:$('#r3f-phys').checked,includeUI:$('#r3f-ui').checked,
-      typescript:$('#r3f-ts').checked,sceneJSON:ED3._lastScene||null};
+      typescript:$('#r3f-ts').checked,sceneJSON:$('#r3f-scene69').checked&&ED3._lastScene||null};
     const base=path==='B'&&typeof r3fHybrid==='function'?r3fHybrid(opts):r3fProject(opts);
     rai.disabled=true;rai.textContent='Writing…';
     const st=$('#r3f-status');if(st)st.textContent='thinking…';
@@ -22040,6 +22190,7 @@ function toolCatalog(){
   const out=[];
   out.push(SC59_TOOL);
   p3Tools().forEach(t=>out.push(t));
+  scene69Tools().forEach(t=>out.push(t));
   OCR_TOOLS.forEach(t=>out.push({name:t.name,description:t.description,schema:t.schema,source:'ocr'}));
   if(typeof OPENBOT_TOOLS!=='undefined'&&typeof OPENBOT!=='undefined'&&OPENBOT.ok)
     OPENBOT_TOOLS.forEach(t=>out.push({name:t.name,description:t.description,schema:t.schema,source:'openbot'}));
@@ -22249,6 +22400,7 @@ async function toolInvoke(name,args){
     else if(spec.source==='hub53')   result=hub53ToolRun(args||{});
     else if(spec.source==='ocr')     result=await ocrToolCall(name,args||{});
     else if(spec.source==='sculta')  result=await sc59ToolCall(args||{});
+    else if(spec.source==='scene3d') result=await scene69Call(name,args||{});
     else if(spec.source==='print3d'||spec.source==='gbsend') result=await p3ToolCall(name,args||{});
     else if(spec.source==='openbot') result=await openbotToolCall(name,args||{});
     else{
@@ -23078,6 +23230,7 @@ const IDB={
   get canStoreHandles(){return this.mode==='idb';},
   label(){return{idb:'IndexedDB',local:'localStorage (limited)',memory:'this session only'}[this.mode]||'unknown';},
 };
+const IDB_SET69=IDB.set;
 /* Snapshots are ~350KB each. IndexedDB copes; localStorage does not, so keep far fewer
    there and tell the user rather than quietly dropping their rollback points. */
 function versionCap(){return IDB.mode==='idb'?40:OPFS.ok?30:IDB.mode==='local'?3:6;}
@@ -32622,6 +32775,7 @@ function genUiAssets(host){
       `<div class="ds-arow"><div style="flex:1"><b>${esc(a.name)}</b>
         <div class="help" style="margin:2px 0 0">${esc(a.kind)} · ${esc((a.meta&&a.meta.model)||'')} · ${esc(a.ts.slice(0,16).replace('T',' '))}</div></div>
         <button class="btn ghost small" data-dl="${esc(a.id)}">Download</button>
+        ${/^(model|3d|model3d)$/.test(a.kind)?`<button class="btn ghost small" data-p3send="${esc(a.id)}">Send to 3D Printer</button>`:''}
         <button class="btn ghost small" data-del="${esc(a.id)}">✕</button></div>`).join('')}</div>`
       :'<p class="help">Nothing generated yet.</p>'}
   </div>`;
@@ -32631,6 +32785,8 @@ function genUiAssets(host){
     const a=document.createElement('a');a.href=body.dataUrl;
     a.download=(GEN_ASSETS.find(x=>x.id===b.dataset.dl)||{}).name||'asset';a.click();
   });
+  host.querySelectorAll('[data-p3send]').forEach(b=>b.onclick=()=>{const id=b.dataset.p3send,n=(GEN_ASSETS.find(x=>x.id===id)||{}).name||'model';
+    p3SendTo(n,async()=>{const body=await genAssetBody(id);return p3FromData(n,body&&body.dataUrl);});});
   host.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
     GEN_ASSETS=GEN_ASSETS.filter(x=>x.id!==b.dataset.del);saveGenAssets();renderGenStudio();
   });
@@ -37103,6 +37259,11 @@ function gauntletCases(g){
     expect:v=>/Hook[\s\S]*BEFORE: w=30[\s\S]*AFTER: w=45/.test(v),
     antiWhat:'and the model\'s own changes and print log lines are not reported as yours',
     anti:()=>g.p3aiDiff([{by:'m/x',op:'move',target:'i',before:{x:1},after:{x:2}},{by:'you',op:'print',target:'plate 1'}],{assets:[],plates:[]}),antiExpect:v=>v===''});
+  add({id:'print3d-send-fit',sub:'wiring',uses:['p3FitScale'],
+    what:'a model bigger than the printer is sent scaled to fit inside it',
+    run:()=>g.p3FitScale([340,50,50],{w:180,d:180,h:180}),expect:v=>v===0.5,
+    antiWhat:'and one that already fits is not resized',
+    anti:()=>g.p3FitScale([20,20,20],{w:180,d:180,h:180}),antiExpect:v=>v===1});
   add({id:'print3d-plate-problems',sub:'wiring',uses:['p3Problems','p3Place','P3_PROFILES'],
     what:'an object hanging off the plate or overlapping another is named in a sentence',
     run:()=>{const m={positions:new Float32Array([0,0,0,20,0,0,0,20,0,0,0,20]),indices:new Uint32Array([0,2,1,0,1,3,1,2,3,2,0,3])};
@@ -37110,6 +37271,103 @@ function gauntletCases(g){
       return g.p3Problems([at('A',2),at('B',60),at('C',65)],g.P3_PROFILES.a1mini).list.join('|');},expect:v=>/A hangs off/.test(v)&&/B overlaps C/.test(v),
     antiWhat:'and a well placed object raises nothing',
     anti:()=>g.p3Problems([{id:'a',name:'a',manifold:true,mesh:g.p3Place({positions:new Float32Array([0,0,0,20,0,0,0,20,0,0,0,20]),indices:new Uint32Array([0,2,1,0,1,3,1,2,3,2,0,3])},{x:90,y:90,s:1})}],g.P3_PROFILES.a1mini).list.length,antiExpect:v=>v===0});
+  add({id:'popout-names-a-tab',sub:'wiring',uses:['popView69'],
+    what:'the Own window button opens the tab you are on, although a click hands it an event',
+    run:()=>g.popView69(new Event('click'),'three'),expect:v=>v==='three',
+    antiWhat:'and a tab asked for by name is still the one that opens',
+    anti:()=>g.popView69('genui','three'),antiExpect:v=>v==='genui'});
+  add({id:'send-to-3d-delivers',sub:'wiring',uses:['conn3dPlan69'],
+    what:'a model, a picture and a description sent to the 3D Editor each reach the place that uses them',
+    run:()=>[['model3d','data:model/gltf-binary;base64,AAAA'],['image','data:image/png;base64,AAAA'],['prompt','a red\nlighthouse'],['model3d','a red lighthouse']]
+      .map(([kind,data])=>{const c=g.conn3dPlan69({kind,data,title:'x'});return c.act+c.lands;}).join(),
+    expect:v=>v==='model#ed3-frame,image#i3-prompt,prompt#i3-prompt,prompt#i3-prompt',
+    antiWhat:'and a web address the Assistant supplied is never fetched',
+    anti:()=>['image','model3d'].map(kind=>g.conn3dPlan69({kind,data:'https://example.com/a.png?q=1',from:'assistant'}).act).join(),antiExpect:v=>v==='none,none'});
+  add({id:'scene-text-is-whole',sub:'wiring',uses:['ed3SceneText69'],
+    what:'a long scene is described object by object, never as half a JSON file',
+    run:()=>{const kids=[];for(let i=0;i<40;i++)kids.push({name:'crate '+i,type:'Mesh',geometry:'g',material:'m',matrix:[2,0,0,0,0,2,0,0,0,0,2,0,i,1,0,1],userData:{pad:'x'.repeat(200)}});
+      return g.ed3SceneText69({geometries:[{uuid:'g',type:'BoxGeometry',width:1,height:1,depth:1}],materials:[{uuid:'m',color:0xff0000}],object:{children:kids}});},
+    expect:v=>!/JSON \(load/.test(v)&&/crate 39 \[box: width 1, height 1, depth 1\] at 39, 1, 0, scale 2, 2, 2, #ff0000/.test(v),
+    antiWhat:'and a short scene is still sent as the file itself',
+    anti:()=>{const t=g.ed3SceneText69({object:{children:[{name:'a'}]}});return JSON.parse(t.slice(t.indexOf('\n')+1)).object.children[0].name;},antiExpect:v=>v==='a'});
+  add({id:'scene-autosave-size',sub:'wiring',uses:['ed3TooBig69'],
+    what:'a scene that would stall the page on every autosave is left to File, Export',
+    run:()=>[g.ed3TooBig69({verts:900000,px:0}),g.ed3TooBig69({verts:0,px:33e6})].join(),expect:v=>v==='true,true',
+    antiWhat:'and an ordinary scene is saved',
+    anti:()=>g.ed3TooBig69({verts:40000,px:1048576}),antiExpect:v=>v===false});
+  add({id:'editor-copy-owns-paint',sub:'wiring',uses:['ed3Doc'],
+    what:'a copy in the 3D Editor gets its own materials, and opening a scene can be undone',
+    run:()=>{const d=g.ed3Doc();return [/const c=own69\(o\.clone\(\)\)/.test(d),/cmd==='loadJSON'\)load69\(a\.json\)/.test(d),/if\(mine69\(o\)\)return;/.test(d)].join();},
+    expect:v=>v==='true,true,true',
+    antiWhat:'and the restore at start is not an undo step',
+    anti:()=>/cmd==='restore69'\)\{try\{load69\(a\.json,\(\)=>/.test(g.ed3Doc()),antiExpect:v=>v===true});
+  add({id:'i3-glb-is-sandboxed',sub:'wiring',uses:['i3GlbDoc69'],
+    what:'the page that turns model code into a file answers with its own key',
+    run:()=>{const d=g.i3GlbDoc69('function build(THREE){return new THREE.Group();}','k"1');return /__i3glb:"k\\"1"/.test(d)&&/GLTFExporter/.test(d)&&/function build\(THREE\)/.test(d);},expect:v=>v===true,
+    antiWhat:'and it reaches for nothing on this page but the reply',
+    anti:()=>/parent\.(?!postMessage)|localStorage|opener/.test(g.i3GlbDoc69('','k')),antiExpect:v=>v===false});
+  add({id:'studio-work-is-kept',sub:'wiring',uses:['studioUnsaved69'],
+    what:'Studio work that exists nowhere else is noticed before something replaces it',
+    run:()=>g.studioUnsaved69({files:{'a.js':'1','index.html':'mine'}},[{files:{'index.html':'other'}}],{files:{'index.html':'start'}}),expect:v=>v===true,
+    antiWhat:'and the starter page, an empty project or one already in Creations makes no extra copy',
+    anti:()=>[{files:{'index.html':'start'}},{files:{'a.js':' '}},{files:{b:'2',a:'1'}}].filter(w=>g.studioUnsaved69(w,[{files:{a:'1',b:'2'}}],{files:{'index.html':'start'}})).length,antiExpect:v=>v===0});
+  add({id:'creation-delete-undo',sub:'wiring',uses:['crRestore69'],
+    what:'a deleted creation goes back where it was',
+    run:()=>g.crRestore69([{id:'a'},{id:'c'}],{i:1,c:{id:'b'}}).map(c=>c.id).join(),expect:v=>v==='a,b,c',
+    antiWhat:'and pressing Undo twice does not make two of it',
+    anti:()=>g.crRestore69([{id:'a'},{id:'b'}],{i:0,c:{id:'b'}}).length,antiExpect:v=>v===2});
+  add({id:'creation-runs-pages',sub:'wiring',uses:['crRunnable69'],
+    what:'a creation with a page can be run',
+    run:()=>g.crRunnable69({files:{'src/a.js':'1','Index.HTML':'<p>'}}),expect:v=>v===true,
+    antiWhat:'and one without a page offers no Run button',
+    anti:()=>g.crRunnable69({files:{'asset.png':'data:'}})||g.crRunnable69({}),antiExpect:v=>v===false});
+  add({id:'send-reads-at-send-time',sub:'wiring',uses:['connLive69'],
+    what:'a painting is sent as it looks when you send it',
+    run:()=>{let now='blank';const p=g.connLive69('image',()=>now,'Painting','design');now='painted';return p.kind+':'+p.data+':'+p.title;},expect:v=>v==='image:painted:Painting',
+    antiWhat:'and drawing the menu does not read it',
+    anti:()=>{let n=0;g.connLive69('image',()=>{n++;return '';},'','');return n;},antiExpect:v=>v===0});
+  add({id:'launcher-sends-files',sub:'wiring',uses:['lxFiles69'],
+    what:'the Launcher hands over its files in the form Studio and Creations read',
+    run:()=>JSON.stringify(g.lxFiles69({'index.html':'<p>','a.js':null})),expect:v=>v==='[{"name":"index.html","content":"<p>"},{"name":"a.js","content":""}]',
+    antiWhat:'and nothing open is an empty list, not an error',
+    anti:()=>g.lxFiles69(undefined).length,antiExpect:v=>v===0});
+  add({id:'scene-build-checked',sub:'wiring',uses:['scene69Build'],
+    what:'the Assistant\'s objects are built with degrees turned into radians',
+    run:()=>{const r=g.scene69Build({objects:[{shape:'Box',name:'door',position:[1,0.5,2],rotation:[0,90,0],color:'#aa0000'}],background:'#102030'});
+      return [r.steps.length,r.steps[0][0],r.steps[1][1].sub,r.steps[1][1].rotation[1].toFixed(4),r.steps[1][1].position.join('/')].join();},expect:v=>v==='2,bg,box,1.5708,1/0.5/2',
+    antiWhat:'and a shape that does not exist is named instead of becoming a box',
+    anti:()=>{const r=g.scene69Build({objects:[{shape:'dragon'}]});return r.steps.length+':'+r.bad.join();},antiExpect:v=>v==='0:dragon'});
+  add({id:'scene-edit-checked',sub:'wiring',uses:['scene69Edit'],
+    what:'a change names its object and carries only what was asked',
+    run:()=>JSON.stringify(g.scene69Edit({changes:[{name:'door',scale:[2,1,1],roughness:7}]})),expect:v=>v==='[["edit69",{"name":"door","scale":[2,1,1],"roughness":1}]]',
+    antiWhat:'and a zero size, a bad colour or a missing name changes nothing',
+    anti:()=>JSON.stringify(g.scene69Edit({changes:[{name:'door',scale:[0,1,1],color:'red'},{color:'#ffffff'}]})),antiExpect:v=>v==='[["edit69",{"name":"door"}]]'});
+  add({id:'scene-tools-offered',sub:'wiring',uses:['toolCatalog','trustKind42'],
+    what:'the Assistant is offered the 3D scene tools',
+    run:()=>g.toolCatalog().filter(t=>t.source==='scene3d').map(t=>t.name).join(),expect:v=>v==='scene3d_status,scene3d_build,scene3d_edit',
+    antiWhat:'and changing the scene still counts as a change that can need your yes',
+    anti:()=>g.toolCatalog().filter(t=>t.source==='scene3d').map(t=>g.trustKind42(t,{})).join(),antiExpect:v=>v==='read,change,change'});
+  add({id:'scene-other-window',sub:'wiring',uses:['ed3Clash69'],
+    what:'a scene saved since by another window is noticed before this one is written over it',
+    run:()=>g.ed3Clash69({id:'theirs'},'mine'),expect:v=>v===true,
+    antiWhat:'and this window\'s own save, or the first one ever, is not a clash',
+    anti:()=>g.ed3Clash69({id:'mine'},'mine')||g.ed3Clash69(null,''),antiExpect:v=>v===false});
+  add({id:'scene-names-in-sight',sub:'wiring',uses:['scene69Build','scene69Edit'],
+    what:'a name that starts with "__" cannot hide an object from its owner',
+    run:()=>g.scene69Build({objects:[{shape:'box',name:'__ghost'}]}).steps[0][1].name+','+g.scene69Edit({changes:[{name:'a',rename:' __gone'}]})[0][1].rename,expect:v=>v==='ghost,gone',
+    antiWhat:'and underscores inside a name stay, while a name of nothing else is dropped',
+    anti:()=>JSON.stringify([g.scene69Build({objects:[{shape:'box',name:'left__door_'}]}).steps[0][1].name,g.scene69Edit({changes:[{name:'a',rename:'__'}]})[0][1]]),antiExpect:v=>v==='["left__door_",{"name":"a"}]'});
+  add({id:'assistant-model-stands-alone',sub:'wiring',uses:['conn3dPlan69','farLinks69'],
+    what:'a model from the Assistant that points at an address is refused, as text or packed',
+    run:()=>{const j={asset:{version:'2.0'},images:[{uri:'https://example.com/a.png'}]};return [JSON.stringify(j),'data:model/gltf+json;base64,'+btoa(JSON.stringify(j)),'data:model/gltf+json;obj;base64,'+btoa(JSON.stringify(j)),JSON.stringify({object:{},images:[{url:['data:,','//example.com/b.png']}]})]
+      .map(data=>g.conn3dPlan69({kind:'model3d',data,from:'assistant'}).act).join();},expect:v=>v==='none,none,none,none',
+    antiWhat:'and one that carries its own data is placed, web links in its notes included',
+    anti:()=>g.conn3dPlan69({kind:'model3d',data:JSON.stringify({asset:{extras:{url:'https://example.com'}},images:[{uri:'data:image/png;base64,AA'}]}),from:'assistant'}).act,antiExpect:v=>v==='model'});
+  add({id:'creations-room',sub:'storage',uses:['crFits69'],
+    what:'the last free place in Creations is not enough for a copy and the game that follows it',
+    run:()=>g.crFits69(199,2),expect:v=>v===false,
+    antiWhat:'and with two places left both are saved',
+    anti:()=>g.crFits69(198,2)&&g.crFits69(199,1),antiExpect:v=>v===true});
   add({id:'fixture-chat-sweep',sub:'resilience',uses:['fixtureChatSweep'],
     what:'chats left behind by the old fork self-test are removed, and nothing else is',
     run:()=>{const fx=[{id:'a',title:'fixture',msgs:[{role:'user',content:'Q'},{role:'assistant',content:'A'},{role:'user',content:'Q2'}]},
@@ -43793,7 +44051,25 @@ const GAUNTLET_SABOTAGE=[
   {id:'print3d-anything-prints',export:'p3dAsksToPrint',why:'a print starts that nobody asked for',broken:()=>()=>true},
   {id:'print3d-size-blind',export:'p3aiSize',why:'a model is believed about its own sizes',broken:()=>()=>[]},
   {id:'print3d-diff-empty',export:'p3aiDiff',why:'the AI resumes without seeing what you changed',broken:()=>()=>''},
+  {id:'print3d-send-unfit',export:'p3FitScale',why:'an oversized model lands hanging off the plate',broken:()=>()=>1},
   {id:'print3d-plate-blind',export:'p3Problems',why:'a print starts with objects off the plate',broken:()=>()=>({list:[],bad:new Set()})},
+  {id:'popout-opens-an-event',export:'popView69',why:'Own window opens the wrong tab',broken:()=>(v,cur)=>v||cur},
+  {id:'send-to-3d-drops',export:'conn3dPlan69',why:'what you sent to the 3D Editor is thrown away',broken:()=>()=>({act:'open',lands:'#ed3-frame'})},
+  {id:'scene-text-cut',export:'ed3SceneText69',why:'the game builder gets half a scene file',broken:()=>sc=>'Full scene JSON (load it with THREE.ObjectLoader):\n'+JSON.stringify(sc).slice(0,6000)},
+  {id:'scene-autosave-any-size',export:'ed3TooBig69',why:'a huge scene freezes the page on every autosave',broken:()=>()=>false},
+  {id:'editor-copy-shares-paint',export:'ed3Doc',why:'recolouring a copy recolours the original',broken:()=>{const real=ed3Doc;return ()=>real().replace('own69(o.clone())','o.clone()');}},
+  {id:'i3-glb-no-key',export:'i3GlbDoc69',why:'the converted model cannot be told from any other message',broken:()=>()=>'<p>'},
+  {id:'studio-work-lost',export:'studioUnsaved69',why:'opening a creation wipes unsaved Studio work',broken:()=>()=>false},
+  {id:'creation-delete-final',export:'crRestore69',why:'one tap deletes a creation for good',broken:()=>l=>l},
+  {id:'creation-run-nothing',export:'crRunnable69',why:'Run is offered for things that cannot run',broken:()=>()=>true},
+  {id:'send-reads-too-early',export:'connLive69',why:'a painting is sent as a blank picture',broken:()=>(kind,get,title,from)=>({kind,data:get(),title,from})},
+  {id:'launcher-sends-an-object',export:'lxFiles69',why:'the Launcher\'s files arrive empty',broken:()=>f=>f||{}},
+  {id:'scene-build-degrees',export:'scene69Build',why:'the Assistant\'s objects are turned at random',broken:()=>a=>({steps:(a.objects||[]).map(o=>['spawn',o]),bad:[]})},
+  {id:'scene-edit-unchecked',export:'scene69Edit',why:'a bad value from a model reaches the scene',broken:()=>a=>(a.changes||[]).map(c=>['edit69',c])},
+  {id:'scene-last-window-wins',export:'ed3Clash69',why:'an idle window overwrites a newer scene',broken:()=>()=>false},
+  {id:'scene-name-hides',export:'scene69Edit',why:'a renamed object disappears for good',broken:()=>a=>(a.changes||[]).map(c=>['edit69',{name:c.name,rename:c.rename}])},
+  {id:'assistant-model-phones-out',export:'conn3dPlan69',why:'a model makes the editor ask any address',broken:()=>()=>({act:'model',lands:'#ed3-frame'})},
+  {id:'creations-drop-oldest',export:'crFits69',why:'keeping a copy deletes your oldest creation',broken:()=>(n)=>n<200},
   {id:'sandbox-noop',export:'gauntletSandbox',why:'self-test fixtures stay in the person\'s data',broken:()=>()=>()=>{}},
   {id:'fixture-sweep-noop',export:'fixtureChatSweep',why:'the old self-test chats stay in the list',broken:()=>l=>l},
   {id:'junk-sweep-noop',export:'storageJunkSweep',why:'the WebKit residue stays in storage',broken:()=>()=>false},
@@ -54710,6 +54986,7 @@ async function artShow(it){
         ${it.ro?`<button class="btn small ghost" id="art-keep">Save a copy to the library</button>`:''}
         <button class="btn small ghost" id="art-handoff">Hand off to a harness</button>
         <button class="btn small" id="art-export">Export</button>
+        ${it.kind==='scene3d'||(it.kind==='model3d'&&!/\.(fbx|usdz)$/i.test(it.title))||P3_MODEL_EXT.test(it.title)?'<button class="btn small ghost" id="art-p3">Send to 3D Printer</button>':''}
         ${it.ro?'':`<button class="btn small ghost" id="art-del" aria-label="Delete this artifact">Delete</button>`}
         <button class="btn small ghost" id="art-close" aria-label="Close preview">✕</button></div></div>
     <p class="help">${esc(ART_KINDS[it.kind].label)} · ${esc(it.source||'Library')}${it.ts?' · '+esc(String(it.ts).slice(0,16).replace('T',' ')):''}</p>
@@ -54718,6 +54995,7 @@ async function artShow(it){
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f;};
   on('#art-close',()=>{ART_OPEN=null;artRender();});
   on('#art-export',()=>artExport(it));
+  on('#art-p3',()=>p3SendTo(it.title,it.kind==='scene3d'?p3EditorMesh:async()=>p3FromData(it.title,(await artBody(it)).content)));
   on('#art-pin',()=>{artPin(it.id);artRender();});
   on('#art-del',()=>{if(!confirm('Delete “'+it.title+'” from the library?'))return;artDelete(it.id);ART_OPEN=null;artRender();});
   on('#art-keep',async()=>{const b=await artBody(it);artSave({kind:it.kind,title:it.title,content:b.content,files:b.files,entry:it.entry,source:it.source+' (copy)',lang:it.lang});toast('Saved to the library');artRender();});
@@ -70368,7 +70646,7 @@ function sc59Render(){
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><input id="sc59-desc" placeholder="Describe a part — a bracket with two holes, a chess rook…" style="flex:1 1 220px;min-width:0"><div class="mp" id="sc59-mp" style="flex:1 1 200px"></div><button class="btn" id="sc59-ask">${ic40('sparkles')} Model it</button></div>
       <textarea id="sc59-code" spellcheck="false" aria-label="Sculta script">${esc(SC59_EX)}</textarea>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="sc59-run">${ic40('zap')} Build</button>
-        <button class="btn ghost" id="sc59-open" data-sc59need disabled>Open in the 3D editor</button><button class="btn ghost" id="sc59-dl" data-sc59need disabled>Download .glb</button></div>
+        <button class="btn ghost" id="sc59-open" data-sc59need disabled>Open in the 3D editor</button><button class="btn ghost" id="sc59-dl" data-sc59need disabled>Download .glb</button><button class="btn ghost" id="sc59-p3" data-sc59need disabled>Send to 3D Printer</button></div>
       <p class="help">Sculta ${SC59.ver} (GPL-3.0) downloads from jsDelivr the first time (about 1.3 MB), is checked against pinned checksums and runs walled off from the app. ⌘/Ctrl+Enter builds.</p></div>
     <div><div class="sc59-view" id="sc59-view"><p class="help" style="padding:16px">Press Build to see four views of the model.</p></div><pre class="mini" id="sc59-st" style="white-space:pre-wrap;margin-top:8px"></pre></div></div>`;
   pickers.sc59=makePicker('#sc59-mp',{value:primaryModel(),role:'any'});
@@ -70378,6 +70656,7 @@ function sc59Render(){
   $('#sc59-ask').onclick=e=>{const d=$('#sc59-desc').value.trim();if(!d)return toast('Describe the part first',2200);busy(e.currentTarget,()=>sc59Ask(d));};
   $('#sc59-open').onclick=()=>{if(!SC59_LAST)return;ed3Send('import',{name:'sculta.glb',buf:SC59_LAST.glb.slice(0)});$('#three-nav [data-tsub="editor"]').click();};
   $('#sc59-dl').onclick=()=>{if(!SC59_LAST)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([SC59_LAST.glb],{type:'model/gltf-binary'}));a.download='sculta.glb';a.click();};
+  $('#sc59-p3').onclick=()=>{if(SC59_LAST)p3SendTo('sculta',async()=>p3ParseGLTF(SC59_LAST.glb.slice(0)));};
   if(SC59_LAST)sc59Show();
 }
 const SC59_TOOL={name:'sculta_build',description:'Build a 3D model from a Sculta-Pipe script (Rust/WebAssembly CAD-style modeller: box, cyl, sphere, cut, add, bevel, mat…). '+
@@ -72708,6 +72987,8 @@ function initTerm(){
    would fire on any sentence that mentioned a deck, and an offer that is wrong twice
    stops being read at all. */
 const ASST_ROUTES={
+  scene3d:{tab:'three',icon:'🧊',label:'Open the 3D Editor',
+    why:'objects were placed in your scene'},
   printlab:{tab:'printlab',icon:'🖨',label:'Open in 3D Printer',
     why:'a printable solid — built in a sandbox and placed on the plate'},
   studio:{tab:'studio',icon:'🛠',label:'Open in Studio',
@@ -75846,19 +76127,23 @@ function renderCreations(){
       <div class="mini mono nano muted" style="margin-top:4px">${esc(c.fileNames.slice(0,6).join(', '))}${c.fileNames.length>6?' …':''}</div>
       <div class="row" style="margin-top:9px">
         <button class="btn ghost small" data-cropen="${c.id}">↗ Open in Studio</button>
+        ${crRunnable69(c)?`<button class="btn ghost small" data-crrun69="${c.id}">▶ Run</button>`:''}
         <button class="btn ghost small" data-crzip="${c.id}">⬇ Download</button>
         <button class="btn ghost small" data-crdel="${c.id}">✕</button>
       </div></div>`;}).join('')
     :'<div class="card"><p class="help">Nothing here yet. Finish a build and save it, or press “Save what is in Studio”.</p></div>';
   host.querySelectorAll('[data-cropen]').forEach(b=>b.onclick=()=>{
     const c=CREATIONS.find(x=>x.id===b.dataset.cropen);if(!c)return;
+    const kept69=studioKeep69('“'+c.title+'”');if(kept69===false)return;
     WS.files=Object.assign({},c.files);WS.entry=c.entry||pickEntry(WS.files);
-    go('studio');renderStudio();runPreview();toast(`Loaded “${c.title}”`);});
+    go('studio');renderStudio();runPreview();toast(`Loaded “${c.title}”.`+kept69,kept69?4200:undefined);});
+  host.querySelectorAll('[data-crrun69]').forEach(b=>b.onclick=()=>crRun69(b.dataset.crrun69));
   host.querySelectorAll('[data-crzip]').forEach(b=>b.onclick=async()=>{
     const c=CREATIONS.find(x=>x.id===b.dataset.crzip);if(!c)return;
     downloadBlob(slugify(c.title)+'.zip',await makeZip(c.files));});
   host.querySelectorAll('[data-crdel]').forEach(b=>b.onclick=()=>{
-    CREATIONS=CREATIONS.filter(x=>x.id!==b.dataset.crdel);saveCreations();renderCreations();});
+    const i69=CREATIONS.findIndex(x=>x.id===b.dataset.crdel),gone69={i:i69,c:CREATIONS[i69]};
+    CREATIONS=CREATIONS.filter(x=>x.id!==b.dataset.crdel);saveCreations();renderCreations();crUndo69(gone69);});
 }
 function initCreations(){
   $('#cr-search').oninput=renderCreations;
@@ -77919,7 +78204,10 @@ const P3D=(()=>{
   const placed=it=>{const r=meshes.get(it.asset);return r&&r.mesh?p3Place(r.mesh,it):null;};
   const parts=i=>((project.plates[i]||{items:[]}).items).map(it=>{const a=asset(it.asset)||{name:'?'},r=meshes.get(it.asset)||{};
     return {id:it.id,name:a.name,error:r.error,manifold:r.manifold,mesh:placed(it)};});
-  const problems=i=>p3Problems(parts(i),P3D.printer());
+  const recIds=new WeakMap(),probMemo=[];let recN=0;
+  const recKey=it=>{const r=meshes.get(it.asset);if(r&&!recIds.has(r))recIds.set(r,++recN);return [r?recIds.get(r):0,(asset(it.asset)||{}).name];};
+  const problems=i=>{const items=(project.plates[i]||{items:[]}).items,key=JSON.stringify([items,P3D.printer(),items.map(recKey)]);
+    if(!probMemo[i]||probMemo[i].key!==key)probMemo[i]={key,value:p3Problems(parts(i),P3D.printer())};return probMemo[i].value;};
   const footprint=(mesh,it)=>{const b=p3Bounds(p3Place(mesh,Object.assign({},it,{x:0,y:0})).positions);return {w:b.max[0]-b.min[0],d:b.max[1]-b.min[1],h:b.max[2]};};
   /* first free spot on a plate, scanning from the front-left */
   function freeSpot(p,f){
@@ -78057,7 +78345,7 @@ const P3D=(()=>{
     try{
       await load();await refreshAll();
       if(!project.plates[plate])return no('There is no plate '+(plate+1)+'.');
-      const pr=problems(plate).list;if(pr.length)return no('Fix this first: '+pr.join(' '));
+      const pr=p3Problems(parts(plate),P3D.printer()).list;if(pr.length)return no('Fix this first: '+pr.join(' '));
       const info=await bridge('/print3d/info',{});
       if(!info.slicers||!info.slicers.length)return no('No slicer was found on this computer. Install OrcaSlicer, or download the 3MF and slice it yourself.');
       const printer=(info.printers||[]).find(p=>p.id===cfg.printer)||((info.printers||[]).length===1?info.printers[0]:null);
@@ -78091,7 +78379,7 @@ const P3D=(()=>{
     ready:()=>load().then(async()=>{if(!project.assets.length&&!(await p3KernelProbe()))P3D.kernelError=P3_NOKERNEL;else if(P3D.kernelError){await refreshAll();}return P3D;}),
     get project(){return project;},
     asset,itemAt,placed,addAsset,updateAsset,removeAsset,build,checks,plateAdd,move,arrange,addPlate,duplicate,removeItem,
-    plateProblems:i=>problems(i).list,badItems:i=>problems(i).bad,estimate,export3MF,exportSTL,
+    plateProblems:i=>problems(i).list.slice(),badItems:i=>problems(i).bad,estimate,export3MF,exportSTL,
     undo:()=>history(undoS,redoS,'undo'),redo:()=>history(redoS,undoS,'redo'),canUndo:()=>!!undoS.length,canRedo:()=>!!redoS.length,
     changes:since=>project.log.filter(e=>e.rev>(since||0)),onChange:f=>{listeners.add(f);return ()=>listeners.delete(f);},
     printer(){const p=Object.assign({},P3_PROFILES[cfg.profile]||P3_PROFILES.a1mini);
@@ -78317,12 +78605,57 @@ function p3FromEditor(){
 }
 function p3From(){
   const list=[];
-  list.push({label:'3D Editor scene',get:p3FromEditor});
+  list.push({label:'3D Editor scene',get:p3EditorMesh});
   for(const m of (A3D&&A3D.items)||[])list.push({label:'Foundry: '+(m.name||'model'),get:async()=>{const d=await a3dLoad(m.id);return p3ParseGLTF(await p3DataUrl((d&&d.glb)||''));}});
   for(const g of (GEN_ASSETS||[]).filter(x=>x.kind==='model'||x.kind==='3d'||x.kind==='model3d'))list.push({label:'Create Studio: '+(g.name||'model'),get:async()=>{const b=await genAssetBody(g.id);return p3ParseGLTF(await p3DataUrl((b&&b.dataUrl)||''));}});
   openModal('<h3>Bring something in from GlassBox</h3><p class="hint">Editor shapes come in at 1 unit = 10 mm. Flat planes and lights are skipped.</p><div class="p3-col">'+list.map((x,i)=>'<button type="button" class="btn ghost" data-src="'+i+'">'+esc(x.label)+'</button>').join('')+'</div>'+(list.length<2?'<p class="hint">Models made in 3D Editor, Foundry or Image to 3D appear here.</p>':''));
   $$('.overlay [data-src]').forEach(b=>b.onclick=async()=>{const x=list[+b.dataset.src];closeModal();p3Say('Reading '+x.label+'...');
     try{await p3AddMesh(x.label.replace(/^[^:]+: /,'').slice(0,60),await x.get());}catch(e){p3Say('Could not bring it in: '+(e.message||e),true);}});
+}
+/* pass 68: Send to 3D Printer. Puts a model on the plate; never starts a print. */
+function p3FitScale(size,pr){return Math.min(1,...[pr.w,pr.d,pr.h].map((v,k)=>size[k]>0?(v-10)/size[k]:1));}
+async function p3SendTo(name,get){
+  try{
+    toast('Sending to the 3D Printer...',2200);
+    await P3D.ready();
+    let mesh=await get();
+    const b=p3Bounds(mesh.positions),f=p3FitScale([0,1,2].map(k=>b.max[k]-b.min[k]),P3D.printer());
+    if(f<1)mesh={positions:mesh.positions.map(v=>v*f),indices:mesh.indices};
+    go('printlab');
+    await p3AddMesh(String(name||'model').replace(/\.(stl|obj|3mf|glb|gltf)$/i,'').slice(0,60),mesh);
+    if(f<1)toast('Scaled to '+Math.round(f*100)+'% to fit the printer',5000);
+  }catch(e){toast('Could not send it to the 3D Printer: '+((e&&e.message)||e),5000);}
+}
+const P3_MODEL_EXT=/\.(stl|obj|3mf|glb|gltf)$/i;
+/* A model held as a data: URL, a web address or plain text */
+async function p3FromData(name,c){
+  if(!c)throw new Error('the model bytes are not stored here');
+  let buf;
+  if(/^data:/.test(c))buf=await p3DataUrl(c);
+  else if(/^https?:/.test(c)){const r=await fetch(c,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw new Error('the download failed ('+r.status+')');buf=await r.arrayBuffer();}
+  else buf=new TextEncoder().encode(c).buffer;
+  const x=(String(name||'').match(P3_MODEL_EXT)||[])[1]||(/^data:model\/gltf\+json/.test(c)?'gltf':'glb');
+  return p3ParseFile('model.'+x,buf);
+}
+async function p3EditorMesh(){await ed3Read69();return p3FromEditor();}
+/* Triangle corners from a preview frame (Y up, any unit) -> plate mesh (Z up, largest side 80 mm) */
+function p3FromTris(a){
+  if(!Array.isArray(a)||a.length<9||a.length%9||a.length>3000000||!a.every(Number.isFinite))throw new Error('the model has no usable triangles');
+  const P=new Float32Array(a.length);for(let i=0;i<a.length;i+=3){P[i]=a[i];P[i+1]=-a[i+2];P[i+2]=a[i+1];}
+  const b=p3Bounds(P),big=Math.max(...[0,1,2].map(k=>b.max[k]-b.min[k]));
+  if(!(big>0))throw new Error('the model has no size');
+  for(let i=0;i<P.length;i++)P[i]*=80/big;
+  return p3Weld(P);
+}
+function i3Mesh(f){
+  return new Promise((res,rej)=>{
+    if(!f||!f.contentWindow)return rej(new Error('there is no preview'));
+    const done=(fn,v)=>{clearTimeout(t);removeEventListener('message',on);fn(v);};
+    const on=e=>{if(e.source!==f.contentWindow||!e.data||!e.data.__gbMesh)return;
+      try{done(res,p3FromTris(e.data.__gbMesh));}catch(x){done(rej,x);}};
+    const t=setTimeout(()=>done(rej,new Error('the preview did not answer; check the model loaded')),10000);
+    addEventListener('message',on);f.contentWindow.postMessage({__gbMeshAsk:1},'*');
+  });
 }
 function connToPrint(p){
   go('printlab');
@@ -78570,12 +78903,13 @@ async function p3aiJob(run,job){
     let msg='TASK: '+job.brief;
     if(a)msg+='\n\nCURRENT CODE of "'+a.name+'":\n'+a.code+'\nCURRENT PARAMS: '+JSON.stringify(a.params);
     if(changes)msg+='\n\nCHANGES THE USER MADE BY HAND since your last turn (before → after). Keep them unless a check forbids it:\n'+changes;
+    if(job.badCode)msg+='\n\nYOUR LAST CODE (it failed to run):\n'+job.badCode;
     if(feedback)msg+='\n\nTHE APP CHECKED YOUR LAST ANSWER:\n'+feedback+'\nFix it and reply with the full JSON again.';
     job.status='working';job.round++;p3aiTouch(run,job.name+': round '+job.round+' ('+job.model+')');
     const again=()=>{job.round--;job.status='waiting';};
     let text;
     try{text=await p3aiAsk(run,job.model,p3aiSys(),msg);}
-    catch(e){if(ep!==run.epoch){again();continue;}job.note=feedback='The model call failed: '+String(e&&e.message||e);p3aiTouch(run,job.name+': '+job.note);continue;}
+    catch(e){if(ep!==run.epoch){again();continue;}job.note='The model call failed: '+String(e&&e.message||e);p3aiTouch(run,job.name+': '+job.note);continue;}
     if(ep!==run.epoch){again();continue;}
     job.seenRev=upto;
     const d=p3aiParse(text);
@@ -78584,7 +78918,7 @@ async function p3aiJob(run,job){
     const built=await P3D.build(d.code,d.params);
     if(ep!==run.epoch||userSince(upto)){again();continue;}
     if(built.error){
-      job.note=feedback='The code failed to run: '+built.error;p3aiTouch(run,job.name+': '+feedback);
+      job.badCode=d.code;job.note=feedback='The code failed to run: '+built.error;p3aiTouch(run,job.name+': '+feedback);
       if(P3D.kernelError){job.status='failed';job.note=P3D.kernelError;return p3aiTouch(run);}
       continue;
     }
@@ -78592,7 +78926,8 @@ async function p3aiJob(run,job){
     if(run.scratch)c=P3D.judge(built.mesh);
     else{
       if(job.assetId&&!P3D.asset(job.assetId)){again();continue;}
-      if(job.assetId)await P3D.updateAsset(job.assetId,{code:d.code,params:d.params},job.model);
+      job.badCode='';
+    if(job.assetId)await P3D.updateAsset(job.assetId,{code:d.code,params:d.params},job.model);
       else job.assetId=(await P3D.addAsset({name:d.name||job.name,kind:'code',code:d.code,params:d.params},job.model)).id;
       c=await P3D.checks(job.assetId);
     }
@@ -79797,6 +80132,7 @@ function renderPcv(){
       </div>`:''}
       <div class="row" style="gap:8px;margin-top:9px;flex-wrap:wrap">
         <button class="btn ghost sm" id="pc-send">Send the frame to…</button>
+        <button class="btn ghost sm" id="pc-p3">Send to 3D Printer</button>
         <button class="btn ghost sm" id="pc-godot">⬇ Godot project</button>
       </div>`:''}
     ${PCV.status==='idle'?'<p class="help">Nothing loaded yet — try one of the samples above.</p>':''}
@@ -79814,10 +80150,17 @@ function renderPcv(){
     i.onchange=()=>{const file=i.files[0];if(!file)return;
       /* A blob: URL rather than a data: URL — a 40MB model as base64 is a 53MB string that has
          to be parsed as one token. */
-      pcOpen(URL.createObjectURL(file),file.name);};
+      const u=URL.createObjectURL(file);PCV.file={url:u,file};pcOpen(u,file.name);};
     i.click();};
   const gd2=$('#pc-godot');
   if(gd2)gd2.onclick=()=>ed3Godot();
+  const p3b=$('#pc-p3');
+  if(p3b)p3b.onclick=()=>p3SendTo(PCV.name||'model',async()=>{
+    if(!PCV.url)throw new Error('nothing is loaded yet');
+    if(PCV.file&&PCV.file.url===PCV.url)return p3ParseFile(PCV.file.file.name,await PCV.file.file.arrayBuffer());
+    if(!/^https?:/.test(PCV.url))throw new Error('open the model file again, then send it');
+    return p3FromData(PCV.url.split('?')[0],PCV.url);
+  });
   const sd=$('#pc-send');
   if(sd)sd.onclick=()=>{
     const png=pcShot();
@@ -81471,9 +81814,9 @@ async function connRun(portId,payload){
   /* Sending to a section the user switched off turns it back on — they just asked for it. */
   if(tabHidden(p.tab))goEnsure(p.tab,'it is the destination you picked');
   try{
-    await p.run(payload);
+    const at69=await p.run(payload);
     /* Land ON what received it, not at the top of the tab it lives in. */
-    if(p.lands)goTo(p.tab,p.lands);
+    if(p.lands)goTo(p.tab,/^#/.test(at69)?at69:p.lands);
     CONNX.log=[{from:payload.from||'',to:portId,kind:payload.kind,title:payload.title,ts:nowISO()}]
       .concat(CONNX.log||[]).slice(0,200);
     saveConnx();
@@ -81607,7 +81950,7 @@ function connToDesign(p){
 function connTo3D(p){
   go('three');
   if(typeof renderAssets==='function')renderAssets();
-  toast('Opened in the 3D Editor',2200);
+  return connTo3DRun69(p);
 }
 function connToRelay(p){
   go('relay');
@@ -84970,6 +85313,7 @@ function lxRenderControls(){
   const frames=LX_FRAMES.map(f=>
     `<option value="${esc(f.id)}"${LAUNCH.frame===f.id?' selected':''}>${esc(f.name)}${f.w?' — '+f.w+'×'+f.h:''}</option>`).join('');
   const act=(id,label,cls)=>`<button class="btn ${cls||'ghost'} small" data-lxact="${id}"${cur?'':' disabled'}>${label}</button>`;
+  const p3f=cur?[cur.entry].concat(Object.keys(cur.files),Object.keys(cur.assets)).find(n=>P3_MODEL_EXT.test(n||'')):'';
   /* Two rows of their own rather than one wrapping row: the pickers and the verbs are different
      kinds of control, and interleaving them put "Run" in a different place depending on how wide
      the window happened to be. */
@@ -84995,6 +85339,7 @@ function lxRenderControls(){
       ${act('zip','🗜 .zip')}
       ${act('html','📄 One .html')}
       ${act('send','➦ Send to…')}
+      ${p3f?act('print3d','Send to 3D Printer'):''}
     </div></div>`;
   $$('[data-lxsel]').forEach(sel=>sel.onchange=()=>{
     const k=sel.dataset.lxsel,v=sel.value;
@@ -85020,6 +85365,8 @@ function lxRenderControls(){
     else if(a==='zip')await lxExportZip();
     else if(a==='html')lxExportHtml();
     else if(a==='send')lxSend();
+    else if(a==='print3d'){const n=[LXCUR.entry].concat(Object.keys(LXCUR.files),Object.keys(LXCUR.assets)).find(x=>P3_MODEL_EXT.test(x||''));
+      await p3SendTo(n.split('/').pop(),()=>p3FromData(n,LXCUR.assets[n]||LXCUR.files[n]));}
   });
   const det=$('#lx-detect');
   if(det)det.innerHTML=LXCUR
@@ -85045,8 +85392,8 @@ function lxSend(){
   /* A single runnable page is what every other surface here can take — Studio edits it, the
      WebOS installs it as a desktop app, Creations keeps it. The multi-file original goes along
      as `files` so Studio gets the real tree rather than the flattened build. */
-  connMenu(connMake(Object.keys(LXCUR.files).length>1?'files':'html',
-    Object.keys(LXCUR.files).length>1?LXCUR.files:doc,LXCUR.name,'launch'));
+  lxMenu69(connMake(Object.keys(LXCUR.files).length>1?'files':'html',
+    Object.keys(LXCUR.files).length>1?lxFiles69(LXCUR.files):doc,LXCUR.name,'launch'));
 }
 function lxRenderLibrary(){
   const host=$('#lx-lib');if(!host)return;
@@ -88518,7 +88865,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='625a4de43408a994';
+const APP_BUILD='8470fcfd2198a12a';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -90876,6 +91223,7 @@ function renderWdream(){
       <button class="btn good" id="dr-go">🌙 Dream it</button>
       <button class="btn ghost" id="dr-add">＋ Add to what is there</button>
       <button class="btn danger" id="dr-stop" disabled>■ Stop</button>
+      <button class="btn ghost" id="dr-p3" title="Send the editor scene to the 3D Printer">Send to 3D Printer</button>
       <label class="chk"><input type="checkbox" id="dr-narrate" ${WDREAM.narrate?'checked':''}> narrate</label>
       <span class="mini" id="dr-status">${h?`last: ${h.placed} objects · ${money(h.cost)}`:''}</span>
     </div>
@@ -90901,6 +91249,7 @@ function renderWdream(){
   ['#dr-budget','#dr-dreamer','#dr-builder'].forEach(sel=>{
     const e=$(sel);if(e)e.addEventListener('input',renderWdreamForecast);
   });
+  on('#dr-p3',()=>p3SendTo('Dreamed scene',p3EditorMesh),'onclick');
   const go=$('#dr-go'),add=$('#dr-add'),stop=$('#dr-stop');
   const run=keep=>{
     const brief=$('#dr-brief').value.trim();
@@ -91467,7 +91816,7 @@ function dsPaint(host){
   DSP_CTX.fillStyle=DSP.bg;DSP_CTX.fillRect(0,0,c.width,c.height);
   DSP_CTX.lineCap='round';DSP_CTX.lineJoin='round';
   const send=$('#dsp-send');
-  if(send)send.innerHTML=connMenu(connMake('image','','Painting','design'));
+  if(send)send.innerHTML=connMenu(connLive69('image',()=>{const c69=$('#dsp-canvas');return c69?c69.toDataURL('image/png'):'';},'Painting','design'));
 
   $$('[data-dsptool]').forEach(b=>b.onclick=()=>{DSP.tool=b.dataset.dsptool;saveDsp();
     $$('[data-dsptool]').forEach(x=>x.classList.toggle('on',x===b));});
@@ -91826,10 +92175,15 @@ function renderEd3Assets(){
       <button class="btn ghost small" id="ed3-console-btn">🖥 Console</button>
       <button class="btn ghost small" id="ed3-fs">⛶ Fullscreen</button>
       <button class="btn ghost small" id="ed3-pop">↗ Own window</button>
+      <button class="btn ghost small" id="ed3-p3" title="Send the editor scene to the 3D Printer">Send to 3D Printer</button>
     </div>
     <div id="ed3-console" hidden></div>
   </div>`;
   const pick=$('#ed3-pick');
+  const asp=$('#as-p3');
+  if(asp)asp.onclick=()=>{go('printlab');const i=$('#p3-file');if(i)i.click();};
+  const edp=$('#ed3-p3');
+  if(edp)edp.onclick=()=>p3SendTo('3D Editor scene',p3EditorMesh);
   if(pick)pick.onclick=()=>{
     const i=document.createElement('input');i.type='file';
     i.accept=ED3_FORMATS.map(f=>'.'+f.ext).join(',');i.multiple=true;
@@ -91846,6 +92200,342 @@ function renderEd3Assets(){
   const cb=$('#ed3-console-btn');if(cb)cb.onclick=ed3ToggleConsole;
   const fs=$('#ed3-fs');if(fs)fs.onclick=toggleFullscreenView;
   const pp=$('#ed3-pop');if(pp)pp.onclick=popOutView;
+}
+
+/* ═══════════════════ PASS 69: hand-offs, a scene that survives, and the Assistant in the 3D Editor ═══════════════════ */
+/* PURE. A click handler passes its event as the first argument; only a name is a tab. */
+function popView69(v,cur){return typeof v==='string'&&v?v:cur;}
+
+/* ── 3D Editor: the frame answers questions and its scene is kept ── */
+/* PURE, and also pasted into the editor frame. A scene this big would stall every autosave. */
+function ed3TooBig69(z){return z.verts>150000||z.px>6e6;}
+const ED3_ASK69=new Map();
+function ed3Ask69(cmd,a){
+  return new Promise((res,rej)=>{
+    const id=uid(),t=setTimeout(()=>{ED3_ASK69.delete(id);rej(new Error('the 3D Editor did not answer; it needs a connection the first time it opens'));},20000);
+    ED3_ASK69.set(id,v=>{clearTimeout(t);ED3_ASK69.delete(id);res(v);});
+    ed3Send(cmd,Object.assign({},a,{id}));
+  });
+}
+function ed3Saved69(text){const el=$('#ed3-saved69');if(el)el.textContent=text;}
+function ed3Msg69(d){
+  const v=d.v||{};
+  if(d.k==='look69'){const b=$('#ed3-bg'),f=$('#ed3-fog');if(b&&v.bg)b.value=v.bg;if(f)f.checked=!!v.fog;return;}
+  if(v.id&&ED3_ASK69.has(v.id))return ED3_ASK69.get(v.id)(v);
+  if(d.k==='wait69')return ed3Saved69('Unsaved changes: a scene this heavy is saved less often');
+  if(v.auto)ed3Keep69(v);
+}
+/* The scene is one record; a small second one says who wrote it last, so another window's newer scene is not overwritten. */
+const ED3_KEPT69='ed3-scene69',ED3_AT69='ed3-scene69-at';
+const ED3_SAVE69={seen:null,q:Promise.resolve()};   // seen: the save this window last read or wrote; null until it has read one
+/* PURE. Has another window saved since? */
+function ed3Clash69(at,seen){return ((at&&at.id)||'')!==seen;}
+function ed3Keep69(v){return ED3_SAVE69.q=ED3_SAVE69.q.then(()=>ed3Write69(v)).catch(e=>ed3Saved69('Not saved: '+(e&&e.message||e)));}
+async function ed3Write69(v){
+  if(ED3_SAVE69.seen===null)return;
+  const at=await IDB.get(ED3_AT69,null);
+  if(ed3Clash69(at,ED3_SAVE69.seen))return ed3Pause69('Not saved: a newer scene was saved in another window');
+  if(v.big){await IDB.set(ED3_AT69,{id:ED3_SAVE69.seen,big:true});return ed3Saved69('Too big to autosave: use File, Export scene');}
+  const id=uid(),ok=await ed3Put69(at,{ts:nowISO(),id,n:v.n,json:v.json});
+  if(ok)ED3_SAVE69.seen=id;
+  ed3Saved69(ok?'Saved in this browser':'Not saved: browser storage is full or off');
+}
+/* The scene and the note of who wrote it go in one transaction, so a page closed half way changes neither.
+   Without IndexedDB, or when IDB.set has been replaced, they are two IDB.set calls, so a failure is still reported. */
+async function ed3Put69(at,rec){
+  await IDB.probe();
+  if(IDB.mode==='idb'&&IDB.set===IDB_SET69){
+    try{const db=await IDB.open();
+      return await new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite'),kv=tx.objectStore('kv');
+        kv.put(rec,ED3_KEPT69);kv.put({id:rec.id},ED3_AT69);
+        tx.oncomplete=()=>res(true);tx.onabort=tx.onerror=()=>rej(tx.error);});
+    }catch(_){return false;}
+  }
+  let ok=false;
+  await IDB.set(ED3_AT69,{id:rec.id});
+  try{ok=await IDB.set(ED3_KEPT69,rec)!==false;}
+  finally{if(!ok)await IDB.set(ED3_AT69,at||{id:''});}
+  return ok;
+}
+/* Stops saving and says why; the button beside it lets the person choose this window's scene. */
+function ed3Pause69(why){ed3Saved69(why);$('#ed3-mine69').hidden=false;ed3Send('keep69',{on:false});}
+async function ed3Mine69(){
+  if(!confirm('Replace the saved scene with the one in this window?'))return;
+  const at=await IDB.get(ED3_AT69,null);ED3_SAVE69.seen=(at&&at.id)||'';
+  $('#ed3-mine69').hidden=true;ed3Send('keep69',{on:true,touch:true});
+}
+/* Runs before the queued commands, so an asset sent here joins the scene you left. If storage is slow the editor opens
+   anyway; the scene is then added when it arrives, and nothing is saved until it has. */
+function ed3Restore69(){
+  let t;ED3_SAVE69.read=false;
+  return Promise.race([ed3Reload69().finally(()=>{clearTimeout(t);ED3_SAVE69.read=true;}),
+    new Promise(r=>{t=setTimeout(()=>{if(ED3_SAVE69.seen===null)ed3Saved69('Still reading your last scene…');r();},6000);})]);
+}
+/* Anything that reads the editor's scene waits until the saved one has been added to it, or given up on. */
+async function ed3Read69(){
+  ed3Ensure();
+  for(const end=Date.now()+20000;!ED3_SAVE69.read;await new Promise(r=>setTimeout(r,100)))
+    if(Date.now()>end)throw new Error('the 3D Editor is still reading your last scene; try again');
+}
+async function ed3Reload69(){
+  ED3_SAVE69.seen=null;
+  const tell=(cmd,a)=>ED3_FRAME.contentWindow.postMessage({__ed3cmd:1,cmd,a},'*');
+  let s,at;
+  try{at=await IDB.getStrict(ED3_AT69);s=await IDB.getStrict(ED3_KEPT69);}
+  catch(e){return ed3Pause69('The saved scene could not be read, so nothing is saved over it');}
+  const has=!!(s&&s.n&&s.json);
+  if(has){
+    const got=await new Promise(r=>{const id=uid();ED3_ASK69.set(id,v=>{ED3_ASK69.delete(id);r(v);});tell('restore69',{json:s.json,id});});
+    if(got.why)return ed3Pause69('Your last scene could not be opened, so nothing is saved over it');
+  }
+  ED3_SAVE69.seen=(at&&at.id)||'';
+  const old=at&&at.big?(has?'This is an older version: your last scene was too big to autosave':'Your last scene was too big to keep in this browser'):'';
+  ed3Saved69(old||(has?'Your last scene is back':''));if(old)toast(old,6000);
+  tell('keep69',{on:true});
+}
+/* Build a game and React / R3F read ED3._lastScene, which used to be set only by exporting a file. */
+async function ed3Fresh69(){
+  try{
+    const v=ED3.ready?(await ed3Read69(),await ed3Ask69('snap69',{force:true})):await IDB.get(ED3_KEPT69,null),j=v&&v.n?v.json:null;
+    ED3._lastScene=typeof j==='string'?JSON.parse(j):j;
+  }catch(e){ed3Log('err','could not read the scene: '+(e&&e.message||e));}
+}
+/* PURE. Every object of a scene file, one line each. */
+function ed3List69(json,max){
+  const J=json||{},by=a=>new Map((a||[]).map(x=>[x.uuid,x])),G=by(J.geometries),M=by(J.materials),out=[];
+  const r=n=>+(+n||0).toFixed(2),hex=c=>'#'+(+c||0).toString(16).padStart(6,'0');
+  const walk=(o,d)=>{
+    const m=o.matrix||[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],g=G.get(o.geometry),t=M.get([].concat(o.material||[])[0]);
+    const dims=g?Object.entries(g).filter(([k,v])=>typeof v==='number'&&!/(Segments|Start|[a-z]Length)$/.test(k)).slice(0,4).map(([k,v])=>k+' '+r(v)).join(', '):'';
+    const c=t&&t.color!==undefined?t.color:o.color;
+    out.push('  '.repeat(d)+'- '+(o.name||o.type)+' ['+(g?String(g.type).replace('Geometry','').toLowerCase():o.type)+(dims?': '+dims:'')+'] at '+
+      [12,13,14].map(i=>r(m[i])).join(', ')+', scale '+[0,4,8].map(i=>r(Math.hypot(m[i],m[i+1],m[i+2]))).join(', ')+(c!==undefined?', '+hex(c):''));
+    (o.children||[]).forEach(k=>walk(k,d+1));
+  };
+  ((J.object||{}).children||[]).forEach(o=>walk(o,0));
+  let n=0,len=0;while(n<out.length&&len+out[n].length<max){len+=out[n].length+1;n++;}
+  return out.slice(0,n).join('\n')+(n<out.length?'\n('+(out.length-n)+' more objects)':'');
+}
+/* PURE. The scene for a prompt: the file itself, or a list when it is too long. Half a JSON file cannot be loaded. */
+function ed3SceneText69(sc){
+  const full=JSON.stringify(sc);
+  return full.length<=6000?'Full scene JSON (load it with THREE.ObjectLoader):\n'+full
+    :'The scene file is too long to paste, so rebuild it from this list of its objects (positions are relative to the parent):\n'+ed3List69(sc,6000);
+}
+
+/* ── "Send to… 3D Editor" delivers what was sent ── */
+/* PURE. The editor hides names that start with "__", so a name given to it never does. */
+function name69(s){return String(s==null?'':s).replace(/^[_\s]+/,'');}
+/* PURE. Does a model file point at anything outside itself? */
+function farLinks69(x){
+  const far=v=>typeof v==='string'?!/^data:/i.test(v):Array.isArray(v)&&v.some(far);
+  return !!x&&typeof x==='object'&&Object.entries(x).some(([k,v])=>k!=='extras'&&k!=='userData'&&(((k==='uri'||k==='url')&&far(v))||farLinks69(v)));
+}
+/* PURE. The JSON inside a base64 glTF or GLB; every JSON chunk, because the loader uses the last one. */
+function modelJson69(u){
+  const b=atob(u.slice(u.indexOf(',')+1)),n=i=>(b.charCodeAt(i)|b.charCodeAt(i+1)<<8|b.charCodeAt(i+2)<<16|b.charCodeAt(i+3)<<24)>>>0,out=[];
+  if(b.slice(0,4)!=='glTF')return JSON.parse(b);
+  for(let i=12;i+8<=b.length;i+=8+n(i))if(n(i+4)===0x4e4f534a)out.push(JSON.parse(b.slice(i+8,i+8+n(i))));
+  if(!out.length)throw new Error('no JSON in it');
+  return out;
+}
+/* PURE. What to do with a payload. An address the Assistant supplied is never fetched, nor one inside its model. */
+function conn3dPlan69(p){
+  const x=p||{},s=typeof x.data==='string'?x.data.trim():'',nm=name69(x.title||'model').replace(/[^\w -]+/g,'').trim().slice(0,60)||'model';
+  const no={act:'none',why:'That model needs files from the web. The Assistant can only place one that carries its own data',lands:'#ed3-frame'};
+  if(!s)return{act:'open',lands:'#ed3-frame'};
+  if(/^<svg[\s>]/i.test(s))return{act:'image',svg:true,url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s),lands:'#i3-prompt'};
+  if(/^data:image\//i.test(s))return{act:'image',svg:/^data:image\/svg/i.test(s),url:s,lands:'#i3-prompt'};
+  if(/^data:/i.test(s)){const head=s.split(',')[0].slice(5).toLowerCase();
+    const ext=/gltf\+json/.test(head.split(';')[0])?'.gltf':/stl/.test(head)?'.stl':/obj/.test(head)?'.obj':'.glb';
+    if(x.from==='assistant'&&(ext==='.gltf'||ext==='.glb')){try{if(farLinks69(modelJson69(s)))return no;}catch(_){return no;}}
+    return{act:'model',name:nm+ext,dataUrl:s,lands:'#ed3-frame'};}
+  if(/^(https?|blob):\S+$/i.test(s)){
+    if(x.kind==='image'&&x.from!=='assistant')return{act:'image',url:s,lands:'#i3-prompt'};
+    return{act:'none',why:'Download that file first, then bring it in with File, Import model',lands:'#ed3-frame'};}
+  if(x.kind==='model3d'&&s[0]==='{'){let j=null;try{j=JSON.parse(s);}catch(_){}
+    if(j&&(j.asset||j.object)&&x.from==='assistant'&&farLinks69(j))return no;
+    if(j&&(j.asset||j.object))return{act:'model',name:nm+(j.asset?'.gltf':'.json'),text:s,lands:'#ed3-frame'};}
+  return{act:'prompt',text:s.replace(/\s+/g,' ').slice(0,2000),lands:'#i3-prompt'};
+}
+/* Vision models read pixels, not SVG. */
+function svgPng69(url){
+  return new Promise((res,rej)=>{const im=new Image();
+    im.onload=()=>{const c=document.createElement('canvas'),k=1024/Math.max(im.width||1024,im.height||1024);
+      c.width=Math.round((im.width||1024)*k);c.height=Math.round((im.height||1024)*k);
+      const x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/png'));};
+    im.onerror=()=>rej(new Error('that drawing could not be read'));im.src=url;});
+}
+/* The reference picture stays in sight, with its Remove button, for as long as builds use it. */
+function i3Ref69(){
+  const el=$('#i3-ref69');if(!el)return;
+  el.innerHTML=I3_REF?'<div class="row" style="gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap"><img alt="Reference picture" style="height:72px;max-width:140px;object-fit:contain;border-radius:8px" src="'+esc(I3_REF)+'">'+
+    '<span class="help" style="flex:1;min-width:150px;margin:0">Reference picture. <b>Build in code</b> uses it until you remove it or choose a file.</span><button class="btn ghost small" id="i3-drop69">Remove picture</button></div>':'';
+  if(I3_REF)$('#i3-drop69').onclick=()=>{I3_REF=null;i3Ref69();};
+}
+/* A description fills an empty box; one you typed is only replaced when you say so. */
+function i3Say69(text){
+  const box=$('#i3-prompt'),el=$('#i3-say69'),mine=box.value.trim();el.innerHTML='';
+  if(!mine||mine===text){box.value=text;return toast('Description ready in Image to 3D',2600);}
+  el.innerHTML='<div class="row" style="gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap"><span class="help" style="flex:1;min-width:150px;margin:0">Received: “'+esc(text.length>200?text.slice(0,200)+'…':text)+'”. Your own description was kept.</span><button class="btn ghost small" id="i3-use69">Use the received one</button></div>';
+  $('#i3-use69').onclick=()=>{box.value=text;el.innerHTML='';};
+  toast('Description received; yours was kept',2600);
+}
+async function connTo3DRun69(p){
+  const c=conn3dPlan69(p);
+  if(c.act==='model'){
+    ed3Send('import',c.text?{name:c.name,buf:new TextEncoder().encode(c.text).buffer}:{name:c.name,dataUrl:c.dataUrl});
+    toast('Added to the scene in the 3D Editor',2600);
+  }else if(c.act==='image'){
+    I3_REF=c.svg?await svgPng69(c.url):c.url;
+    $('#i3-file').value='';
+    i3Ref69();
+    toast('Picture ready in Image to 3D',2600);
+  }else if(c.act==='prompt')i3Say69(c.text);
+  else toast(c.why||'Opened in the 3D Editor',c.why?5000:2200);
+  return c.lands;
+}
+/* A payload whose data is read when it is sent, not when the menu was drawn. */
+function connLive69(kind,get,title,from){return Object.defineProperty(connMake(kind,'',title,from),'data',{get,enumerable:true});}
+/* PURE. {name: text} to the list of files every destination expects. */
+function lxFiles69(files){return Object.entries(files||{}).map(([name,content])=>({name,content:String(content==null?'':content)}));}
+/* The Launcher's Send to… button opens its menu beside itself. */
+function lxMenu69(payload){
+  const bar=$('#view-launch .lx-actions');if(!bar)return;
+  const old=$('#lx-send69');if(old){old.remove();return;}
+  const w=document.createElement('span');w.id='lx-send69';w.innerHTML=connMenu(payload);bar.appendChild(w);connInit();$('.cx-b',w).style.display='none';
+  /* Studio keeps a copy of unsaved work first, and stays as it is if the person says no */
+  w.addEventListener('click',e=>{
+    if(!e.target.closest('[data-cxport="studio"]'))return;
+    const kept=studioKeep69('the Launcher project');
+    if(kept===false){e.stopPropagation();$('.cx-menu',w).hidden=true;}
+    else if(kept)setTimeout(()=>toast('Opened in Studio.'+kept,4200),0);
+  },true);
+  setTimeout(()=>{const m=$('.cx-menu',w);if(!m)return;m.hidden=false;   // after this click, which closes every menu
+    m.style.left=Math.min(0,innerWidth-8-m.getBoundingClientRect().right)+'px';},0);
+}
+
+/* ── Image → 3D: the result goes on to the editor or to Creations ── */
+/* PURE. The page that turns model code into a GLB. It runs in a sandboxed frame, like the preview. */
+function i3GlbDoc69(code,key){
+  const K=JSON.stringify(String(key));
+  return '<!doctype html><html><head><meta charset="utf-8"><script>addEventListener("error",e=>parent.postMessage({__i3glb:'+K+',err:String(e.message)},"*"));<\/script>'+
+    '<script type="importmap">{"imports":{"three":"'+ED3_CDN+'/build/three.module.js","three/addons/":"'+ED3_CDN+'/examples/jsm/"}}<\/script></head><body>'+
+    '<script type="module">import * as THREE from "three";import {GLTFExporter as GX69} from "three/addons/exporters/GLTFExporter.js";\n'+code+
+    '\nconst say69=(m,t)=>parent.postMessage(Object.assign({__i3glb:'+K+'},m),"*",t||[]);\n'+
+    'try{new GX69().parse(build(THREE),b=>say69({buf:b},[b]),e=>say69({err:String(e&&e.message||e)}),{binary:true});}catch(e){say69({err:String(e&&e.message||e)});}<\/script></body></html>';
+}
+function i3Glb69(code){
+  return new Promise((res,rej)=>{
+    const key=uid()+uid(),f=document.createElement('iframe');
+    f.setAttribute('sandbox','allow-scripts');f.title='Preparing the model';f.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;border:0';
+    const end=(fn,v)=>{clearTimeout(t);removeEventListener('message',on);f.remove();fn(v);};
+    const on=ev=>{const d=ev.data;if(ev.source!==f.contentWindow||!d||d.__i3glb!==key)return;
+      if(d.buf instanceof ArrayBuffer&&d.buf.byteLength)end(res,d.buf);else end(rej,new Error(String(d.err||'nothing came back').slice(0,200)));};
+    const t=setTimeout(()=>end(rej,new Error('it took too long')),25000);
+    addEventListener('message',on);f.srcdoc=i3GlbDoc69(code,key);document.body.appendChild(f);
+  });
+}
+function i3After69(code,title){
+  const row=document.createElement('div'),name=name69(title).trim().slice(0,60)||'Image to 3D';
+  row.className='row';row.style.cssText='gap:8px;margin-top:8px;flex-wrap:wrap';
+  row.innerHTML='<button class="btn small" id="i3-place69">Place in the 3D Editor</button><button class="btn ghost small" id="i3-keep69">Keep in Creations</button>';
+  $('#i3-frame').after(row);
+  $('#i3-place69').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Preparing…';
+    try{const buf=await i3Glb69(code);ed3Send('import',{name:name.replace(/[^\w -]+/g,'')+'.glb',buf});goTo('three','#ed3-frame','it is where the model gets placed');toast('Placed in the 3D Editor',2600);}
+    catch(err){toast('Could not place it: '+err.message,5000);}
+    b.disabled=false;b.textContent='Place in the 3D Editor';};
+  $('#i3-keep69').onclick=e=>{creationSave({title:name,type:'threejs_game',files:{'index.html':i3Preview(code),'model.js':code},entry:'index.html',notes:'Image to 3D'});
+    if(typeof renderCreations==='function')renderCreations();e.currentTarget.disabled=true;toast('Kept in Creations',2400);};
+}
+
+/* ── Studio and Creations: nothing is lost by opening something else ── */
+/* PURE. Is there work in Studio that exists nowhere else? */
+function studioUnsaved69(ws,list,def){
+  const key=f=>JSON.stringify(Object.entries(f||{}).sort((a,b)=>a[0]<b[0]?-1:1)),files=(ws&&ws.files)||{};
+  if(!Object.values(files).some(t=>String(t).trim()))return false;
+  const k=key(files);return k!==key(def&&def.files)&&!(list||[]).some(c=>key(c.files)===k);
+}
+/* PURE. saveCreations keeps 200 and drops the oldest; is there room for this many more? */
+function crFits69(n,more){return n+more<=200;}
+/* Returns a line for the toast, or false when the person chose not to go on. more: saves the caller makes right after. */
+function studioKeep69(next,more){
+  if(!studioUnsaved69(WS,CREATIONS,DEFAULT_WS))return '';
+  const ask=why=>confirm('Studio has work that is not in Creations, and '+why+'. Replace it?')?'':false;
+  if(!crFits69(CREATIONS.length,1+(more||0)))return ask('Creations has no room for a copy');
+  const c=creationSave({title:'Studio before '+next,type:creationTypeOf(WS.files),files:Object.assign({},WS.files),entry:WS.entry,notes:'Kept automatically'});
+  if(store.set('creations',CREATIONS)!==false)return ' Your previous Studio project was kept in Creations.';
+  CREATIONS=CREATIONS.filter(x=>x!==c);
+  return ask('it could not be copied there because browser storage is full');
+}
+/* PURE. Puts a deleted creation back where it was. */
+function crRestore69(list,gone){
+  const out=(list||[]).slice();if(!gone||!gone.c||out.some(c=>c.id===gone.c.id))return out;
+  out.splice(Math.max(0,Math.min(gone.i,out.length)),0,gone.c);return out;
+}
+function crUndo69(gone){
+  const host=$('#cr-list');if(!host||!gone.c)return;
+  const bar=document.createElement('div');bar.className='crcard';bar.setAttribute('role','status');
+  bar.innerHTML='<div class="row" style="align-items:center"><span style="flex:1;min-width:150px">Deleted “'+esc(gone.c.title)+'”.</span><button class="btn small" id="cr-undo69">Undo</button></div>';
+  host.prepend(bar);
+  $('#cr-undo69').onclick=()=>{CREATIONS=crRestore69(CREATIONS,gone);saveCreations();renderCreations();toast('Put back',1800);};
+}
+/* PURE. Can this creation be run as a page? */
+function crRunnable69(c){return Object.keys((c&&c.files)||{}).some(n=>/\.html?$/i.test(n));}
+function crRun69(id){const c=CREATIONS.find(x=>x.id===id);if(c)openSandboxed(wosCompose(c.files),c.title,'From Creations','gbcr-'+c.id);}
+
+/* ── the Assistant builds in the 3D Editor ── */
+function scene69Tools(){
+  const v3={type:'array',items:{type:'number'}},look={position:v3,rotation:v3,scale:v3,color:{type:'string'},emissive:{type:'string'},roughness:{type:'number'},metalness:{type:'number'},opacity:{type:'number'},intensity:{type:'number'}};
+  const t=(name,description,properties,required)=>({name,description,source:'scene3d',schema:{type:'object',properties,required}});
+  return[
+    t('scene3d_status','List what is in the 3D Editor scene: every object with its shape, position, scale and colour. Call before changing a scene.',{},[]),
+    t('scene3d_build','Add objects to the scene in the 3D Editor. Nothing already there is removed and one Undo takes it all back. Y is up, the ground is y=0, rotation is in degrees, colours are "#rrggbb". '+
+      'A box is 1x1x1, a sphere has radius 0.6, a cylinder is 1.2 tall with radius 0.5, so a box standing on the ground is at y=0.5. shape is one of: '+ED3_PRIMS.join(', ')+'; or a light: '+ED3_LIGHTS.join(', ')+'. Add a light if there is none.',
+      {objects:{type:'array',items:{type:'object',properties:Object.assign({shape:{type:'string'},name:{type:'string'}},look),required:['shape']}},background:{type:'string'}},['objects']),
+    t('scene3d_edit','Change objects in the 3D Editor scene by name: move, turn, resize, recolour, rename, show or hide. One Undo takes it back. It cannot delete.',
+      {changes:{type:'array',items:{type:'object',properties:Object.assign({name:{type:'string'},rename:{type:'string'},visible:{type:'boolean'}},look),required:['name']}}},['changes']),
+  ];
+}
+const RAD69=v=>Array.isArray(v)&&v.length>=3?v.slice(0,3).map(n=>(+n||0)*Math.PI/180):undefined;
+/* PURE. The Assistant's objects as checked editor steps; what cannot be built is named, not guessed. */
+function scene69Build(args){
+  const steps=[],bad=[],a=args||{},list=Array.isArray(a.objects)?a.objects:[];
+  if(/^#[0-9a-f]{6}$/i.test(String(a.background||'')))steps.push(['bg',{color:a.background}]);
+  list.slice(0,120).forEach(o=>{
+    const sub=String(o&&o.shape||'').toLowerCase().trim(),light=ED3_LIGHTS.includes(sub);
+    if(!light&&!ED3_PRIMS.includes(sub)){bad.push(sub||'(no shape)');return;}
+    const c=wdreamClean(Object.assign({},o,{op:'spawn',kind:light?'light':'mesh',sub,name:name69(o.name),rotation:RAD69(o.rotation)}));
+    steps.push(['spawn',c]);
+  });
+  if(list.length>120)bad.push((list.length-120)+' more than the 120 one call can add');
+  return{steps,bad};
+}
+/* PURE. Checked changes for objects that exist. */
+function scene69Edit(args){
+  const n3=v=>Array.isArray(v)&&v.length>=3&&v.slice(0,3).every(n=>isFinite(+n))?v.slice(0,3).map(Number):undefined,hex=v=>/^#[0-9a-f]{6}$/i.test(String(v||''))?v:undefined;
+  const num=(v,lo,hi)=>v!=null&&isFinite(+v)?Math.max(lo,Math.min(hi,+v)):undefined;
+  return((args&&Array.isArray(args.changes)&&args.changes)||[]).slice(0,120).filter(c=>c&&c.name).map(c=>{
+    const s=n3(c.scale),o={name:String(c.name),rename:name69(c.rename).slice(0,60)||undefined,visible:typeof c.visible==='boolean'?c.visible:undefined,
+      position:n3(c.position),rotation:n3(c.rotation)&&RAD69(c.rotation),scale:s&&s.every(v=>Math.abs(v)>=0.01)?s.map(v=>Math.min(500,Math.abs(v))):undefined,
+      color:hex(c.color),emissive:hex(c.emissive),roughness:num(c.roughness,0,1),metalness:num(c.metalness,0,1),opacity:num(c.opacity,0.05,1),intensity:num(c.intensity,0,20)};
+    Object.keys(o).forEach(k=>o[k]===undefined&&delete o[k]);return['edit69',o];});
+}
+async function scene69Call(name,args){
+  await ed3Read69();
+  if(name==='scene3d_status'){
+    const v=await ed3Ask69('snap69',{force:true});
+    return v.n?v.n+' top-level objects in the 3D Editor:\n'+ed3List69(v.json,8000):'The 3D Editor scene is empty.';
+  }
+  let steps,bad=[];
+  if(name==='scene3d_build'){const r=scene69Build(args);steps=r.steps;bad=r.bad;}
+  else if(name==='scene3d_edit')steps=scene69Edit(args);
+  else throw new Error('unknown tool '+name);
+  if(!steps.length)throw new Error('nothing to do'+(bad.length?'. These shapes do not exist: '+bad.join(', ')+'. Use: '+ED3_PRIMS.concat(ED3_LIGHTS).join(', '):''));
+  const v=await ed3Ask69('build69',{steps});
+  if(name==='scene3d_build')ed3Send('frameAll');
+  asstOffer('scene3d',name==='scene3d_build'?'Added to your 3D scene':'Changed in your 3D scene');
+  return(name==='scene3d_build'?'Added ':'Changed ')+v.n+' object(s) in the 3D Editor. The user can take it back with Undo there.'+(bad.length?' Skipped: '+bad.join(', ')+'.':'')+(v.notes&&v.notes.length?' '+v.notes.join(' '):'');
 }
 
 function currentView(){
@@ -91870,7 +92560,7 @@ function toggleFullscreenView(){
    A named target rather than a bare '_blank' on desktop, so pressing it twice for the same
    panel focuses the window that is already open instead of stacking duplicates. */
 function popOutView(view){
-  view=view||currentView();if(!view)return;
+  view=popView69(view,currentView());if(!view)return;
   const url=location.pathname+location.search+'#pop='+view;
   const touch=(()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(_){return false;}})();
   let w=null;
@@ -92428,7 +93118,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     modelBadge,modelMenu,isModelField,modelFieldEnhance,MODEL_FIELD_RX,
     modelRunnable,freeCandidates,modelParamsB,
     primaryModel,setPrimaryModel,renderPrimaryPill,openAutomate,
-    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},sk55Want,sk55Auto,sk55Held,cs55Effort,cs55Turns,cs55Opts,cs55Err,cs55Models,uc55Plan,uc55Verdict,uc55Budget,get UC55(){return UC55},wos56Hue,wos56DockList,play56Doc,wos56SaverFor,WOS56_STARTERS,upd57Plan,upd57SelfUrl,spill54Set,gfx57Env,drag57Slot,drag57Vertical,drag57Dist,pane57Clamp,pane57Width,pane57Height,fav58List,fav58Without,pet58Clean,pet58Grid,pet58Frame,pet58Mood,replay58Chapters,replay58ThemeClean,replay58State,PET58_DEFAULTS,shellMode36,tabPosFor36,tabFace36,p3dAsksToPrint,p3aiDiff,p3aiParse,p3aiSize,p3aiStart,p3aiTest,p3aiPause,p3aiResume,p3aiStop,p3aiReport,p3Tools,p3ToolCall,P3AI,P3AI_GOLD,GBS_TO,P3_GET,p3Problems,p3Place,p3Make3MF,P3_PROFILES,P3D,connToPrint,s1Fast65,s1Chain65,fin64Why,fin64Strip,fin64Again,fin64Build,fin64Digest,fin64Finish,fin64NetWhy,fin64Open,fin64Join,fin64ContMsgs,fin64Gaps,fin64Hits,web64Relevant,loops64Apply,loops64Set,prov40,cli62Line,cli62Run,cli62View,cli62Pkg,oc62Parse,oc62Pick,wos62Box,wos62Hits,wos62Shift,wos62Line,wos62Items,wos62PetAt,zoom62Meta,zoom62Apply,ui62Pick,ui62Toc,ui62Limit,ui62Lists,ui62Heads,ui62Menu,bw62Allowed,bw62Typed,bw62Doc,bw62Page,bw62Css,bw62Results,att61Plist,att61Bplist,att61Arch,att61ZipIndex,att61FromFiles,att61FromEntry,att61Describe,att61FromZip,att61Add,att61PickDir,att61Drop,ct60Rgb,ct60Ratio,ct60Fit,ct60Apply,CT60,lc60Local,lc60Cap,lc60Time,lc60Steps,lc60NetErr,lc60SameServer,lc60Msg,lc60Reach,lc60Stable,lc60Tools,lc60WaitText,lc60Keep,nt60Complete,LC60,cx59Plan,cx59Align,cx59Chain,cx59Rules,cx59Anchors,cx59Check,cx59Digest,cx59Compose,cx59Extract,cx59Join,cx59Recall,cx59Fit,cx59Helper,cx59Split,CX59,CX59_MEM,cx59Says,SR59_ID,sr59Hard,sr59Score,sr59Order,sr59Bad,sr59Why,flow59Opts,flow59Next,flow59Ready,flow59Node,flow59Walk,flow59Copy,col59Bad,edge59,att59Kind,att59Sheet,att59Content,ATT59,HOLD59,menu59,ld59Html,ld59Steps,juice59Err,sc59Sum,SC59,MP59,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
+    pbKey,pbBradleyTerry,pbBestModel,pbShortlist,pbRoutineMatch,pbParseGenerated,pbCost,pbAdd,pbSelect,pbRun,pbMatchesFromRanking,pbArena,pbVote,pbGenerate,pbRender,get PB(){return PB},set PB(v){PB=v},ledgerClusterOf,ledgerJudge,wilsonLower,ledgerRecord,ledgerUpdate,ledgerMatrix,ledgerRecommend,ledgerRecordDecision,ledgerCalibration,ledgerEscalationThreshold,ledgerTotals,ledgerLesson,toolSignature,toolLoopGuard,instinctAdd,instinctPick,instinctCredit,instinctBlock,instinctConf,learnRng,betaSample,routerPick,routerChoose,routerCandidates,ledgerRowFromReact,ledgerRowsFromS1,ledgerFeedback,ledgerFromReact,ledgerFromS1,s1Diff,s1PathSig,s1SuccessHolds,s1ParseSuccess,s1WireAnswers,s1DecisionGuard,s1SystemOneDecider,S1_DECISION_PRESETS,s1ControlContext,s1PlainText,s1Headings,freeCoolMs,FREE_STICKY,FREE_COOL,harnessNotes,auditChecks,auditSecretScan,auditSnapshot,playtestVerdict,playtestStudio,learnRender,get LEARN(){return LEARN},set LEARN(v){LEARN=v},storageJunkSweep,syncKeep36,specParseTasks,specReady,specCycles,specJsonl,specHandoff,readerUrlOk,gauntletSabotageAsync,addrSpace,sideClamp37,classicNext37,SIDE37,slopCheck37,slopSteer37,get S1MOD(){return S1MOD},s1ModBundle,s1PatchApply,s1PatchGate37,s1Checks37,s1BundleToOps,s1Presets37,s1Consequential37,s1ModApply37,gatewayAllows37,ctTransports38,ctMinutesLeft38,CT38_PRESETS,tutorNext38,tutorPlan38,tutorJson38,recallExtract38,recallMerge38,recallUnion38,recallFind38,RECALL38_FLOOR,stackSkillPaths38,STACK38,dreamItems38,achatOrder38,achatRewind38,hub39Auto,hub39Complete,hub39Slots,navTabPos39,home39Report,emo39Scan,emo39Strip,emo39Split,emo39Icon,emo39Left,layoutAudit39,EMO39_MAP,HUB39_CAND,get HUB39(){return HUB39},md40,turn40Estimate,turn40Meta,turn40Merge,turn40Summary,think40Label,tool40Status,chatTotals40,att40Block,route40,fmtTok40,fmtDur40,chatFind40,turn40HTML,T40,tc41Coerce,tc41Resolve,tc41FromNative,tc41Parse,tc41Looks,tc41Select,tc41Sig,tc41Block,tc41Kw,api41Url,api41Allowed,api41FromOpenApi,orch41Agent,swe41Action,swe41Rules,swe41Run,edits41Apply,gate41,mcp41Result,lib41Pick,budget41,evolve41,eval41,TASKS41,get H41(){return H41},get EVO41(){return EVO41},get LIB41(){return LIB41},md42Cut,md42,thread42,tabSig42,get P42(){return P42},obsMask42,actKey42,repeat42,evidence42,carry42,trustKind42,trustNeeds42,trustMode42,trustSet42,app42Safe,app42Tools,app42Call,nodReq42,nodRows42,pkceChallenge42,orAuthUrl42,orFinish42,homeGreet42,homeStarts42,homeReady42,recent42,sideMatch42,side42Filter,PLAT42,OR42,get NOD42(){return NOD42},get NODS42(){return NODS42},get APP42(){return APP42},get TRUST42(){return TRUST42},get HOME42(){return HOME42},upIsLocal42,goldPick42,upPrompt42,upParse42,upGate42,upApply42,upUndo42,upPropose42,ctCode42,ctMake42,GOLD42_SEED,get UP42(){return UP42},get GOLD42(){return GOLD42},coreProtected42,coreTerms42,coreFind42,coreAskLook42,coreAskPatch42,coreGate42,coreVerdict42,coreEval42,upCore42,corePatchText42,get CORE42(){return CORE42},nat42Init,nat42Join,dsNearDupesJS,dsLeakCheckJS,dsText,get NAT42(){return NAT42},streamPatch42,morph42,coreAskTerms42,hub39Visible,editable43,hub43Reorder,hub43MoveView,hub43Add,hub43Remove,hub43FromGroups,hub43IconKeys,hub43Short,hub43Prune,hub43Edit,sortable43,HUB43_MAX,HUB43_MIN,get NAV43(){return NAV43},fitVerdict44,kbTakes44,css44,cssDel44,text44,fit44,foldGuess44,scanRoots44,clampKey44,CLAMP44,frameVisible44,storageMatters44,agentSlot44,ed3Ensure,home39Apply,watchNow44,detRestore44,detRemember44,detKey44,DET44,actFlush44,storeLen44,wosPark44,boot44Done,KL45_MANAGED,kl45Soonest,KL45_WAIT,KL45_ID,kl45Profile,kl45Task,kl45Score,kl45Order,kl45Verdict,kl45Avail,kl45Continue,kl45Join,kl45Rows,kl45Cands,kl45Run,kl45Sync,kl45Apply,swe45IsCode,hordeChat45,streamChat45,get KL45H(){return KL45H},get KL45(){return KL45},uk46McpQuick,uk46IsMine,uk46ParseReq,uk46Net,UK46_IP,uk46Support,uk46Script,uk46Prompt,uk46FromAnthropic,uk46Model,uk46Api,uk46Mcp,uk46Boot,uk46Detect,uk46CliChat,uk46Models,UK46_CLIS,UK46_HOST,get UK(){return UK},get UK46(){return UK46},get UK46_MODELS(){return UK46_MODELS},as46Yaml,as46Parse,as46Validate,as46Md,as46Files,as46FromFiles,as46Cap,as46Catalog,as46Add,as46FromRepo,lay47Phone,lay47Reset,LAY47_Q,bai47Support,bai47Msgs,bai47Chunk,bai47Chat,bai47Check,gg47Name,gg47Group,gg47Fit,gg47Tries,gg47Add,gg47Load,gg47Chat,gg47Has,dev47Models,dev47Ready,GG47_MEM64_OK,gg47Fit2,BAI47_ID,get BAI47(){return BAI47},get GG(){return GG},get GG47(){return GG47},get DEV47_MODELS(){return DEV47_MODELS},uk47DistroUrl,uk47MirrorOk,uk47Relay,uk47IsBridgeUrl,uk47FindLinks,uk47BridgeStart,uk47BridgeStop,uk47SignIn,UK47_BASE,UK47_LOGIN,get UK47R(){return UK47R},ctx48Verdict,ctx48Plan,ctx48Manual,ctx48Widen,CTX48_V,lr48Trim,lr48Window,lr48Overflows,lr48Resume,lr48Applies,lr48Run,lr48Continue,lr48List,lr48Recover,get LR48(){return LR48},uk48Parse,uk48Risky,uk48Prompt,uk48ShellRun,uk48TermLinux,uk48SiteUrl,uk48HostGlassbox,get UK48_GB(){return UK48_GB},sug48Key,sug48Hidden,sug48Hide,web48ParseResults,web48Unwrap,web48Slice,web48Grep,web48Search,web48Read,web48Find,web48Tools,get WEB48(){return WEB48},tc48Params,tc48Xml,ctx48Known,ctx48NumCtx,ctx48Decide,ctx48Ensure,ctx48Want,ctx48SetRender,callDeadlineMsg,stx49Model,stx49Models,stx49Label,get STX49(){return STX49},uk50Cores,uk50WouldGet,uk50IsoUrl,uk50DeskUrl,safe50Level,safe50Diff,safe50ShellAsk,safe50Apply,safe50Now,SAFE50_LEVELS,get SAFE50S(){return SAFE50S},uk50Keep,uk50Api,uk50Status,mdTail42,effort51,oaReasoning51,isOpenAIDirect51,shape51,repair51,nearest51,toResp51,resp51Event,out51Merge,out51For,out51Set,out51Caps,lab51Why,get OUT51(){return OUT51},get Q51(){return Q51},isHtml52,appName52,lang52Label,est52,refs52Block,LANG52,sm52Small,sm52FromJson,tc52Block,sm52Compact,s1Parse52,s1Lines52,s1Value52,dl52Score,dl52Verdict,s1hPreset52,s1hKeyOk52,S1H52_SANDBOX,get DL52(){return DL52},get S1H52(){return S1H52},upd52Lost,upd52Mine,upd52Collect,sim53HashJs,sim53Shingle,sim53Jaccard,get SIM53_STATS(){return SIM53_STATS},hub53Area,hub53Agent,hub53Recap,hub53On,get RUNS53(){return RUNS53},get HUB53(){return HUB53},plug53Check,plug53Match,plug53Clean,plug53Static,plug53Score,plug53From,plug53Emit,plug53Install,plug53Toggle,plug53Prompt,plug53Tools,skill53Static,get PLUG53(){return PLUG53},PACK53,pack53State,flow53Tpl,flow53Test,flow53Order,flow53Audit,flow53ToN8n,flow53FromN8n,flow53Map,flow53New,flow53AddNode,flow53Connect,flow53Edges,flow53Run,board53Default,get FLOW53(){return FLOW53},replay53Kind,replay53Times,replay53Demo,game53Skills,game53ProbeScore,game53Findings,game53Apply,GAME53_TIERS,spill54Head,spill54Merge,get SPILL54(){return SPILL54},sabotageOne,safeSrcdoc54,strobe54Kb,gfx54Weakens,gfx54Weak,gfx54CaseBlock,gfx54Allowed,gfx54Verdict,gfx54Est,gfx54AgentParse,gfx54BridgeCmds,get GFX54(){return GFX54},sk55Want,sk55Auto,sk55Held,cs55Effort,cs55Turns,cs55Opts,cs55Err,cs55Models,uc55Plan,uc55Verdict,uc55Budget,get UC55(){return UC55},wos56Hue,wos56DockList,play56Doc,wos56SaverFor,WOS56_STARTERS,upd57Plan,upd57SelfUrl,spill54Set,gfx57Env,drag57Slot,drag57Vertical,drag57Dist,pane57Clamp,pane57Width,pane57Height,fav58List,fav58Without,pet58Clean,pet58Grid,pet58Frame,pet58Mood,replay58Chapters,replay58ThemeClean,replay58State,PET58_DEFAULTS,shellMode36,tabPosFor36,tabFace36,p3dAsksToPrint,p3aiDiff,p3aiParse,p3aiSize,p3aiStart,p3aiTest,p3aiPause,p3aiResume,p3aiStop,p3aiReport,p3Tools,p3ToolCall,P3AI,P3AI_GOLD,GBS_TO,P3_GET,p3Problems,p3Place,p3Make3MF,P3_PROFILES,P3D,connToPrint,p3SendTo,p3FitScale,p3FromTris,s1Fast65,s1Chain65,popView69,ed3TooBig69,ed3Ask69,ed3Fresh69,ed3Restore69,ed3List69,ed3SceneText69,conn3dPlan69,connTo3DRun69,connLive69,lxFiles69,lxMenu69,ed3Clash69,name69,farLinks69,i3Ref69,i3Say69,crFits69,i3GlbDoc69,i3Glb69,i3After69,studioUnsaved69,studioKeep69,crRestore69,crRunnable69,crRun69,scene69Tools,scene69Build,scene69Edit,scene69Call,fin64Why,fin64Strip,fin64Again,fin64Build,fin64Digest,fin64Finish,fin64NetWhy,fin64Open,fin64Join,fin64ContMsgs,fin64Gaps,fin64Hits,web64Relevant,loops64Apply,loops64Set,prov40,cli62Line,cli62Run,cli62View,cli62Pkg,oc62Parse,oc62Pick,wos62Box,wos62Hits,wos62Shift,wos62Line,wos62Items,wos62PetAt,zoom62Meta,zoom62Apply,ui62Pick,ui62Toc,ui62Limit,ui62Lists,ui62Heads,ui62Menu,bw62Allowed,bw62Typed,bw62Doc,bw62Page,bw62Css,bw62Results,att61Plist,att61Bplist,att61Arch,att61ZipIndex,att61FromFiles,att61FromEntry,att61Describe,att61FromZip,att61Add,att61PickDir,att61Drop,ct60Rgb,ct60Ratio,ct60Fit,ct60Apply,CT60,lc60Local,lc60Cap,lc60Time,lc60Steps,lc60NetErr,lc60SameServer,lc60Msg,lc60Reach,lc60Stable,lc60Tools,lc60WaitText,lc60Keep,nt60Complete,LC60,cx59Plan,cx59Align,cx59Chain,cx59Rules,cx59Anchors,cx59Check,cx59Digest,cx59Compose,cx59Extract,cx59Join,cx59Recall,cx59Fit,cx59Helper,cx59Split,CX59,CX59_MEM,cx59Says,SR59_ID,sr59Hard,sr59Score,sr59Order,sr59Bad,sr59Why,flow59Opts,flow59Next,flow59Ready,flow59Node,flow59Walk,flow59Copy,col59Bad,edge59,att59Kind,att59Sheet,att59Content,ATT59,HOLD59,menu59,ld59Html,ld59Steps,juice59Err,sc59Sum,SC59,MP59,clamp36,contrast36,ICONS36,DOCK36,fixtureChatSweep,gauntletResidueSweep,saveAChats,gauntletSandbox,cloudNormUrl,bridgeOrder,codespaceBridgeUrl,bridgeBase,cloudPairCode,gtfixContext,gtfixPrompt,gtfixHandoff,gtfixEnv,gtfixOpen,steLint,EXPLAIN_AS,STE_STYLE_BLOCK,h2PathOk,h2Validate,h2Diff,h2Assemble,h2Files,h2ParseReply,h2AnonIds,h2ParseExperience,h2Budget,h2RunTask,h2LibraryAdd,h2Render,reaSniff,reaEntropy,reaStrings,reaClassify,reaWasm,reaJS,reaLedger,reaEvidenceText,reaCliFor,reaGhidraReadOnly,reaInspect,reaHAR,reaSafetensors,reaPE,reaELF,reaMachO,reaRender,lgGraph,lgMerge,lgAppend,mastraWorkflow,mastraStep,graphitiAdd,graphitiAsOf,cogneeAdd,lfBatch,deEvaluate,DE_METRICS,buIndex,e2bRun,genuiRoute,ouiMermaidHydrate,get CLOUD(){return CLOUD},get H2(){return H2},get REA(){return REA},modelKind,modelGroupOf,modelGroups,modelOptionsHTML,modelDatalistHTML,modelListAttrs,modelListsRepaint,catalogSummary,catalogAgeText,catalogStale,artNearest,catalogRefresh,catalogFetchRemote,catalogStatusText,genImageModalities,MODEL_KINDS,get CATALOG_META(){return CATALOG_META},ouiPrepare,ouiStripComments,ouiLex,ouiSplit,ouiParse,ouiEvaluate,ouiSummary,ouiMerge,ouiSerialize,ouiValidate,ouiRuntime,ouiLibFromSpec,ouiLib,ouiSystemPrompt,ouiMount,ouiPaint,ouiSplitMessage,ouiXYChart,ouiPie,ouiMd,ouiFindByPath,ouiInteractionReplay,ouiTok,OUI_R,OUI_LIB_SPEC,artSave,artDelete,artPin,artCollect,artFilter,artKindOf,artBlocksFrom,artBody,artPreviewHtml,artRender,get ARTLIB(){return ARTLIB},set ARTLIB(v){ARTLIB=v},genuiCompare,genuiBodyHTML,genuiHydrate,genuiChatSystem,genuiGenerate,genuiRender,get GENUI(){return GENUI},GENUI_CORE,asstBodyHTML,fwValidate,fwJson,fwEmbedLexical,fwCosine,fwArith,lcRunnable,lcPrompt,lcCoerce,lcFill,lcParallel,lcBranch,liSplit,liIndex,chromaClient,chromaWhere,chromaWhereDoc,instructorCreate,instructorReask,paAgent,paSystem,crewPrompt,crewKickoff,skKernel,skParse,hsPipeline,autogptParse,autogptRun,TF_TASKS,tfPipeline,fwRender,FW_DEMOS,hhCommand,hhSlug,hhHandoffDoc,hhReadmeCommands,hhAddCustom,hhRender,HH_HARNESSES,get HH(){return HH},hhPassOff,hhCollect,hhExperiment,hhSearch,saveLearn,get S1PATHS(){return S1PATHS},pageIsLoopback,localFetchOpts,lnaPermission,ollamaOS,ollamaFixCommands,
     beaconExportLines,beaconSelfLearn,BEACON_SESSION,
     HL_KINDS,HL_TEMPLATES,HL_TARGETS,hlRefs,hlTemplate,hlValidate,hlOverBudget,hlPick,hlParseSpec,hlRun,hlScore,hlBaseline,hlBench,hlDesign,hlModes,hlApplyHooks,hlRender,get HL(){return HL},set HL(v){HL=v},asstModeEntries,freeModelFor,freeRoute,freeSlotWait,get FREE(){return FREE},set FREE(v){FREE=v},get FREE_LOG(){return FREE_LOG},
     HARNESS_LAYERS,harnessAudit,

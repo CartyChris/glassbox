@@ -133,6 +133,12 @@ in, how to prove nothing broke, and how to ship. Per-pass rules are in [`AGENTS.
 
 ## What the latest passes added
 
+**Send to 3D Printer, and a 3D scene that stays (passes 67 to 69).** Models you make or keep can go straight to the
+printer's plate: from the 3D Editor's File menu, Foundry, Image → 3D, PlayCanvas, Sculta, Artifacts, the media library and
+your project files. The 3D Editor now saves its scene in your browser and brings it back, and the Assistant can list,
+build and change that scene (it cannot delete from it). A deleted creation can be undone, pages in Creations can be run,
+and unsaved Studio work is kept before a creation or a new game replaces it.
+
 **A 3D Printer tab (pass 66).** Design, check, arrange, slice and print, by hand or with the models you pick. The Assistant
 and Home prompts can create objects too, and can hand work to other tabs. Download links for free slicers and CAD tools are
 inside the tab.
