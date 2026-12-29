@@ -32,6 +32,15 @@ Limits: research and the Continue button are in the Assistant. Other tabs only a
 
 The S1 Harness needs quick, short answers, so it has its own list of fast models. A decision goes to your S1 model first, then down the list, then (if you leave it on) to fast free and local models. A model that answers with nothing, or in the wrong format, is skipped and named. **Test speed** shows how long each one takes, and a line under the list says which one answered.
 
+## 3D Printer
+
+Make an object (from a template, your own files, or by asking the models you choose), place it on a plate the size of your
+printer, and send it to print. Changing anything yourself pauses the AI, and Resume tells it exactly what you changed. A
+chat message starts a print only if the message asked for one, with a ten-second Cancel. Slicing and printing need the
+GlassBox bridge and a slicer such as OrcaSlicer on your computer; without them you can still export 3MF or STL. A Bambu
+printer needs LAN Only and Developer Mode, which disconnects it from Bambu Cloud. Printer connections are new and have not
+yet been tried on real hardware.
+
 ## What it looks like
 
 **On a laptop or desktop.** Seventy sections, any of which can be pinned, hidden or rearranged, in dark, light and your own themes.
@@ -123,6 +132,10 @@ in, how to prove nothing broke, and how to ship. Per-pass rules are in [`AGENTS.
 [`CLAUDE.md`](CLAUDE.md).
 
 ## What the latest passes added
+
+**A 3D Printer tab (pass 66).** Design, check, arrange, slice and print, by hand or with the models you pick. The Assistant
+and Home prompts can create objects too, and can hand work to other tabs. Download links for free slicers and CAD tools are
+inside the tab.
 
 **Claude Code and Codex on the WebOS desktop, and an iPhone app that stays put (pass 62).** The WebOS desktop has real
 terminals on the Linux that runs inside the tab: Claude Code (on your own account, or answered by GlassBox's models),

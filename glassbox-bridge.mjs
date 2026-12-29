@@ -20,13 +20,15 @@
  * to visit cannot reach them.
  */
 import http from 'node:http';
-import {spawn, execFileSync, spawnSync} from 'node:child_process';
+import {spawn, execFile, execFileSync, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import net from 'node:net';
 import dns from 'node:dns';
+import tls from 'node:tls';
+import zlib from 'node:zlib';
 
 const PORT_LADDER = process.env.GLASSBOX_BRIDGE_PORT
   ? [+process.env.GLASSBOX_BRIDGE_PORT] : [8791, 8792, 8890, 9137, 8787];
@@ -608,6 +610,540 @@ function handoffLaunch(res, body) {
   }
 }
 
+/* ── Pass 66: 3D printers (/print3d/*) ────────────────────────────────────────
+   Printers live in ~/.glassbox/printers.json (0600); the page only ever holds an id. Secrets are never returned,
+   logged or put on a command line. Printers are reached only at private LAN addresses or .local names, and the address
+   that was checked is the one dialled. Bambu certificates are self-signed, so each is pinned on first successful use. */
+const P3_DIR = process.env.GLASSBOX_HOME_DIR || path.join(os.homedir(), '.glassbox');
+const P3_FILE = path.join(P3_DIR, 'printers.json');
+const P3_TEST = process.env.GLASSBOX_PRINT3D_TEST === '1';   // tests only: allows 127.0.0.1 and custom Bambu ports
+const P3_PORTS = (() => { const [m, f] = (P3_TEST && process.env.GLASSBOX_BAMBU_PORTS || '').split(',').map(Number); return {mqtt: m || 8883, ftps: f || 990}; })();
+const P3_WAIT = +(P3_TEST && process.env.GLASSBOX_PRINT3D_WAIT_MS) || 10000;
+const P3_KINDS = ['bambu', 'moonraker', 'octoprint', 'prusalink'];
+const p3Err = m => Object.assign(new Error(m), {p3: true});
+function p3Load() {
+  let raw; try { raw = fs.readFileSync(P3_FILE, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return []; throw p3Err('cannot read printers.json: ' + e.code); }
+  try { return JSON.parse(raw).printers || []; } catch { throw p3Err('printers.json is damaged — fix or delete ' + P3_FILE); }   // never echo its text: it holds secrets
+}
+function p3Store(printers) {
+  fs.mkdirSync(P3_DIR, {recursive: true, mode: 0o700});
+  const tmp = P3_FILE + '.' + process.pid + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify({printers}, null, 2), {mode: 0o600}); fs.chmodSync(tmp, 0o600); fs.renameSync(tmp, P3_FILE);
+}
+function p3Get(id) { const p = p3Load().find(x => x.id === String(id)); if (!p) throw p3Err('no such printer'); return p; }
+function p3Private(ip) {
+  const a = String(ip).toLowerCase().replace(/^::ffff:/, '');
+  if (P3_TEST && (a === '127.0.0.1' || a === '::1')) return true;
+  if (net.isIPv4(a)) { const [x, y] = a.split('.').map(Number);
+    return x === 10 || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) || (x === 169 && y === 254 && a !== '169.254.169.254'); }
+  return net.isIPv6(a) && (/^f[cd]/.test(a) || /^fe[89ab]/.test(a));
+}
+function p3SplitHost(host) {
+  const h = String(host || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  const m = /^\[([0-9a-fA-F:]+)\](?::(\d+))?$/.exec(h) || (net.isIPv6(h) ? [h, h] : /^([^:\/@?#\s]+)(?::(\d+))?$/.exec(h));
+  if (!m || (m[2] && (+m[2] < 1 || +m[2] > 65535))) throw p3Err('not a printer address: ' + h.slice(0, 80));
+  const name = m[1];
+  if (!net.isIP(name) && !/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.local\.?$/i.test(name) && !(P3_TEST && name === 'localhost'))
+    throw p3Err('use the printer\'s LAN IP address or its .local name');
+  return {name, port: m[2] ? +m[2] : 0};
+}
+async function p3Resolve(host) {
+  const {name, port} = p3SplitHost(host);
+  let addrs;
+  try { addrs = net.isIP(name) ? [{address: name}] : await dns.promises.lookup(name, {all: true}); } catch { throw p3Err('cannot find ' + name + ' on this network'); }
+  if (!addrs.length || !addrs.every(a => p3Private(a.address))) throw p3Err(name + ' is not a private LAN address — refused');
+  return {addr: (addrs.find(a => net.isIPv4(a.address)) || addrs[0]).address, port};
+}
+/* trust on first use: 'which' is 'mqtt' or 'ftps'. p3CheckPin runs before any password is sent; p3Pin after a successful login. */
+function p3CheckPin(printer, which, sock) {
+  const fp = (sock.getPeerCertificate() || {}).fingerprint256, known = (printer.pins || {})[which];
+  if (!fp) throw p3Err('the printer presented no certificate');
+  if (known && known !== fp) throw p3Err('the printer\'s certificate has changed since it was first used — refused. If you expect this (reset or new firmware), remove the printer and add it again.');
+  return fp;
+}
+function p3Pin(printer, which, fp) {
+  const all = p3Load(), p = all.find(x => x.id === printer.id);
+  if (p && !(p.pins || {})[which]) { p.pins = {...p.pins, [which]: fp}; p3Store(all); printer.pins = p.pins; }
+}
+
+/* ── Bambu: MQTT 3.1.1 over TLS ── */
+const mqStr = s => { const b = Buffer.from(s); return Buffer.concat([Buffer.from([b.length >> 8, b.length & 255]), b]); };
+function mqPacket(head, body = Buffer.alloc(0)) {
+  const len = []; let n = body.length; do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; len.push(d); } while (n);
+  return Buffer.concat([Buffer.from([head, ...len]), body]);
+}
+const P3_MQ = new Map();   // printer id -> live session (one connection per printer: the A1 mini limits them and dislikes repeated pushall)
+function p3Drop(id) { const s = P3_MQ.get(id); if (s) s.close(); }
+async function p3Mqtt(printer) {
+  const old = P3_MQ.get(printer.id);
+  if (old && Date.now() - old.seen < 90000) { old.used = Date.now(); await old.ready; return old; }
+  if (old) old.close();
+  const s = {seen: Date.now(), used: Date.now(), state: {}, waiters: new Set()};
+  P3_MQ.set(printer.id, s);
+  s.ready = (async () => {
+    const {addr} = await p3Resolve(printer.host);
+    await new Promise((resolve, reject) => {
+      const sock = tls.connect({host: addr, port: P3_PORTS.mqtt, rejectUnauthorized: false});
+      let buf = Buffer.alloc(0), fp = null, ping = null;
+      const fail = e => { clearTimeout(timer); reject(e); s.close(e); };
+      const timer = setTimeout(() => fail(p3Err('the printer did not answer (MQTT)')), P3_WAIT);
+      s.close = e => {
+        clearInterval(ping); clearTimeout(timer); sock.destroy(); if (P3_MQ.get(printer.id) === s) P3_MQ.delete(printer.id);
+        for (const w of [...s.waiters]) w(null, e || p3Err('the printer closed the connection'));
+        reject(e || p3Err('the printer closed the connection'));
+      };
+      s.publish = o => sock.write(mqPacket(0x30, Buffer.concat([mqStr(`device/${printer.serial}/request`), Buffer.from(JSON.stringify(o))])));
+      sock.on('error', e => fail(p3Err('cannot reach the printer: ' + (e.code || 'connection failed'))));
+      sock.on('close', () => s.close());
+      sock.on('secureConnect', () => {
+        try { fp = p3CheckPin(printer, 'mqtt', sock); } catch (e) { return fail(e); }
+        sock.write(mqPacket(0x10, Buffer.concat([mqStr('MQTT'), Buffer.from([4, 0xC2, 0, 60]),
+          mqStr('glassbox-' + crypto.randomBytes(6).toString('hex')), mqStr('bblp'), mqStr(printer.secret)])));
+      });
+      sock.on('data', d => {
+        buf = Buffer.concat([buf, d]);
+        for (;;) {
+          let len = 0, mult = 1, i = 1, b;
+          do { if (i >= buf.length) return; b = buf[i++]; len += (b & 127) * mult; mult *= 128; } while (b & 128 && i < 5);
+          if (len > 4e6) return fail(p3Err('oversized message from the printer'));
+          if (buf.length < i + len) return;
+          const type = buf[0] >> 4, qos = (buf[0] >> 1) & 3, p = buf.subarray(i, i + len); buf = buf.subarray(i + len);
+          s.seen = Date.now();
+          if (type === 2) {
+            if (p[1] !== 0) return fail(p3Err('the printer refused the access code'));
+            sock.write(mqPacket(0x82, Buffer.concat([Buffer.from([0, 1]), mqStr(`device/${printer.serial}/report`), Buffer.from([0])])));
+          } else if (type === 9) {
+            if (p[2] === 0x80) return fail(p3Err('the printer refused the subscription — check the serial number'));
+            p3Pin(printer, 'mqtt', fp);
+            ping = setInterval(() => { if (Date.now() - s.used > 180000) s.close(); else sock.write(mqPacket(0xC0)); }, 30000); ping.unref();
+            clearTimeout(timer); resolve();
+          } else if (type === 3) {
+            let j; try { j = JSON.parse(p.subarray(2 + p.readUInt16BE(0) + (qos ? 2 : 0)).toString('utf8')); } catch { continue; }
+            const pr = j && j.print; if (!pr) continue;
+            if (pr.command === undefined || pr.command === 'push_status') Object.assign(s.state, pr);
+            for (const w of [...s.waiters]) w(pr);
+          }
+        }
+      });
+    });
+  })();
+  await s.ready;
+  return s;
+}
+/* resolves with the first report `match` accepts, or null after ms */
+function p3Wait(s, match, ms) {
+  return new Promise((resolve, reject) => {
+    const w = (pr, err) => { if (err) { done(); reject(err); } else if (match(pr)) { done(); resolve(pr); } };
+    const done = () => { clearTimeout(t); s.waiters.delete(w); };
+    const t = setTimeout(() => { done(); resolve(null); }, ms);
+    s.waiters.add(w);
+  });
+}
+async function p3BambuStatus(printer, fresh) {
+  const isNew = !P3_MQ.has(printer.id), s = await p3Mqtt(printer);
+  if (isNew || fresh || !s.state.gcode_state) {
+    const got = p3Wait(s, pr => !!pr.gcode_state, P3_WAIT);
+    s.publish({pushing: {sequence_id: '0', command: 'pushall', version: 1, push_target: 1}});
+    if (!await got) throw p3Err('the printer sent no status — check the serial number');
+  }
+  const r = s.state, err = +r.print_error || 0, g = String(r.gcode_state || '').toUpperCase();
+  /* FAILED stays until the next print, also after a plain cancel (error 0x0300400C): that printer is free */
+  const state = {IDLE: 'idle', FINISH: 'finished', PAUSE: 'paused', RUNNING: 'printing', PREPARE: 'printing', SLICING: 'printing',
+    FAILED: !err || err === 0x0300400C ? 'idle' : 'error'}[g] || 'error';
+  return {state, progress: +r.mc_percent || 0, remainingMin: +r.mc_remaining_time || 0, nozzleC: +r.nozzle_temper || 0, bedC: +r.bed_temper || 0,
+    file: String(r.subtask_name || r.gcode_file || ''), detail: g === 'FAILED' ? 'the last print failed or was cancelled' + (err ? ' (error ' + err + ')' : '') : g};
+}
+
+/* ── Bambu: implicit FTPS (990), passive, data channel resuming the control TLS session ── */
+async function p3Ftps(printer, name, data) {
+  const {addr} = await p3Resolve(printer.host);
+  const opts = {rejectUnauthorized: false, maxVersion: 'TLSv1.2'};
+  const ctl = tls.connect({host: addr, port: P3_PORTS.ftps, ...opts});
+  let text = '', waiting = null, dead = null, session = null, dsock = null;
+  const lines = [];
+  const feed = () => { if (waiting && (lines.length || dead)) { const w = waiting; waiting = null; lines.length ? w[0](lines.shift()) : w[1](dead); } };
+  const kill = e => { dead = dead || e; feed(); };
+  ctl.on('session', x => { session = x; });
+  ctl.on('data', d => {
+    text += d; let i;
+    while ((i = text.indexOf('\n')) >= 0) { const l = text.slice(0, i).trim(); text = text.slice(i + 1); if (/^\d{3} /.test(l)) lines.push(l); }
+    if (text.length > 1e5) ctl.destroy();
+    feed();
+  });
+  ctl.on('error', e => kill(p3Err('cannot reach the printer\'s file server: ' + (e.code || 'connection failed'))));
+  ctl.on('close', () => kill(p3Err('the printer closed the file connection')));
+  ctl.setTimeout(60000, () => { kill(p3Err('the printer\'s file server timed out')); ctl.destroy(); });
+  const reply = () => new Promise((a, b) => { waiting = [a, b]; feed(); });
+  const expect = async (want, what) => { const l = await reply(); if (!want.test(l)) throw p3Err('file upload failed at ' + what + ' (' + l.slice(0, 80) + ')'); return l; };
+  const cmd = (c, want, what) => { ctl.write(c + '\r\n'); return expect(want, what || c.split(' ')[0]); };
+  try {
+    let fp;
+    await new Promise((a, b) => { ctl.once('secureConnect', () => { try { fp = p3CheckPin(printer, 'ftps', ctl); a(); } catch (e) { b(e); } }); ctl.once('error', () => b(dead)); ctl.once('close', () => b(dead)); });
+    await expect(/^220/, 'greeting');
+    await cmd('USER bblp', /^(331|230)/);
+    await cmd('PASS ' + printer.secret, /^230/, 'login (check the access code)');
+    p3Pin(printer, 'ftps', fp);
+    await cmd('PBSZ 0', /^200/); await cmd('PROT P', /^200/); await cmd('TYPE I', /^200/);
+    const n = (/\((\d+,\d+,\d+,\d+),(\d+),(\d+)\)/.exec(await cmd('PASV', /^227/)) || []);
+    if (!n[0]) throw p3Err('file upload failed: bad PASV reply');
+    /* the address in the reply is ignored: data goes to the host already checked */
+    const raw = net.connect({host: addr, port: +n[2] * 256 + +n[3]});
+    raw.on('error', () => {});
+    await new Promise((a, b) => { raw.once('connect', a); raw.once('error', () => b(p3Err('file upload failed: data connection'))); });
+    dsock = raw;
+    await cmd('STOR /' + name, /^1\d\d/);
+    await new Promise((a, b) => {
+      const t = tls.connect({socket: raw, host: addr, session, ...opts});   // without host, Node silently does not resume over an existing socket
+      dsock = t;
+      t.on('error', () => b(p3Err('file upload failed: data connection broke')));
+      t.setTimeout(60000, () => { t.destroy(); b(p3Err('file upload timed out')); });
+      t.once('secureConnect', () => {
+        const got = (t.getPeerCertificate() || {}).fingerprint256;
+        if (!t.isSessionReused() && got !== fp) { t.destroy(); return b(p3Err('file upload refused: data connection has a different certificate')); }
+        t.end(data, a);
+      });
+    });
+    await expect(/^(226|250)/, 'transfer');
+    ctl.write('QUIT\r\n');
+  } finally { ctl.end(); if (dsock) dsock.end(); setTimeout(() => { ctl.destroy(); if (dsock) dsock.destroy(); }, 2000).unref(); }
+}
+
+/* ── Moonraker / OctoPrint / PrusaLink (plain HTTP on the LAN; redirects are not followed) ── */
+async function p3Http(printer, method, url, {body, headers = {}, auth} = {}) {
+  const {addr, port} = await p3Resolve(printer.host);
+  const h = {Host: printer.host.replace(/^https?:\/\//i, '').replace(/\/+$/, ''), ...headers};
+  if (body) h['Content-Length'] = body.length;
+  if (auth) h.Authorization = auth;
+  else if (printer.kind !== 'prusalink' && printer.secret) h['X-Api-Key'] = printer.secret;
+  return new Promise((resolve, reject) => {
+    const r = http.request({host: addr, port: port || (printer.kind === 'moonraker' ? 7125 : 80), method, path: url, headers: h, timeout: body ? 120000 : P3_WAIT}, res => {
+      const parts = []; let n = 0;
+      res.on('data', d => { n += d.length; if (n > 2e6) return r.destroy(); parts.push(d); });
+      res.on('end', () => { const t = Buffer.concat(parts).toString('utf8'); let j = null; try { j = JSON.parse(t); } catch {} resolve({status: res.statusCode, headers: res.headers, json: j}); });
+    });
+    r.on('timeout', () => r.destroy(Object.assign(new Error(), {code: 'timed out'})));
+    r.on('error', e => reject(p3Err('cannot reach the printer: ' + (e.code || 'connection failed'))));
+    r.end(body);
+  });
+}
+function p3Digest(challenge, method, uri, secret) {
+  const k = {}; for (const m of String(challenge).matchAll(/(\w+)=(?:"([^"]*)"|([^\s,]+))/g)) k[m[1]] = m[2] ?? m[3];
+  const i = secret.indexOf(':'), user = i < 0 ? 'maker' : secret.slice(0, i), pass = secret.slice(i + 1);
+  const md5 = x => crypto.createHash('md5').update(x).digest('hex');
+  const ha1 = md5(`${user}:${k.realm}:${pass}`), ha2 = md5(`${method}:${uri}`), nc = '00000001', cn = crypto.randomBytes(8).toString('hex');
+  const qop = k.qop && 'auth';
+  return `Digest username="${user}", realm="${k.realm}", nonce="${k.nonce}", uri="${uri}", response="${md5(qop ? `${ha1}:${k.nonce}:${nc}:${cn}:${qop}:${ha2}` : `${ha1}:${k.nonce}:${ha2}`)}"`
+    + (qop ? `, qop=${qop}, nc=${nc}, cnonce="${cn}"` : '') + (k.opaque ? `, opaque="${k.opaque}"` : '');
+}
+/* one call with whatever auth the printer kind wants; throws on an auth refusal */
+async function p3Call(printer, method, url, opts = {}) {
+  let auth;
+  if (printer.kind === 'prusalink') {
+    const c = await p3Http(printer, 'GET', '/api/version');
+    if (c.status === 401) auth = p3Digest(c.headers['www-authenticate'], method, url, printer.secret);
+  }
+  let r = await p3Http(printer, method, url, {...opts, auth});
+  if (r.status === 401 && printer.kind === 'prusalink') r = await p3Http(printer, method, url, {...opts, auth: p3Digest(r.headers['www-authenticate'], method, url, printer.secret)});
+  if (r.status === 401 || r.status === 403) throw p3Err('the printer refused the ' + (printer.kind === 'prusalink' ? 'password' : 'API key'));
+  return r;
+}
+async function p3Status(printer, fresh) {
+  if (printer.kind === 'bambu') return p3BambuStatus(printer, fresh);
+  const out = (state, o = {}) => ({state, progress: 0, remainingMin: 0, nozzleC: 0, bedC: 0, file: '', detail: '', ...o});
+  const need = r => { if (r.status !== 200 || !r.json) throw p3Err('the printer answered ' + r.status); return r.json; };
+  if (printer.kind === 'moonraker') {
+    const s = need(await p3Call(printer, 'GET', '/printer/objects/query?webhooks&print_stats&virtual_sdcard&extruder&heater_bed')).result.status;
+    const ps = s.print_stats || {}, ready = !s.webhooks || s.webhooks.state === 'ready';
+    const progress = Math.round(((s.virtual_sdcard || {}).progress || 0) * 100);
+    return out(!ready ? 'error' : ({standby: 'idle', cancelled: 'idle', complete: 'finished', printing: 'printing', paused: 'paused'}[ps.state] || 'error'),
+      {progress, remainingMin: progress > 0 && ps.print_duration ? Math.round(ps.print_duration / progress * (100 - progress) / 60) : 0,
+        nozzleC: (s.extruder || {}).temperature || 0, bedC: (s.heater_bed || {}).temperature || 0, file: ps.filename || '', detail: (!ready && s.webhooks.state_message) || ps.message || ps.state || ''});
+  }
+  if (printer.kind === 'octoprint') {
+    const j = need(await p3Call(printer, 'GET', '/api/job')), t = (await p3Call(printer, 'GET', '/api/printer')).json || {};
+    const text = String(j.state || ''), progress = Math.round((j.progress || {}).completion || 0);
+    const state = /^offline/i.test(text) ? 'offline' : /error/i.test(text) ? 'error' : /^paus/i.test(text) ? 'paused'
+      : /^(printing|cancelling|resuming|finishing|starting|transferring)/i.test(text) ? 'printing' : /^operational/i.test(text) ? (progress >= 100 ? 'finished' : 'idle') : 'error';
+    return out(state, {progress, remainingMin: Math.round(((j.progress || {}).printTimeLeft || 0) / 60), nozzleC: ((t.temperature || {}).tool0 || {}).actual || 0,
+      bedC: ((t.temperature || {}).bed || {}).actual || 0, file: ((j.job || {}).file || {}).name || '', detail: text});
+  }
+  const j = need(await p3Call(printer, 'GET', '/api/v1/status')), p = j.printer || {}, job = j.job || {};
+  return out({IDLE: 'idle', READY: 'idle', STOPPED: 'idle', FINISHED: 'finished', PRINTING: 'printing', BUSY: 'printing', PAUSED: 'paused'}[p.state] || 'error',
+    {progress: job.progress || 0, remainingMin: Math.round((job.time_remaining || 0) / 60), nozzleC: p.temp_nozzle || 0, bedC: p.temp_bed || 0, detail: p.state || '', jobId: job.id});
+}
+
+/* ── zip reading (a .gcode.3mf is a zip) ── */
+function p3Unzip(buf) {
+  const out = new Map();
+  let e = buf.length - 22; while (e >= 0 && buf.readUInt32LE(e) !== 0x06054b50) e--;
+  if (e < 0) return out;
+  for (let i = 0, o = buf.readUInt32LE(e + 16); i < buf.readUInt16LE(e + 10); i++) {
+    const method = buf.readUInt16LE(o + 10), size = buf.readUInt32LE(o + 20), nl = buf.readUInt16LE(o + 28), lo = buf.readUInt32LE(o + 42);
+    const name = buf.toString('utf8', o + 46, o + 46 + nl);
+    out.set(name, () => { const at = lo + 30 + buf.readUInt16LE(lo + 26) + buf.readUInt16LE(lo + 28), b = buf.subarray(at, at + size);
+      return method === 8 ? zlib.inflateRawSync(b, {maxOutputLength: 3e8}) : b; });
+    o += 46 + nl + buf.readUInt16LE(o + 30) + buf.readUInt16LE(o + 32);
+  }
+  return out;
+}
+const p3Gcode = zip => [...zip.keys()].find(n => /^Metadata\/plate_\d+\.gcode$/.test(n));
+function p3Estimates(file) {
+  const zip = p3Unzip(file), g = p3Gcode(zip);
+  if (!g) throw p3Err('the slicer produced no gcode');
+  const info = zip.has('Metadata/slice_info.config') ? zip.get('Metadata/slice_info.config')().toString() : '';
+  const code = zip.get(g)().toString();
+  const meta = k => +(new RegExp(`key="${k}" value="([\\d.]+)"`).exec(info) || [])[1] || 0;
+  let minutes = meta('prediction') / 60, grams = meta('weight');
+  if (!minutes) { const t = /(?:total estimated time|estimated printing time[^=:\n]*)\s*[:=]\s*([\ddhms ]+)/.exec(code);
+    if (t) for (const [, n, u] of t[1].matchAll(/(\d+)\s*([dhms])/g)) minutes += n * {d: 1440, h: 60, m: 1, s: 1 / 60}[u]; }
+  if (!grams) grams = +(/(?:total filament weight \[g\]|total filament used \[g\]|filament used \[g\])\s*[:=]\s*([\d.]+)/.exec(code) || [])[1] || 0;
+  return {minutes: Math.round(minutes), grams: Math.round(grams * 100) / 100};
+}
+
+/* ── slicer ── */
+const P3_PROFILES = {machine: 'Bambu Lab A1 mini 0.4 nozzle', process: '0.20mm Standard @BBL A1M', filament: 'Bambu PLA Basic @BBL A1M'};
+function p3Slicers() {
+  if (process.env.GLASSBOX_SLICERS !== undefined) { try { return JSON.parse(process.env.GLASSBOX_SLICERS).filter(s => fs.existsSync(s.path)); } catch { return []; } }
+  const found = [];
+  for (const name of ['OrcaSlicer', 'BambuStudio'])
+    for (const root of ['/Applications', path.join(os.homedir(), 'Applications')]) {
+      const app = path.join(root, name + '.app'), bin = path.join(app, 'Contents', 'MacOS', name);
+      if (!fs.existsSync(bin)) continue;
+      let version = ''; try { version = (/<key>CFBundleShortVersionString<\/key>\s*<string>([^<]*)/.exec(fs.readFileSync(path.join(app, 'Contents', 'Info.plist'), 'utf8')) || [])[1] || ''; } catch {}
+      found.push({name, path: bin, app, version, profiles: path.join(app, 'Contents', 'Resources', 'profiles')});
+      break;
+    }
+  return found;
+}
+function p3Slicer(want) {
+  const all = p3Slicers(), s = want ? all.find(x => x.name === want) : all[0];
+  if (!s) throw p3Err(want ? want + ' is not installed' : 'no slicer found — install OrcaSlicer or Bambu Studio in Applications');
+  return s;
+}
+/* OrcaSlicer 2.5 packs its presets in a binary file, so what is not on disk comes from the same release on its GitHub,
+   once, and is cached next to printers.json. */
+const P3_PRESET_BASE = (P3_TEST && process.env.GLASSBOX_PRESET_BASE) || 'https://raw.githubusercontent.com/OrcaSlicer/OrcaSlicer';
+const p3Json = file => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return undefined; } };
+/* a path from a downloaded index: only ever inside machine/, process/ or filament/ */
+const p3Sub = (index, type, name) => {
+  const sub = ((index && index[type + '_list']) || []).find(x => x.name === name)?.sub_path;
+  return typeof sub === 'string' && /^(machine|process|filament)\/[^\\]+\.json$/.test(sub) && !sub.split('/').includes('..') ? sub : '';
+};
+async function p3Download(parts, cap, file) {
+  let text = '';
+  try {
+    const res = await fetch(P3_PRESET_BASE + '/' + parts.map(encodeURIComponent).join('/'), {signal: AbortSignal.timeout(20000), redirect: 'error'});
+    if (res.status === 404) return undefined;
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const chunks = []; let size = 0;
+    for await (const c of res.body) { if ((size += c.length) > cap) throw p3Err('a downloaded preset file is too large'); chunks.push(c); }
+    text = Buffer.concat(chunks).toString('utf8');
+  } catch (e) {
+    if (e.p3) throw e;
+    throw p3Err("this slicer keeps its presets packed, so the first slice needs the internet to fetch them from OrcaSlicer's GitHub, and that did not work");
+  }
+  let j; try { j = JSON.parse(text); } catch { throw p3Err('a downloaded preset file is not valid JSON'); }
+  fs.mkdirSync(path.dirname(file), {recursive: true, mode: 0o700});
+  const tmp = file + '.' + crypto.randomUUID() + '.tmp';
+  fs.writeFileSync(tmp, text); fs.renameSync(tmp, file);
+  return j;
+}
+async function p3Find(slicer, vendor, type, name) {
+  const root = slicer.profiles;
+  let j = p3Json(path.join(root, vendor, type, name + '.json'));
+  if (j) return j;
+  let sub = p3Sub(p3Json(path.join(root, vendor + '.json')), type, name);
+  if (sub && (j = p3Json(path.join(root, vendor, sub)))) return j;
+  const version = /^\d{1,3}(\.\d{1,4}){1,3}(-[A-Za-z0-9]{1,16})?$/.test(slicer.version || '') ? slicer.version : '';
+  if (!version) return undefined;
+  const cache = path.join(P3_DIR, 'slicer-presets', version, vendor), online = slicer.name === 'OrcaSlicer';
+  const remote = ['v' + version, 'resources', 'profiles'];
+  const index = p3Json(path.join(cache, 'index.json')) || (online ? await p3Download([...remote, vendor + '.json'], 4 << 20, path.join(cache, 'index.json')) : undefined);
+  if (!(sub = p3Sub(index, type, name))) return undefined;
+  return p3Json(path.join(cache, sub)) || (online ? p3Download([...remote, vendor, ...sub.split('/')], 512 << 10, path.join(cache, sub)) : undefined);
+}
+/* The command line needs complete presets: merge each one over everything it inherits or includes. */
+async function p3Preset(slicer, vendor, type, name, seen = new Set()) {
+  if (typeof name !== 'string' || !/^[\w .@()+-]{1,120}$/.test(name) || !/^[A-Za-z0-9][\w -]{0,39}$/.test(vendor)) throw p3Err('bad preset name');
+  if (seen.has(name) || seen.size > 20) throw p3Err('preset inheritance loop: ' + name);
+  seen.add(name);
+  const j = await p3Find(slicer, vendor, type, name);
+  if (!j) throw p3Err(`this slicer has no ${type} preset "${name}"`);
+  let out = j.inherits ? await p3Preset(slicer, vendor, type, j.inherits, seen) : {};
+  for (const inc of j.include || []) out = {...out, ...await p3Preset(slicer, vendor, type, inc, new Set(seen))};
+  out = {...out, ...j}; delete out.inherits; delete out.include;
+  return out;
+}
+const p3Run = (bin, args, opts) => new Promise(resolve => execFile(bin, args, opts, (error, stdout, stderr) => resolve({error, stdout: String(stdout), stderr: String(stderr)})));
+function p3B64(v, what) { const b = Buffer.from(typeof v === 'string' ? v : '', 'base64'); if (!b.length) throw p3Err('no ' + what); return b; }
+async function p3Slice(body) {
+  const slicer = p3Slicer(body.slicer), model = p3B64(body.model, 'model');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glassbox-slice-'));
+  try {
+    const want = body.profile || {}, files = {}, vendor = want.vendor || 'BBL';
+    for (const type of ['machine', 'process', 'filament']) {
+      /* the A1 mini defaults are for Bambu only: another printer's presets must be named, never guessed */
+      if (vendor !== 'BBL' && !want[type]) throw p3Err('this printer needs its own machine, process and filament presets');
+      const j = await p3Preset(slicer, vendor, type, want[type] || P3_PROFILES[type]);
+      j.type = type; j.from = 'system';
+      if (type === 'process') j.curr_bed_type ||= 'Textured PEI Plate';   // the command line's default, Cool Plate, rejects PETG
+      fs.writeFileSync(files[type] = path.join(dir, type + '.json'), JSON.stringify(j));
+    }
+    fs.writeFileSync(path.join(dir, 'model.3mf'), model);
+    const args = ['--load-settings', files.machine + ';' + files.process, '--load-filaments', files.filament,
+      '--slice', '0', '--arrange', '0', '--orient', '0', '--outputdir', dir, '--export-3mf', 'out.gcode.3mf'];
+    if (slicer.name === 'OrcaSlicer') args.push('--datadir', path.join(dir, 'data'));   // leave the person's own Orca settings alone
+    args.push(path.join(dir, 'model.3mf'));
+    const r = await p3Run(slicer.path, args, {cwd: dir, timeout: +(P3_TEST && process.env.GLASSBOX_SLICE_TIMEOUT_MS) || 300000, maxBuffer: 16e6, killSignal: 'SIGKILL'});
+    const log = (r.stdout + r.stderr).split(dir).join('.').slice(-4000);
+    let file; try { file = fs.readFileSync(path.join(dir, 'out.gcode.3mf')); } catch {}
+    if (r.error || !file) return {ok: false, error: r.error && r.error.killed ? 'the slicer took too long and was stopped' : 'the slicer failed', log};
+    return {ok: true, file: file.toString('base64'), estimates: p3Estimates(file), slicer: slicer.name, log};
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+}
+/* a harmless file name with the wanted extension */
+function p3Name(name, ext) {
+  const base = path.basename(String(name || '')).replace(/(\.gcode)?\.(3mf|gcode|stl)$/i, '').replace(/[^A-Za-z0-9_.-]+/g, '_').replace(/^[._-]+/, '').slice(0, 60);
+  return (base || 'print') + ext;
+}
+async function p3Open(body) {
+  const slicer = p3Slicer(), file = p3B64(body.file, 'file');
+  const m = /(\.gcode\.3mf|\.3mf|\.stl)$/i.exec(String(body.name || ''));
+  const dir = fs.mkdtempSync(path.join(SANDBOX, 'open-')), p = path.join(dir, p3Name(body.name, m ? m[1].toLowerCase() : '.3mf'));
+  fs.writeFileSync(p, file);
+  const r = await p3Run((P3_TEST && process.env.GLASSBOX_OPEN_BIN) || '/usr/bin/open', ['-a', slicer.app, p], {timeout: 15000});
+  if (r.error) throw p3Err('could not open ' + slicer.name);
+  return {ok: true};
+}
+
+/* Slicers write the machine into the gcode. A file made for one machine can drive another's head into its frame,
+   so a mismatch is refused. A file that names no machine is the person's own and is left alone. */
+function p3RightPrinter(printer, gcode) {
+  const model = ((/^; *printer_model *= *"?([^"\r\n]+)/m.exec(gcode) || /^; *printer_settings_id *= *"?([^"\r\n]+)/m.exec(gcode) || [])[1] || '').trim();
+  if (!model) return;
+  const mine = printer.kind === 'bambu' && {'030': 'A1 mini', '039': 'A1'}[String(printer.serial).slice(0, 3)];
+  if (/^Bambu Lab/i.test(model) !== (printer.kind === 'bambu') || (mine && !new RegExp('^Bambu Lab ' + mine + '($| 0\\.)', 'i').test(model)))
+    throw p3Err(`this file was sliced for ${model.slice(0, 60)}, not for this printer — nothing was sent`);
+}
+
+/* ── send, start, control ── */
+const P3_BUSY = new Set();   // one send per printer at a time, so two requests cannot both pass the idle check
+async function p3Send(body) {
+  const printer = p3Get(body.id), start = !!body.start;
+  if (start && body.confirm !== true) throw p3Err('starting a print needs confirm:true');
+  const file = p3B64(body.file, 'file');
+  if (P3_BUSY.has(printer.id)) throw p3Err('another upload to this printer is in progress');
+  P3_BUSY.add(printer.id);
+  try {
+    if (start) {
+      const st = await p3Status(printer, true);
+      if (st.state !== 'idle' && st.state !== 'finished') throw p3Err('the printer is not idle (' + st.state + ') — nothing was started');
+    }
+    const zip = p3Unzip(file), gcode = p3Gcode(zip);
+    p3RightPrinter(printer, (gcode ? zip.get(gcode)() : file).toString('utf8'));
+    if (printer.kind === 'bambu') {
+      if (!gcode) throw p3Err('a Bambu printer needs a sliced .gcode.3mf');
+      const name = p3Name(body.name, '.gcode.3mf');
+      await p3Ftps(printer, name, file);
+      if (!start) return {ok: true, started: false, detail: 'uploaded ' + name};
+      const s = await p3Mqtt(printer), subtask = name.replace(/\.gcode\.3mf$/, '');
+      const answer = p3Wait(s, pr => (pr.command === 'project_file' && pr.result !== undefined) || ['PREPARE', 'RUNNING', 'SLICING'].includes(pr.gcode_state), P3_WAIT);
+      s.publish({print: {sequence_id: '0', command: 'project_file', param: gcode,
+        url: (/^(030|039)/.test(printer.serial) ? 'file:///sdcard/' : 'ftp:///') + name, subtask_name: subtask,
+        project_id: '0', profile_id: '0', task_id: '0', subtask_id: '0', bed_type: 'auto', timelapse: false,
+        bed_leveling: true, bed_levelling: true, flow_cali: false, vibration_cali: true, layer_inspect: false, use_ams: false, ams_mapping: ''}});
+      const a = await answer;
+      if (a && !/fail/i.test(String(a.result || ''))) return {ok: true, started: true, detail: 'print started'};
+      return {ok: false, started: false, error: 'start not confirmed', detail: a ? 'the printer rejected the start: ' + String(a.reason || a.result).slice(0, 120)
+        : 'uploaded, but the printer did not confirm the start. Check the printer; on recent firmware LAN Only + Developer Mode must be on.'};
+    }
+    const data = gcode ? zip.get(gcode)() : file, name = p3Name(body.name, '.gcode');
+    let r, started = false;
+    if (printer.kind === 'prusalink') {
+      const headers = {'Content-Type': 'text/x.gcode', Overwrite: '?1', 'Print-After-Upload': start ? '?1' : '?0'};
+      for (const store of ['usb', 'local']) { r = await p3Call(printer, 'PUT', `/api/v1/files/${store}/${name}`, {body: data, headers}); if (r.status !== 404) break; }
+      started = start && r.status < 300;
+    } else {
+      const mark = '----glassbox' + crypto.randomBytes(12).toString('hex');
+      const fields = printer.kind === 'moonraker' ? {root: 'gcodes', print: String(start)} : {select: String(start), print: String(start)};
+      const form = Buffer.concat([Buffer.from(Object.entries(fields).map(([k, v]) => `--${mark}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`).join('')
+        + `--${mark}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: application/octet-stream\r\n\r\n`), data, Buffer.from(`\r\n--${mark}--\r\n`)]);
+      r = await p3Call(printer, 'POST', printer.kind === 'moonraker' ? '/server/files/upload' : '/api/files/local', {body: form, headers: {'Content-Type': 'multipart/form-data; boundary=' + mark}});
+      const j = r.json || {};
+      started = start && r.status < 300 && (printer.kind === 'moonraker' ? (j.print_started ?? (j.result || {}).print_started) === true : j.effectivePrint !== false);
+    }
+    if (r.status >= 300) throw p3Err('the printer refused the upload (HTTP ' + r.status + ')');
+    if (start && !started) return {ok: false, started, error: 'start not confirmed', detail: 'uploaded, but the printer did not start it'};
+    return {ok: true, started, detail: started ? 'print started' : 'uploaded ' + name};
+  } finally { P3_BUSY.delete(printer.id); }
+}
+async function p3Control(body) {
+  const printer = p3Get(body.id), action = String(body.action);
+  if (!['pause', 'resume', 'stop'].includes(action)) throw p3Err('action must be pause, resume or stop');
+  if (printer.kind === 'bambu') {
+    const s = await p3Mqtt(printer), answer = p3Wait(s, pr => pr.command === action && pr.result !== undefined, Math.min(P3_WAIT, 3000));
+    s.publish({print: {sequence_id: '0', command: action, param: ''}});
+    const a = await answer;
+    if (a && /fail/i.test(String(a.result))) throw p3Err('the printer refused to ' + action);
+    return {ok: true};
+  }
+  let r;
+  if (printer.kind === 'moonraker') r = await p3Call(printer, 'POST', '/printer/print/' + (action === 'stop' ? 'cancel' : action));
+  else if (printer.kind === 'octoprint') r = await p3Call(printer, 'POST', '/api/job', {headers: {'Content-Type': 'application/json'},
+    body: Buffer.from(JSON.stringify(action === 'stop' ? {command: 'cancel'} : {command: 'pause', action}))});
+  else {
+    const st = await p3Status(printer);
+    if (st.jobId === undefined) throw p3Err('nothing is printing');
+    const url = '/api/v1/job/' + encodeURIComponent(st.jobId);
+    r = await p3Call(printer, action === 'stop' ? 'DELETE' : 'PUT', action === 'stop' ? url : url + '/' + action);
+  }
+  if (r.status >= 300) throw p3Err('the printer refused to ' + action + ' (HTTP ' + r.status + ')');
+  return {ok: true};
+}
+async function p3Save(body) {
+  const q = body.printer || {}, all = p3Load(), old = q.id ? all.find(x => x.id === String(q.id)) : null;
+  if (q.id && !old) throw p3Err('no such printer');
+  if (!P3_KINDS.includes(q.kind)) throw p3Err('kind must be ' + P3_KINDS.join(', '));
+  const host = String(q.host || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  await p3Resolve(host);
+  const serial = String(q.serial || '').trim();
+  if (q.kind === 'bambu' ? !/^[A-Za-z0-9]{3,40}$/.test(serial) : serial.length > 60) throw p3Err('enter the serial number (letters and digits, from the printer\'s Device page)');
+  const moved = !old || old.host !== host || old.serial !== serial || old.kind !== q.kind;
+  const given = typeof q.secret === 'string' ? q.secret.trim() : '';
+  /* a stored secret is never carried to a different address: repointing a printer needs it typed again */
+  const secret = given || (moved ? '' : old.secret);
+  if (/[\x00-\x1f\x7f]/.test(secret) || secret.length > 200) throw p3Err('the access code or key has invalid characters');
+  if (!secret && q.kind !== 'moonraker') throw p3Err('enter the access code or API key');
+  const p = {id: old ? old.id : crypto.randomBytes(8).toString('hex'), name: String(q.name || q.kind).slice(0, 60), kind: q.kind, host, serial, secret, pins: moved ? {} : old.pins};
+  p3Drop(p.id);
+  p3Store(old ? all.map(x => x.id === p.id ? p : x) : all.concat(p));
+  return {ok: true, id: p.id};
+}
+async function print3d(res, route, body) {
+  const reply = (code, o) => { res.writeHead(code, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}); res.end(JSON.stringify(o)); };
+  try {
+    body = body || {};
+    if (route === 'info') return reply(200, {ok: true, slicers: p3Slicers().map(({name, path, version}) => ({name, path, version: version || ''})),
+      printers: p3Load().map(({id, name, kind, host, serial}) => ({id, name, kind, host, serial}))});
+    if (route === 'save') return reply(200, await p3Save(body));
+    if (route === 'forget') { p3Drop(String(body.id)); p3Store(p3Load().filter(p => p.id !== String(body.id))); return reply(200, {ok: true}); }
+    if (route === 'status') {
+      const printer = p3Get(body.id);
+      try { const {jobId, ...st} = await p3Status(printer); return reply(200, {ok: true, ...st}); }
+      catch (e) { if (!e.p3) throw e; return reply(200, {ok: true, state: 'offline', progress: 0, remainingMin: 0, nozzleC: 0, bedC: 0, file: '', detail: e.message}); }
+    }
+    if (route === 'slice') return reply(200, await p3Slice(body));
+    if (route === 'send') return reply(200, await p3Send(body));
+    if (route === 'control') return reply(200, await p3Control(body));
+    if (route === 'open') return reply(200, await p3Open(body));
+    return reply(404, {ok: false, error: 'unknown endpoint'});
+  } catch (e) {
+    /* only our own messages go back: a stray error could quote a request or the printers file */
+    const msg = e.p3 ? e.message : 'the bridge hit an error (' + (e.code || e.name) + ')';
+    reply(400, {ok: false, error: msg, detail: msg, ...(route === 'send' ? {started: false} : {})});
+  }
+}
+
 /* ── server ───────────────────────────────────────────────────────────────── */
 /* ── Pass 46: attach a terminal on this machine (Ghostty, Warp, Terminal…) to a shell in GlassBox's Linux (Unkernel) ──
    The GlassBox page holds one stream (/uk/host) and runs the shells; `node glassbox-bridge.mjs attach` holds another and
@@ -866,6 +1402,12 @@ const server = http.createServer((req, res) => {
         if (url === '/exec') return execStart(res, body);
         return url === '/exec/input' ? execInput(res, body) : execKill(res, body);
       }
+      /* Pass 66: printers. Every route needs the token. */
+      if (url.startsWith('/print3d/')) {
+        if (!authed(req)) return deny(401, 'not paired — press Connect bridge in GlassBox');
+        return print3d(res, url.slice('/print3d/'.length), body);
+      }
+
       // Anything that touches the filesystem or spawns a process needs the token.
       if (url === '/handoff/read' || url === '/apps') {
         if (!authed(req)) { res.writeHead(401, {'Content-Type': 'application/json'}); return res.end(JSON.stringify({ok: false, error: 'not paired'})); }
