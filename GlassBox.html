@@ -167,7 +167,7 @@ nav.tabs::-webkit-scrollbar{display:none}
   color:var(--ink2);opacity:1}
 .tabgroup .tg-car{display:inline-block;margin-right:4px;opacity:.8}
 .tabgroup .tg-n{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:999px;
-  background:var(--acc);color:#fff;font-size:9px;vertical-align:middle}
+  background:var(--acc);color:var(--acc-ink);font-size:9px;vertical-align:middle}
 .tabmenu{position:fixed;z-index:95;min-width:210px;padding:6px;
   background:var(--panel);border:1px solid var(--edge);border-radius:12px;
   box-shadow:0 14px 40px rgba(0,0,0,.5);font-size:13px}
@@ -1907,7 +1907,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 /* .btn label was #06101f on the light --acc = 4.24:1. White on the darkened
    accent measures 5.24:1. Scoped off .ghost/.good/.danger, which set their
    own ink and would otherwise be clobbered by this higher specificity. */
-:root[data-theme="light"] .btn:not(.ghost):not(.good):not(.danger){color:#fff}
+:root[data-theme="light"] .btn:not(.ghost,.good,.danger,.bad,.small,.on,:disabled){color:var(--on-acc)}
 /* Their fills darkened above; white measures 5.16:1 and 5.21:1 on them. */
 :root[data-theme="light"] .btn.good,
 :root[data-theme="light"] .btn.danger{color:#fff}
@@ -2069,7 +2069,7 @@ tbody tr:hover td{background:color-mix(in srgb,var(--ink) 9%,var(--panel2))}
 .ed3-tools{display:flex;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--edge);
   flex-wrap:wrap}
 .ed3-seg{display:flex;gap:2px;background:var(--bg2);border-radius:9px;padding:2px}
-.ed3-seg .btn.on{background:var(--acc);color:#fff}
+.ed3-seg .btn.on{background:var(--acc);color:var(--acc-ink)}
 .ed3-shell{display:grid;grid-template-columns:210px 1fr 244px;min-height:60vh}
 .ed3-side{border-right:1px solid var(--edge);display:flex;flex-direction:column;min-width:0}
 .ed3-right{border-right:0;border-left:1px solid var(--edge)}
@@ -2080,9 +2080,9 @@ tbody tr:hover td{background:color-mix(in srgb,var(--ink) 9%,var(--panel2))}
 .ed3-row{display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:6px;cursor:pointer;
   font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ed3-row:hover{background:var(--bg2)}
-.ed3-row.on{background:var(--acc);color:#fff}
+.ed3-row.on{background:var(--acc);color:var(--acc-ink)}
 .ed3-row .ty{font-size:10px;color:var(--ink3);margin-left:auto}
-.ed3-row.on .ty{color:#ffffffc0}
+.ed3-row.on .ty{color:inherit;opacity:.85}
 .ed3-view{position:relative;background:#11151f;min-width:0}
 .ed3-view iframe{width:100%;height:100%;min-height:60vh;border:0;display:block}
 .ed3-hint{position:absolute;left:10px;bottom:10px;font:11px var(--mono);color:#93a4c4;
@@ -2850,7 +2850,7 @@ label.field{font-weight:500;color:var(--ink2)}
 .btn{background:var(--acc-fill);color:var(--on-acc);border:0;border-radius:var(--r-ctl);padding:9px 16px;
   font-weight:600;font-size:13.5px;letter-spacing:-.005em;line-height:1.2;
   transition:background .15s,transform .08s,box-shadow .15s,filter .15s;box-shadow:0 1px 0 rgba(255,255,255,.12) inset}
-.btn:hover{filter:none;background:color-mix(in srgb,var(--acc-fill) 88%,#fff)}
+.btn:hover{filter:none;background:color-mix(in srgb,var(--acc-fill) 88%,var(--acc-far,#000))}
 .btn:active{transform:scale(.98)}
 .btn.small{background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc);box-shadow:none;
   padding:6px 12px;font-size:12.5px;border-radius:var(--r-sm)}
@@ -2864,7 +2864,7 @@ label.field{font-weight:500;color:var(--ink2)}
 .btn.good{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good);box-shadow:none}
 .btn:disabled{opacity:.42;transform:none}
 /* The old light theme forced white text on every non-ghost button; tinted buttons need their accent text back. */
-:root[data-theme="light"] .btn.small:not(.ghost):not(.good):not(.danger){color:var(--acc)}
+:root[data-theme="light"] .btn.small:not(.ghost,.good,.danger,.bad,.on,:disabled){color:var(--acc)}
 :root[data-theme="light"] .btn.danger,:root[data-theme="light"] .btn.bad{color:var(--bad)}
 :root[data-theme="light"] .btn.good{color:var(--good)}
 .chip{background:transparent;border:1px solid var(--edge);color:var(--ink2);font-weight:500;padding:5px 12px}
@@ -3110,12 +3110,12 @@ header.top{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1
 :root:not([data-theme="light"]){
   --bg:#000000;--bg2:#0c0c0e;--panel:#0f0f11;--panel2:#1c1c1e;--edge:#2c2c2e;--edge2:#3a3a3c;
   --ink:#f5f5f7;--ink2:#aeaeb2;--ink3:#8e8e93;
-  --glass:color-mix(in srgb,#1c1c1e 74%,transparent);
+  --glass:color-mix(in srgb,var(--panel2) 74%,transparent);
   --glass-rim:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 .5px rgba(255,255,255,.1);
 }
 :root[data-theme="light"]{
   --bg:#f2f2f7;--bg2:#f7f7fa;--panel:#f2f2f7;--panel2:#ffffff;--edge:#e5e5ea;--edge2:#d1d1d6;
-  --glass:color-mix(in srgb,#ffffff 76%,transparent);
+  --glass:color-mix(in srgb,var(--panel2) 76%,transparent);
   --glass-rim:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 .5px rgba(0,0,0,.06);
 }
 /* Line icons converted from emoji: text size, text colour, never a colour glyph */
@@ -4198,6 +4198,47 @@ h2[tabindex="-1"]:focus,h3[tabindex="-1"]:focus{outline:none}
 @media (max-width:899px){.wos[data-wglassy] .wos-win.max{height:calc(100% - 84px)!important}}
 
 </style>
+<style id="ds71">
+/* ═══════════════════ PASS 71 — READABLE IN EVERY THEME, EVERY STATE ═══════════════════
+   --acc-ink is the word colour for anything filled with var(--acc); --on-acc the same for --acc-fill. Both are measured
+   from the theme in ct60Apply. A hard-coded #fff on an accent is a bug: half the accents are light. */
+:root{--acc-ink:#101014;color-scheme:dark}
+:root[data-theme="light"]{--acc-ink:#ffffff;color-scheme:light}
+/* Words on an accent fill */
+.ed3-seg .btn.on,.ed3-row.on,.oui-b-primary{background:var(--acc);color:var(--acc-ink)}
+.ed3-row.on .ty{color:inherit;opacity:.85}
+/* A control that is off is quieter, never invisible: fading the whole button took its word to 1.5:1. */
+.btn:disabled,.btn[aria-disabled="true"]{opacity:1;box-shadow:none;cursor:not-allowed;
+  background:color-mix(in srgb,var(--ink) 5%,transparent);color:color-mix(in srgb,var(--ink3) 82%,var(--panel2))}
+:root .btn:disabled:is(.small,.good,.bad,.danger,.ghost){color:color-mix(in srgb,var(--ink3) 82%,var(--panel2));background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.btn:disabled:hover,:root .btn:disabled:is(.small,.good,.bad,.danger,.ghost,.on):hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+/* On a phone :hover stays on after a tap, so a hover colour is a state people live with. These took the plain button's
+   accent fill under a green (or selected) word: about 1.1:1. */
+.btn.good:hover{background:color-mix(in srgb,var(--good) 24%,transparent)}
+.ed3-seg .btn.on:hover,.btn.small.on:not(.ghost):hover{background:color-mix(in srgb,var(--acc) 90%,var(--acc-far,#000));color:var(--acc-ink)}
+.btn.ghost.on:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.btn.small.on:not(.ghost){background:var(--acc);color:var(--acc-ink)}
+.btn:disabled:active{transform:none}
+.cmp40-send:disabled{opacity:1;background:color-mix(in srgb,var(--ink) 9%,transparent);color:color-mix(in srgb,var(--ink3) 82%,var(--panel2))}
+.locked{opacity:1;filter:saturate(.4)}
+.panel-err b{color:var(--bad)}
+/* 3D editor: one tidy status line; on a phone the numbers scroll instead of leaving "fps" alone on a second line */
+#ed3-stats{white-space:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;scrollbar-width:none;font-variant-numeric:tabular-nums lining-nums}
+#ed3-stats::-webkit-scrollbar{display:none}
+.ed3-tools .chk{color:var(--ink2)}
+/* light / dark / auto */
+.mode71{display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);max-width:100%}
+.mode71 button{border:0;background:transparent;color:var(--ink2);font:600 13px/1 var(--sans);padding:0 16px;min-height:36px;border-radius:999px;cursor:pointer}
+.mode71 button[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
+.read71-out{margin:8px 0 0}
+.read71-bad{outline:2px solid var(--bad)!important;outline-offset:2px}
+.pane-row .pane-t{opacity:1;color:var(--ink3)}
+.gu-tab .gu-n{color:#c3cbe0}
+:root[data-theme="light"] .fav58chip .tg-ico{color:#8a560a}
+.tabs .tabgroup{opacity:1}
+.btn.danger:hover,.btn.bad:hover{background:color-mix(in srgb,var(--bad) 20%,transparent)}
+.btn.ghost.small:hover{color:var(--ink)}
+</style>
 </head>
 <body>
 <div id="app">
@@ -5088,6 +5129,15 @@ h2[tabindex="-1"]:focus,h3[tabindex="-1"]:focus{outline:none}
       </div>
 
       <div class="sub" id="csub-look">
+        <div class="card">
+          <h3>Light or dark</h3>
+          <div class="mode71" role="group" aria-label="Light or dark">
+            <button type="button" data-mode71="light">Light</button><button type="button" data-mode71="dark">Dark</button><button type="button" data-mode71="auto">Auto</button>
+          </div>
+          <p class="help" style="margin-top:8px">Works with every theme and skin: the theme you picked keeps its colours and gets a matching light or dark side. Auto follows this device.</p>
+          <div class="row"><button class="btn ghost small" id="read71-go">Check that every page is readable</button></div>
+          <div class="mini muted read71-out" id="read71-out" role="status"></div>
+        </div>
         <div class="card">
           <h3>🎨 Build any theme</h3>
           <p class="help">Every colour in the app derives from these four numbers, so this reaches every combination rather than offering a list of them. The gallery below is just named points in the same space.</p>
@@ -33546,16 +33596,16 @@ function skinSnapshot(){
 function skinCssEl(){
   let el=document.getElementById('gb-skin');
   if(!el){el=document.createElement('style');el.id='gb-skin';document.head.appendChild(el);}
-  else document.head.appendChild(el);        // keep it last so it wins the cascade
+  else if(document.head.lastElementChild!==el)document.head.appendChild(el);        // keep it last so it wins the cascade
   return el;
 }
-function skinPaint(){skinCssEl().textContent=SKIN.css||'';}
+function skinPaint(){text44(skinCssEl(),tk71Css(SKIN.css||'',(tk71Now(),TK71.twin)));}
 /* Restore a snapshot exactly. Object.assign onto a fresh copy of the defaults, not onto the
    live UI: assigning over the live object would leave any key the snapshot lacks at its
    current (skinned) value, so "undo" would silently keep part of the skin. */
 function skinRestore(snap){
   if(!snap)return false;
-  UI=Object.assign({},UI_DEFAULTS,JSON.parse(JSON.stringify(snap.ui||{})));
+  UI=Object.assign({},UI_DEFAULTS,JSON.parse(JSON.stringify(snap.ui||{})),keep71());   /* pass 71: undoing a look leaves tabs, favourites and layouts as they are now */
   UI.tokens=Object.assign({},UI.tokens||{});
   SKIN.css=snap.css||'';SKIN.active=snap.name&&snap.name!=='Stock'?{name:snap.name}:null;
   saveUI();saveSkin();applyUI();skinPaint();
@@ -33566,9 +33616,9 @@ function skinApply(skin,opts){
   const before=skinSnapshot();
   SKIN.history.unshift(before);SKIN.history=SKIN.history.slice(0,SKIN_MAX_HISTORY);
   const s=skin||{};
-  if(s.mode)UI.theme=s.mode==='light'?'light':'dark';
+  if(s.mode){UI.theme=s.mode==='light'?'light':'dark';UI.themeAuto=false;}
   if(s.tokens&&typeof s.tokens==='object'){
-    UI.tokens=Object.assign({},UI.tokens,s.tokens);
+    UI.tokens=Object.assign({},s.tokens['--bg']&&s.tokens['--ink']?{}:UI.tokens,s.tokens);
     Object.keys(UI.tokens).forEach(k=>{if(!(k in UI_TOKEN_LIST))delete UI.tokens[k];});
   }
   if(s.radius!=null&&Number.isFinite(+s.radius))UI.radius=Math.max(0,Math.min(40,+s.radius));
@@ -33612,8 +33662,7 @@ function skinUndo(){
 }
 function skinStock(){
   SKIN.history.unshift(skinSnapshot());SKIN.history=SKIN.history.slice(0,SKIN_MAX_HISTORY);
-  const keep=UI.profiles;
-  UI=Object.assign({},UI_DEFAULTS,{profiles:keep});
+  UI=Object.assign({},UI_DEFAULTS,keep71());
   UI.tokens={};SKIN.css='';SKIN.active=null;
   store.set('skinPending',null);
   saveUI();saveSkin();applyUI();skinPaint();skinDisarmBar();
@@ -33661,8 +33710,7 @@ function skinBoot(){
     const suspended=skinSnapshot();
     const worth=!!(SKIN.active||SKIN.css||Object.keys(UI.tokens||{}).length);
     if(worth)store.set('skinSuspended',suspended);
-    const keep=UI.profiles;
-    UI=Object.assign({},UI_DEFAULTS,{profiles:keep});UI.tokens={};
+    UI=Object.assign({},UI_DEFAULTS,keep71());UI.tokens={};
     SKIN.css='';SKIN.active=null;
     store.set('skinPending',null);saveUI();saveSkin();applyUI();skinPaint();skinDisarmBar();
     setTimeout(()=>toast(worth?'#noskin — stock appearance. Your skin is saved; “Restore suspended skin” in Design brings it back.'
@@ -70692,7 +70740,9 @@ async function sc59ToolCall(args){
    the token again. So this runs at the one place colours are applied (applyUI): after the theme is set, each text
    token is measured against the theme's own surfaces and, only when it falls short, moved in lightness just far enough
    to read — hue and saturation are kept, so the theme still looks like itself. A custom theme gets the same guard. */
-const CT60_TEXT={'--ink':7,'--ink2':4.5,'--ink3':4.5,'--acc':4.5,'--acc2':3,'--good':3,'--warn':3,'--bad':3,'--raw':3,'--sum':3,'--enc':3};
+const CT60_TEXT={'--ink':7,'--ink2':4.5,'--ink3':4.5,'--acc':4.5,'--acc2':4.5,'--good':4.5,'--warn':4.5,'--bad':4.5,'--raw':4.5,'--sum':4.5,'--enc':4.5};
+/* pass 71: buttons, chips and tags put these words on a wash of the same colour; the wash counts as a surface */
+const CT71_TINT={'--acc':.24,'--good':.22,'--warn':.22,'--bad':.22};
 const CT60_BG=['--bg','--bg2','--panel','--panel2'];
 /* PURE. [r,g,b] from #rgb, #rrggbb, rgb() or hsl(); null for anything else (a colour-mix is left to the browser). */
 function ct60Rgb(s){
@@ -70709,9 +70759,10 @@ const ct60Lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/
 function ct60Ratio(a,b){const x=ct60Lum(a),y=ct60Lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
 /* PURE. The colour, moved in lightness (away from the surfaces) until it reaches `target` against every one of them.
    Returns null when it already does — the common case, and the guarantee that a readable theme is never touched. */
-function ct60Fit(fg,bgs,target){
+function ct60Fit(fg,bgs,target,tint){
   if(!fg||!bgs.length)return null;
-  const worst=c=>Math.min(...bgs.map(b=>ct60Ratio(c,b)));
+  const wash=(c,b)=>[0,1,2].map(i=>c[i]*tint+b[i]*(1-tint));
+  const worst=c=>Math.min(...bgs.map(b=>tint?Math.min(ct60Ratio(c,b),ct60Ratio(c,wash(c,b))):ct60Ratio(c,b)));
   if(worst(fg)>=target)return null;
   const light=bgs.reduce((n,b)=>n+ct60Lum(b),0)/bgs.length>.18;      // dark text on light surfaces, or the reverse
   const [h,s,l0]=ct60Hsl(fg);
@@ -70724,19 +70775,29 @@ const CT60={set:new Set(),last:'',fixed:{}};
 function ct60Apply(){
   const de=document.documentElement;
   /* applyUI runs on every tab switch; the colours only change with the theme, its tokens or the background effect */
-  const key=[UI.readable===false?0:1,de.getAttribute('data-theme'),de.getAttribute('data-fx'),UI.themeName||'',JSON.stringify(UI.tokens||{})].join('|');
+  const TK=tk71Now();
+  const key=[UI.readable===false?0:1,de.getAttribute('data-theme'),de.getAttribute('data-fx'),UI.themeName||'',JSON.stringify(TK)].join('|');
   if(key===CT60.last){CT60.set.forEach(k=>{if(de.style.getPropertyValue(k)!==CT60.fixed[k])de.style.setProperty(k,CT60.fixed[k]);});return CT60.fixed;}
   CT60.last=key;
-  CT60.set.forEach(k=>{if(!(UI.tokens||{})[k])de.style.removeProperty(k);});CT60.set.clear();CT60.fixed={};
+  CT60.set.forEach(k=>{if(!TK[k])de.style.removeProperty(k);else de.style.setProperty(k,TK[k]);});CT60.set.clear();CT60.src=TK;CT60.fixed={};
+  chrome71();
   if(UI.readable===false)return CT60.fixed;
   const cs=getComputedStyle(de),get=k=>cs.getPropertyValue(k).trim();
   const bgs=CT60_BG.map(k=>ct60Rgb(get(k))).filter(Boolean);
   if(!bgs.length)return CT60.fixed;
+  const mix71=(a,b,n)=>[0,1,2].map(i=>a[i]*n+b[i]*(1-n)),ink71=ct60Rgb(get('--ink')),acc71=ct60Rgb(get('--acc')),washes=[];
+  bgs.forEach(b=>{if(ink71)washes.push(mix71(ink71,b,.09));if(acc71)washes.push(mix71(acc71,b,.16));});
   Object.entries(CT60_TEXT).forEach(([k,t])=>{
     const fg=ct60Rgb(get(k));if(!fg)return;
-    const c=ct60Fit(fg,bgs,t);if(!c)return;
+    const c=ct60Fit(fg,/^--ink/.test(k)?bgs.concat(washes):bgs,t,CT71_TINT[k]);if(!c)return;
     const v='rgb('+c.join(',')+')';de.style.setProperty(k,v);CT60.set.add(k);CT60.fixed[k]=v;
   });
+  /* pass 71: words on an accent fill, measured from the accent; and a theme that brings its own accent gets its own
+     main buttons instead of the default blue ones. */
+  const put=(k,v)=>{de.style.setProperty(k,v);CT60.set.add(k);CT60.fixed[k]=v;};
+  const acc=ct60Rgb(get('--acc'));
+  if(acc){put('--acc-ink',tk71On(acc));if(TK['--acc']){put('--acc-fill',tk71Hex(acc));put('--on-acc',tk71On(acc));}
+    put('--acc-far',tk71On(TK['--acc']?acc:ct60Rgb(get('--acc-fill'))||acc)==='#ffffff'?'#000000':'#ffffff');}
   return CT60.fixed;
 }
 
@@ -72183,6 +72244,178 @@ document.addEventListener('change',e=>{const id=e.target&&e.target.id;if(!id)ret
 document.addEventListener('focusin',e=>{if(e.target&&/^(set-loops-|fin64-)/.test(e.target.id||''))loops64Panel();});
 setTimeout(()=>{try{loops64Panel();}catch(_){}},1500);
 
+/* ═══════════════════ PASS 71 — A THEME IS ONE THING, NOT TWO HALVES ═══════════════════
+   Two screenshots from a phone wearing the Editorial look showed (1) a selected button that was a blank red pill and
+   (2) dark bars with dark words over a light page. Pass 60's contrast sweep had reported zero unreadable text.
+
+   (2) is the bigger one. A theme is stored as a mode (UI.theme) plus a set of colours (UI.tokens). The light/dark switch
+   changed only the mode, so every theme except the two built-in ones kept its light page and light-page ink while
+   everything keyed on the mode (the bars, buttons, shadows, selected states) went dark. Measured over the 39 presets and
+   8 skins: up to 11,000 unreadable runs per theme after one tap on the switch.
+
+   So the colours now follow the mode. When the stored colours belong to the other mode, tk71Now() answers with their
+   counterpart: the same hues on the other kind of surface. Nothing stored changes, so switching back is exact. */
+/* PURE. Is this set of colours a dark one? true / false, or null when it says nothing about surfaces. */
+function tk71Dark(tokens){
+  const t=tokens||{};
+  for(const k of ['--bg','--panel2','--panel','--bg2']){const c=ct60Rgb(t[k]);if(c)return ct60Lum(c)<.18;}
+  const ink=ct60Rgb(t['--ink']);return ink?ct60Lum(ink)>.4:null;
+}
+/* PURE. #rrggbb for anything ct60Rgb can read. */
+const tk71Hex=c=>{const v=Array.isArray(c)?c:ct60Rgb(c);return v?'#'+v.slice(0,3).map(n=>Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0')).join(''):'';};
+/* Lightness of each surface and text token, for the two kinds of page. */
+const TK71_L={
+  dark:{'--bg':5,'--bg2':8,'--panel':9,'--panel2':12.5,'--edge':21,'--edge2':31,'--ink':94,'--ink2':76,'--ink3':62},
+  light:{'--bg':97,'--bg2':94,'--panel':98,'--panel2':100,'--edge':87,'--edge2':75,'--ink':10,'--ink2':29,'--ink3':41}};
+/* PURE. The same theme on the other kind of page: surfaces and text swap ends, accents keep their hue and are moved only
+   as far as they must to be readable there. A black-and-white, hard-edged theme stays hard-edged. */
+function tk71Twin(tokens){
+  const t=tokens||{},from=tk71Dark(t);if(from==null)return Object.assign({},t);
+  const to=from?'light':'dark',L=TK71_L[to],out={};
+  const bg=ct60Rgb(t['--bg'])||ct60Rgb(t['--panel2'])||(from?[0,0,0]:[255,255,255]),edge=ct60Rgb(t['--edge']);
+  const hard=!!edge&&ct60Ratio(edge,bg)>=10;
+  const [bh,bs]=ct60Hsl(bg);
+  Object.keys(t).forEach(k=>{
+    const c=ct60Rgb(t[k]);if(!c){out[k]=t[k];return;}
+    if(!(k in L))return;
+    const [h,s,l]=ct60Hsl(c),grey=s<4||l<2||l>98;   // near black or white a hue is rounding noise: borrow the page's
+    let S=grey?bs:s,H=grey?bh:h,lv=L[k];
+    if(/^--ink/.test(k))S=Math.min(S,18);else S=Math.min(S,to==='dark'?26:36)*(to==='dark'?.8:1);
+    if(hard){if(/^--edge/.test(k))lv=to==='dark'?100:7;if(k==='--ink'||k==='--ink2')lv=to==='dark'?100:0;if(k==='--bg'||k==='--bg2'||k==='--panel')lv=to==='dark'?0:100;if(!grey||to==='dark')S=Math.min(S,6);}
+    out[k]=tk71Hex(ct60FromHsl(H,S,lv));});
+  const surf=['--bg','--bg2','--panel','--panel2'].map(k=>ct60Rgb(out[k])).filter(Boolean);
+  if(!surf.length)surf.push(to==='dark'?[14,15,19]:[245,245,247]);
+  Object.keys(t).forEach(k=>{if(k in out)return;const c=ct60Rgb(t[k]);if(!c){out[k]=t[k];return;}
+    const f=ct60Fit(c,surf,4.5);out[k]=tk71Hex(f||c);});
+  return out;
+}
+const TK71={src:'',mode:'',out:null,twin:false};
+/* The colours to paint with now: the stored ones, or their counterpart when they belong to the other mode. */
+function tk71Now(){
+  const mode=UI.theme==='light'?'light':'dark',src=JSON.stringify(UI.tokens||{});
+  if(TK71.src===src&&TK71.mode===mode)return TK71.out;
+  const d=tk71Dark(UI.tokens),twin=d!=null&&d!==(mode==='dark');
+  Object.assign(TK71,{src,mode,twin,out:twin?tk71Twin(UI.tokens):Object.assign({},UI.tokens)});
+  return TK71.out;
+}
+/* What applyUI writes: those colours with the last contrast fixes already in, so applying the same look twice writes
+   nothing (it used to put every fixed colour back to its faint value and then fix it again, on every tab switch). */
+function tk71Paint(){
+  const now=tk71Now();
+  return CT60.src===now&&CT60.set.size?Object.assign({},now,Object.fromEntries(Object.entries(CT60.fixed).filter(([k])=>k in UI_TOKEN_LIST))):now;
+}
+/* PURE. Words on top of a filled colour: white where white reads, else near-black, else black. One of them always
+   reaches 4.5:1. */
+function tk71On(fill){
+  const c=Array.isArray(fill)?fill:ct60Rgb(fill);if(!c)return'#ffffff';
+  return ct60Ratio([255,255,255],c)>=4.5?'#ffffff':ct60Ratio([16,16,20],c)>=4.5?'#101014':'#000000';
+}
+/* PURE. A skin's own CSS may paint fixed background colours (Sunset's gradient). On the other kind of page those are
+   mirrored in lightness too; text colours and shadows are left to the tokens. */
+function tk71Css(css,twin){
+  let s=String(css||'');
+  /* The Editorial rule was drawn as a border on a rounded card, which tapers into two black horns at the corners. */
+  s=s.replace(/border-top:3px solid var\(--ink\)!important;box-shadow:none!important\}/g,
+    'border-top:3px solid var(--ink)!important;box-shadow:none!important;border-top-left-radius:0!important;border-top-right-radius:0!important}');
+  if(!twin)return s;
+  return s.replace(/(background(?:-image|-color)?\s*:)([^;}]*)/gi,(m,p,v)=>p+v.replace(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi,x=>{
+    const c=ct60Rgb(x);if(!c)return x;const [h,sat,l]=ct60Hsl(c);return tk71Hex(ct60FromHsl(h,Math.min(sat,60),100-l*.9));}));
+}
+/* Light / dark, by hand. A colour picker edit made while the counterpart is showing edits what is on screen. */
+function tk71Mode(mode,opts){
+  const o=opts||{};UI.themeAuto=!!o.auto;UI.theme=mode==='light'?'light':'dark';
+  saveUI();applyUI();
+  if(typeof renderCustomise==='function'&&$('#cz-themes'))renderCustomise();
+}
+function tk71Edit(k,v){
+  if(tk71Now()&&TK71.twin)UI.tokens=Object.assign({},TK71.out);
+  UI.tokens[k]=v;UI.themeName='custom';
+  /* Painting the page itself dark in a light theme means "make this a dark theme", not "undo my colour". */
+  const d=tk71Dark(UI.tokens);if(d!=null&&/^--(bg|panel2?|bg2)$/.test(k))UI.theme=d?'dark':'light';
+  saveUI();applyUI();
+}
+/* Follow the device. Off unless asked for; any tap on the light/dark switch turns it off again. */
+const mq71=()=>{try{return matchMedia('(prefers-color-scheme: dark)');}catch(_){return null;}};
+function tk71Auto(on){
+  const q=mq71();UI.themeAuto=!!on;
+  if(on&&q)UI.theme=q.matches?'dark':'light';
+  saveUI();applyUI();if(typeof renderCustomise==='function'&&$('#cz-themes'))renderCustomise();
+}
+function tk71Boot(){
+  const q=mq71();if(!q)return;
+  const f=()=>{if(!UI.themeAuto)return;const m=q.matches?'dark':'light';if(UI.theme!==m){UI.theme=m;saveUI();applyUI();}};
+  if(q.addEventListener)q.addEventListener('change',f);else if(q.addListener)q.addListener(f);
+  f();
+}
+/* What a skin or "Back to stock" may change: how the app looks. Never which tabs are shown, favourites, names, order or
+   saved layouts, which it used to reset as well. */
+const LOOK71=['fx','fxReduce','userCss','theme','themeAuto','themeName','tokens','seed','density','scale','radius','font','mono','motion','readable'];
+const keep71=()=>{const o={};Object.keys(UI).forEach(k=>{if(!LOOK71.includes(k))o[k]=UI[k];});return o;};
+/* The browser's own bar takes the page's colour, and native controls (menus, date pickers, scrollbars) take the mode. */
+function chrome71(){
+  const de=document.documentElement,c=getComputedStyle(de).getPropertyValue('--bg').trim(),h=tk71Hex(c);
+  if(h)document.querySelectorAll('meta[name="theme-color"]').forEach(m=>attr43(m,'content',h));
+}
+/* ── The readability check, in the app ──
+   Judges every element with words of its own in the open section and the bars around it, against what is really behind
+   it. The same rule the release check uses (dev/pass71/pw/audit71-core.js), kept small. */
+function read71Scan(min){
+  const lim=min||3,view=document.querySelector('.view.active'),roots=[view,$('header.top'),$('#subnav39'),$('#dock36'),$('nav.tabs')].filter(Boolean);
+  const par=s=>{let m;if(!s||s==='transparent')return[0,0,0,0];
+    if((m=s.match(/^rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+))?/)))return[+m[1],+m[2],+m[3],m[4]==null?1:+m[4]];
+    if((m=s.match(/^color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)(?:\s*\/\s*([\d.e-]+))?/)))return[m[1]*255,m[2]*255,m[3]*255,m[4]==null?1:+m[4]];
+    return null;};
+  const over=(t,u)=>[0,1,2].map(i=>t[i]*t[3]+u[i]*(1-t[3])).concat(1);
+  const memo=new Map(),base=ct60Rgb(getComputedStyle(document.documentElement).getPropertyValue('--bg'))||[255,255,255];
+  const info=el=>{if(!el||el===document.body||el===document.documentElement)return{bg:base.concat(1),op:1};if(memo.has(el))return memo.get(el);
+    const u=info(el.parentElement),cs=getComputedStyle(el),c=par(cs.backgroundColor),r={bg:c&&c[3]>0?over(c,u.bg):u.bg,op:u.op*(cs.opacity===''?1:+cs.opacity),cs,img:/url\(|gradient/.test(cs.backgroundImage||'')||(u.img&&!(c&&c[3]>.98))};
+    memo.set(el,r);return r;};
+  const out=[];let n=0;
+  roots.forEach(root=>root.querySelectorAll('*').forEach(el=>{
+    if(el.closest('iframe,svg,canvas,script,style,option,.wos,[data-contrast-sample]'))return;
+    let own='';el.childNodes.forEach(x=>{if(x.nodeType===3&&x.nodeValue.trim())own+=x.nodeValue.trim()+' ';});if(!own)return;
+    const b=el.getBoundingClientRect();if(b.width<2||b.height<2)return;
+    const x=info(el);if(!x.cs||x.img||x.op<.05||x.cs.visibility==='hidden')return;
+    const f=par(x.cs.color);if(!f||!f[3])return;n++;
+    const r=ct60Ratio(over([f[0],f[1],f[2],f[3]*x.op],x.bg),x.bg);
+    if(r<lim&&!el.closest(':disabled,[aria-disabled="true"]'))out.push({text:own.trim().slice(0,40),ratio:+r.toFixed(2),el});
+  }));
+  return{checked:n,bad:out};
+}
+/* PURE. Every pair of colours a theme must keep readable, for one set of tokens. [name, ratio, needed] for each that fails. */
+function read71Tokens(tokens){
+  const g=k=>ct60Rgb(tokens[k]),bad=[],surf=CT60_BG.filter(k=>g(k));
+  Object.entries(CT60_TEXT).forEach(([k,need])=>{let c=g(k);if(!c||!surf.length)return;
+    const bgs=surf.map(g);c=ct60Fit(c,bgs,need,CT71_TINT[k])||c;
+    const w=Math.min(...bgs.map(b=>ct60Ratio(c,b)));if(w<need-.05)bad.push([k,+w.toFixed(2),need]);
+    if(k==='--acc'){const r=ct60Ratio(ct60Rgb(tk71On(c)),c);if(r<4.5)bad.push(['on --acc',+r.toFixed(2),4.5]);}});
+  return bad;
+}
+function mode71Render(){
+  const now=UI.themeAuto?'auto':UI.theme==='light'?'light':'dark';
+  $$('[data-mode71]').forEach(b=>attr43(b,'aria-pressed',String(b.dataset.mode71===now)));
+}
+function mode71Init(){
+  $$('[data-mode71]').forEach(b=>b.onclick=()=>b.dataset.mode71==='auto'?tk71Auto(true):tk71Mode(b.dataset.mode71));
+  const g=$('#read71-go');if(g)g.onclick=()=>read71Show(true);
+  mode71Render();
+}
+/* The check for a person: this page, or every page in turn. Says how many words it looked at and names what it found. */
+async function read71Show(all){
+  const out=$('#read71-out'),say=t=>{if(out)text44(out,t);};
+  const here=currentView(),views=all?REGISTRY.tabs.filter(t=>!tabHidden(t.id)).map(t=>t.id):[here];
+  let n=0;const bad=[];
+  for(const v of views){
+    if(all){say('Checking '+(views.indexOf(v)+1)+' of '+views.length+'…');go(v);await new Promise(r=>setTimeout(r,60));}
+    const r=read71Scan(3);n+=r.checked;r.bad.forEach(b=>bad.push(Object.assign({view:v},b)));
+  }
+  if(all)go(here);
+  const words=n.toLocaleString()+' pieces of text checked'+(all?' on '+views.length+' pages':'')+': ';
+  const msg=bad.length?words+bad.length+' hard to read. First: “'+bad[0].text+'” ('+bad[0].view+', '+bad[0].ratio+':1).':words+'all readable.';
+  say(msg);if(!all||!out)toast(msg,5200);
+  if(!all)bad.slice(0,40).forEach(b=>{b.el.classList.add('read71-bad');setTimeout(()=>b.el.classList.remove('read71-bad'),6000);});
+  return{checked:n,bad:bad.map(b=>({view:b.view,text:b.text,ratio:b.ratio}))};
+}
 /* ═══════════════════ ASSISTANT — the front door ═══════════════════
    A ChatGPT/Codex-shaped surface over everything already in this app. It is deliberately a
    FRONT END, not a new engine: every message runs through the same streamComplete, the same
@@ -76363,10 +76596,10 @@ function renderCzTokens(){
       return '#'+p.slice(0,3).map(n=>Math.max(0,Math.min(255,n|0)).toString(16).padStart(2,'0')).join('');}
     return '#888888';};
   host.innerHTML=Object.entries(UI_TOKEN_LIST).map(([k,label])=>
-    `<label class="tokrow"><input type="color" data-tok="${k}" value="${hex(UI.tokens[k]||cs.getPropertyValue(k))}">
+    `<label class="tokrow"><input type="color" data-tok="${k}" value="${tk71Hex(tk71Now()[k])||hex(cs.getPropertyValue(k))}">
      <span>${esc(label)}<i class="tk">${esc(k)}</i></span></label>`).join('');
   host.querySelectorAll('[data-tok]').forEach(i=>i.oninput=()=>{
-    UI.tokens[i.dataset.tok]=i.value;UI.themeName='custom';saveUI();applyUI();});
+    tk71Edit(i.dataset.tok,i.value);});
 }
 function renderCzProfiles(){
   const host=$('#cz-profiles');if(!host)return;
@@ -76394,7 +76627,7 @@ function renderCzProfiles(){
 function renderCustomise(){
   renderCzTabs();renderCzCards($('#cz-filter')?$('#cz-filter').value:'');
   renderCzCount();renderCzThemes();renderCzGenerator();renderCzTokens();renderCzProfiles();
-  renderCzFx();renderCssVersions();
+  renderCzFx();renderCssVersions();mode71Render();
   const d=$('#cz-density');
   if(d){d.innerHTML=['compact','comfortable','spacious'].map(k=>
     `<button class="btn ${UI.density===k?'':'ghost'} small" data-dens="${k}">${k}</button>`).join('');
@@ -76615,7 +76848,10 @@ function paletteItems(){
   items.push({kind:'action',title:'Web reader tool for agents: '+(READER36.on?'on — turn off':'off — turn on'),sub:'Tools',
     run:()=>{READER36.on=!READER36.on;store.set('reader36',{on:READER36.on});toast('Web reader tool '+(READER36.on?'on':'off'),2400);}});
   items.push({kind:'action',title:'Toggle light / dark',sub:'Appearance',
-    run:()=>{UI.theme=UI.theme==='dark'?'light':'dark';saveUI();applyUI();renderCustomise();}});
+    run:()=>tk71Mode(UI.theme==='dark'?'light':'dark')});
+  items.push({kind:'action',title:UI.themeAuto?'Stop following this device\u2019s light / dark':'Follow this device\u2019s light / dark automatically',sub:'Appearance',
+    run:()=>{tk71Auto(!UI.themeAuto);toast(UI.themeAuto?'Following this device\u2019s light and dark':'Light and dark are yours to set',2600);}});
+  items.push({kind:'action',title:'Check that this page is readable',sub:'Appearance',run:()=>read71Show()});
   items.push({kind:'action',title:'Export all settings',sub:'Customise',run:()=>downloadJSON('glassbox-ui.json',UI)});
   return items;
 }
@@ -79215,7 +79451,7 @@ const UI_FX={
 const UI_DEFAULTS={
   fx:'glass',fxReduce:true,userCss:'',
   hiddenTabs:[],hiddenCards:[],tabOrder:[],foldedGroups:[],groupOrder:[],
-  theme:'dark',tokens:{},density:'comfortable',scale:1,radius:14,
+  theme:'dark',themeAuto:false,tokens:{},density:'comfortable',scale:1,radius:14,
   font:'system',mono:'system',motion:true,
   showTabIcons:true,showTabLabels:true,stickySubnav:true,profile:'standard',profiles:{},
   /* Chrome sizing. null means "use the stylesheet default", so an untouched install renders
@@ -79551,8 +79787,9 @@ function applyUI(){
   attr43(de,'data-theme',UI.theme==='light'?'light':'dark');
   settings.theme=UI.theme;
   // colour tokens
-  Object.entries(UI.tokens).forEach(([k,v])=>{if(v)css44(de,k,v);});
-  Object.keys(UI_TOKEN_LIST).forEach(k=>{if(!UI.tokens[k])cssDel44(de,k);});
+  const TK71N=tk71Paint();   /* pass 71: the stored colours, or their counterpart when the mode was switched */
+  Object.entries(TK71N).forEach(([k,v])=>{if(v)css44(de,k,v);});
+  Object.keys(UI_TOKEN_LIST).forEach(k=>{if(!TK71N[k])cssDel44(de,k);});
   // Number.isFinite, not truthiness: radius 0 is a legitimate setting and `0||14` ate it,
   // so the one square-corner value on a 0–26 slider silently rendered rounded.
   css44(de,'--radius',(Number.isFinite(+UI.radius)?+UI.radius:14)+'px');
@@ -79638,6 +79875,7 @@ function applyUI(){
   const active=$('.view.active');
   if(active){const id=active.id.replace(/^view-/,'');if(tabHidden(id))go(firstVisibleTab());}
   try{applyTabPos();shellApply36();}catch(_){}
+  if(typeof SKIN!=='undefined'&&SKIN.css)skinPaint();   /* a skin's fixed backgrounds follow the mode */
   try{ct60Apply();}catch(e){console.warn('[ct60]',e);}   /* pass 60: no theme leaves text unreadable */
 }
 const UI_TOKEN_LIST={
@@ -79744,6 +79982,7 @@ THEME_SEEDS.forEach(([id,label,hue,accent,sat,mode,pop])=>{
 });
 function applyThemePreset(id){
   const t=UI_THEMES[id];if(!t)return;
+  UI.themeAuto=false;
   UI.theme=t.base;UI.tokens=Object.assign({},t.tokens);UI.themeName=id;
   if(t.seed)UI.seed=Object.assign({},t.seed);
   saveUI();applyUI();
@@ -79751,7 +79990,7 @@ function applyThemePreset(id){
 /* The generator: every combination, not a list of them. */
 function applyGeneratedTheme(seed){
   UI.seed=Object.assign({hue:220,accent:260,sat:18,mode:'dark',pop:70,contrast:1},UI.seed||{},seed||{});
-  UI.theme=UI.seed.mode;UI.tokens=makeTheme(UI.seed);UI.themeName='custom';
+  UI.themeAuto=false;UI.theme=UI.seed.mode;UI.tokens=makeTheme(UI.seed);UI.themeName='custom';
   saveUI();applyUI();
 }
 /* Presets that switch whole feature groups off at once. */
@@ -88883,7 +89122,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='b99bfd998a59bc2d';
+const APP_BUILD='44cb30ebff433bdf';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -92842,8 +93081,7 @@ async function boot(){
     const g=e.target.closest('.tabgroup');
     if(g){tabGroupToggle(g.dataset.tabgroup);return;}
     const t=e.target.closest('.tab[data-view]');if(t)go(t.dataset.view);};   /* pass 58: favourites have their own handler */
-  $('#themeBtn').onclick=()=>{UI.theme=UI.theme==='dark'?'light':'dark';
-    saveUI();applyUI();if(typeof renderCustomise==='function'&&$('#cz-themes'))renderCustomise();};
+  $('#themeBtn').onclick=()=>tk71Mode(UI.theme==='dark'?'light':'dark');
   // ⌘K / Ctrl-K anywhere, and ? for help when not typing
   document.addEventListener('keydown',e=>{
     const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')||
@@ -92941,6 +93179,7 @@ async function boot(){
   bootSafe(gfx54AltBoot);
   bootSafe(cs55Boot);
   bootSafe(upd57Boot);
+  bootSafe(tk71Boot,mode71Init);
   bootSafe(pane57Boot);
   bootSafe(fav58Init,ui59Boot,ld59Boot,lc60Boot);
   cx59Boot().catch(e=>console.warn('[cx59] boot',e));
@@ -93414,6 +93653,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     skinStock,skinPaint,skinArmBar,skinDisarmBar,skinBoot,skinDiff,skinFromBrief,skinUnwind,
     skinSuspended,skinRestoreSuspended,
     SKIN_PRESETS,SKIN_SCHEMA,renderDesign,initDesign,dsHeroArt,
+    tk71Dark,tk71Twin,tk71Now,tk71On,tk71Hex,tk71Css,tk71Mode,tk71Edit,tk71Auto,TK71,keep71,LOOK71,CT60_TEXT,CT71_TINT,read71Scan,read71Tokens,read71Show,
     buildRegistry,applyUI,applyThemePreset,applyGeneratedTheme,makeTheme,hsl,THEME_SEEDS,
     renderCzThemes,renderCzGenerator,renderCzTokens,renderCzFx,renderCssVersions,cssSnapshot,
     UI_FX,get CSS_VERSIONS(){return CSS_VERSIONS},

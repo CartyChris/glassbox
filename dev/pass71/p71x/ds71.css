@@ -1,0 +1,39 @@
+/* ═══════════════════ PASS 71 — READABLE IN EVERY THEME, EVERY STATE ═══════════════════
+   --acc-ink is the word colour for anything filled with var(--acc); --on-acc the same for --acc-fill. Both are measured
+   from the theme in ct60Apply. A hard-coded #fff on an accent is a bug: half the accents are light. */
+:root{--acc-ink:#101014;color-scheme:dark}
+:root[data-theme="light"]{--acc-ink:#ffffff;color-scheme:light}
+/* Words on an accent fill */
+.ed3-seg .btn.on,.ed3-row.on,.oui-b-primary{background:var(--acc);color:var(--acc-ink)}
+.ed3-row.on .ty{color:inherit;opacity:.85}
+/* A control that is off is quieter, never invisible: fading the whole button took its word to 1.5:1. */
+.btn:disabled,.btn[aria-disabled="true"]{opacity:1;box-shadow:none;cursor:not-allowed;
+  background:color-mix(in srgb,var(--ink) 5%,transparent);color:color-mix(in srgb,var(--ink3) 82%,var(--panel2))}
+:root .btn:disabled:is(.small,.good,.bad,.danger,.ghost){color:color-mix(in srgb,var(--ink3) 82%,var(--panel2));background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.btn:disabled:hover,:root .btn:disabled:is(.small,.good,.bad,.danger,.ghost,.on):hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+/* On a phone :hover stays on after a tap, so a hover colour is a state people live with. These took the plain button's
+   accent fill under a green (or selected) word: about 1.1:1. */
+.btn.good:hover{background:color-mix(in srgb,var(--good) 24%,transparent)}
+.ed3-seg .btn.on:hover,.btn.small.on:not(.ghost):hover{background:color-mix(in srgb,var(--acc) 90%,var(--acc-far,#000));color:var(--acc-ink)}
+.btn.ghost.on:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.btn.small.on:not(.ghost){background:var(--acc);color:var(--acc-ink)}
+.btn:disabled:active{transform:none}
+.cmp40-send:disabled{opacity:1;background:color-mix(in srgb,var(--ink) 9%,transparent);color:color-mix(in srgb,var(--ink3) 82%,var(--panel2))}
+.locked{opacity:1;filter:saturate(.4)}
+.panel-err b{color:var(--bad)}
+/* 3D editor: one tidy status line; on a phone the numbers scroll instead of leaving "fps" alone on a second line */
+#ed3-stats{white-space:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;scrollbar-width:none;font-variant-numeric:tabular-nums lining-nums}
+#ed3-stats::-webkit-scrollbar{display:none}
+.ed3-tools .chk{color:var(--ink2)}
+/* light / dark / auto */
+.mode71{display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);max-width:100%}
+.mode71 button{border:0;background:transparent;color:var(--ink2);font:600 13px/1 var(--sans);padding:0 16px;min-height:36px;border-radius:999px;cursor:pointer}
+.mode71 button[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
+.read71-out{margin:8px 0 0}
+.read71-bad{outline:2px solid var(--bad)!important;outline-offset:2px}
+.pane-row .pane-t{opacity:1;color:var(--ink3)}
+.gu-tab .gu-n{color:#c3cbe0}
+:root[data-theme="light"] .fav58chip .tg-ico{color:#8a560a}
+.tabs .tabgroup{opacity:1}
+.btn.danger:hover,.btn.bad:hover{background:color-mix(in srgb,var(--bad) 20%,transparent)}
+.btn.ghost.small:hover{color:var(--ink)}

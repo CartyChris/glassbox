@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GlassBox Jet self-check</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;margin:16px;background:#fff;color:#111}h1{font-size:20px}button{font:600 15px system-ui;padding:10px 16px;margin:0 8px 8px 0;border-radius:10px;border:1px solid #888;background:#eee;color:#111}
+pre{white-space:pre-wrap;font:12px/1.45 ui-monospace,Menlo,monospace;background:#f4f4f6;padding:10px;border-radius:8px}iframe{border:1px solid #999;border-radius:12px;background:#888}.shots{display:flex;gap:16px;align-items:flex-start}figure{margin:0}figcaption{font-weight:600;margin:0 0 6px}</style>
+<div id="ui"><h1>GlassBox Jet self-check</h1><p>Opens this build of the app in a phone-sized frame and checks it. Nothing leaves this page.</p>
+<p><button id="go">Check every look</button><button id="quick">Check four looks</button><button id="gaunt">Run the self-test</button><button id="lay">Check the layout</button><button id="perf">Measure speed</button></p><p id="st" role="status">Ready.</p><pre id="out"></pre></div>
+<div class="shots" id="host"></div>
+<script>
+/* Pass 71. Runs the readability, self-test and layout checks inside a real browser, phones included.
+   #shot=1&skin=editorial&flip=0&view=three&sub=edit&w=390&h=844[&base=<commit>]  shows frames side by side instead. */
+const H=new URLSearchParams(location.hash.slice(1)),$=s=>document.querySelector(s),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const APP='../../index.html';let core='';
+const say=t=>{$('#st').textContent=t;},log=t=>{$('#out').textContent+=t+'\n';};
+async function frame(o){
+  const f=document.createElement('iframe');f.width=o.w||390;f.height=o.h||844;
+  const fig=document.createElement('figure');if(o.cap){const c=document.createElement('figcaption');c.textContent=o.cap;fig.append(c);}fig.append(f);$('#host').append(fig);
+  try{const k='gb.onboarding';if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify({done:true}));}catch(e){}
+  if(o.base){const r=await fetch('https://raw.githubusercontent.com/CartyChris/glassbox/'+o.base+'/index.html',{signal:AbortSignal.timeout(60000)});
+    f.src=URL.createObjectURL(new Blob([await r.text()],{type:'text/html'}));}
+  else f.src=APP;
+  await new Promise(r=>f.onload=r);const w=f.contentWindow;
+  for(let i=0;i<150&&!(w.__gb&&w.document.querySelector('.view.active'));i++)await wait(100);
+  await wait(900);return{f,w,rm:()=>fig.remove()};
+}
+function look(w,o){w.__o=o;w.eval(`(()=>{const o=__o;skinStock();skinDisarmBar();if(o.skin)skinApply(SKIN_PRESETS[o.skin],{confirm:false});else if(o.theme)applyThemePreset(o.theme);
+  if(o.flip){UI.theme=UI.theme==='dark'?'light':'dark';}if(o.fx)UI.fx=o.fx;applyUI();})()`);}
+async function nav(w,v,sub){w.eval('go('+JSON.stringify(v)+')');await wait(250);if(sub){const b=w.document.querySelector('#view-'+v+' [data-tsub="'+sub+'"],#view-'+v+' [data-sub="'+sub+'"],#view-'+v+' [data-csub="'+sub+'"]');if(b)b.click();await wait(400);}}
+async function audit(filter){
+  core=core||await(await fetch('pw/audit71-core.js',{signal:AbortSignal.timeout(20000)})).text();
+  const W=+(H.get('w')||390),{w,rm}=await frame({w:W});w.eval(core);
+  const tabs=w.eval(`[...new Set([...document.querySelectorAll('section.view[id^="view-"]')].map(s=>s.id.slice(5)))]`);
+  for(const t of tabs){say('Drawing '+t);try{w.eval('go('+JSON.stringify(t)+')');}catch(e){}await wait(30);}
+  w.eval(`(()=>{const s=document.createElement('style');s.textContent='*,*::before,*::after{transition:none!important;animation:none!important}';document.head.appendChild(s)})()`);
+  let combos=w.eval(`(()=>{const o=[];for(const k of Object.keys(SKIN_PRESETS))for(const f of [0,1])o.push({skin:k,flip:f});for(const k of Object.keys(UI_THEMES))for(const f of [0,1])o.push({theme:k,flip:f});return JSON.stringify(o)})()`);combos=JSON.parse(combos).filter(filter);
+  let total=0;const by=new Map();
+  for(const [i,c] of combos.entries()){const nm=(c.skin||c.theme)+(c.flip?' (other side)':'');say((i+1)+' of '+combos.length+': '+nm);look(w,c);await wait(60);
+    const a=w.__audit71({min:4.5}).filter(x=>!x.dis),b=w.__auditStates71({min:4}).filter(x=>!x.dis);total+=a.length+b.length;
+    for(const x of [...a,...b]){const k=x.state+' '+x.sig;if(!by.has(k))by.set(k,Object.assign({n:0,nm},x));by.get(k).n++;}await wait(0);}
+  rm();[...by].sort((a,b)=>a[1].ratio-b[1].ratio).slice(0,30).forEach(([k,x])=>log(x.ratio+' ×'+x.n+' '+k+' “'+x.text+'” '+x.fg+' on '+x.bg+' @'+x.nm));
+  say((total?'FAIL':'PASS')+' readability: '+combos.length+' looks × '+tabs.length+' sections, '+total+' pieces of text below the line');
+}
+async function gauntlet(){let t='';for(const W of [390,1200]){const {w,rm}=await frame({w:W,h:W>800?800:844});const r=w.__gb.gauntletRun();rm();t+=(r.failed?'FAIL ':'PASS ')+(r.total-r.failed)+'/'+r.total+' at '+W+' · ';r.results.filter(x=>!x.ok).forEach(x=>log(W+' '+x.id+': '+(x.detail||x.error||'').toString().slice(0,200)));}say('Self-test '+t);}
+async function layout(){
+  let bad=0,n=0;for(const W of [320,375,390,430]){const {w,rm}=await frame({w:W});const tabs=w.eval(`REGISTRY.tabs.filter(t=>!tabHidden(t.id)).map(t=>t.id)`);
+    for(const t of tabs){say(W+' '+t);w.eval('go('+JSON.stringify(t)+')');await wait(70);n++;
+      const r=w.eval(`(()=>{const v=document.querySelector('.view.active');if(!v)return'no view';const o=[];if(document.documentElement.scrollWidth>innerWidth+1)o.push('page '+document.documentElement.scrollWidth);if(v.scrollWidth>v.clientWidth+1)o.push('view '+v.scrollWidth+'>'+v.clientWidth);return o.join(', ')})()`);
+      if(r){bad++;log(W+' '+t+': '+r);}}rm();}
+  say((bad?'FAIL':'PASS')+' layout: '+n+' screens, '+bad+' wider than the phone');}
+async function perf(){const out=[];for(const base of [H.get('base')||'9db642a',null,H.get('base')||'9db642a',null]){const t0=performance.now(),{w,rm}=await frame({base});const boot=performance.now()-t0-900;
+    const r=w.eval(`(()=>{const T=REGISTRY.tabs.filter(t=>!tabHidden(t.id)).map(t=>t.id);T.forEach(t=>go(t));const a=performance.now();for(let i=0;i<2;i++)T.forEach(t=>{go(t);document.body.offsetHeight;});const b=performance.now();for(let i=0;i<20;i++)applyUI();const c=performance.now();return [(b-a)/T.length/2,(c-b)/20]})()`);
+    rm();out.push((base?'before':'after')+': open '+Math.round(boot)+' ms, switch page '+r[0].toFixed(1)+' ms, apply look '+r[1].toFixed(2)+' ms');log(out.at(-1));}say('Speed measured');}
+$('#go').onclick=()=>audit(()=>true).catch(e=>say('ERROR '+e.message));$('#quick').onclick=()=>audit(c=>['editorial','sunset','forest','dark'].includes(c.skin||c.theme)).catch(e=>say('ERROR '+e.message));
+$('#gaunt').onclick=()=>gauntlet().catch(e=>say('ERROR '+e.message));$('#lay').onclick=()=>layout().catch(e=>say('ERROR '+e.message));$('#perf').onclick=()=>perf().catch(e=>say('ERROR '+e.message));
+if(H.get('shot'))(async()=>{$('#ui').hidden=true;const o={skin:H.get('skin'),theme:H.get('theme'),flip:+H.get('flip')||0,fx:H.get('fx')};const w=+(H.get('w')||390),h=+(H.get('h')||844);
+  for(const b of (H.get('base')?[H.get('base'),null]:[null])){const x=await frame({w,h,base:b,cap:H.get('base')?(b?'Before':'After'):''});look(x.w,o);await nav(x.w,H.get('view')||'home',H.get('sub'));if(H.get('js'))x.w.eval(H.get('js'));}document.title='shots ready';})();
+</script></html>
