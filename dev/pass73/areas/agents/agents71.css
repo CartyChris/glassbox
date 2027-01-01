@@ -1,0 +1,14 @@
+<style id="agents71">
+.back71{border-color:color-mix(in srgb,var(--acc) 45%,var(--edge))}
+.back71 .b71-t{margin:0 0 6px;font-weight:600;overflow-wrap:anywhere}
+.back71 .btn,#relay-stop71,#run71-stop{min-height:44px}
+.fc71-says{margin:8px 0 0;color:var(--ink);overflow-wrap:anywhere}
+.fc71-doc{white-space:pre-wrap;overflow-wrap:anywhere}
+.fc-item>.row>b{min-width:0;overflow-wrap:anywhere}
+@media (max-width:640px){
+  #view-factory :is(#fc-mode,#fc-size,#fc-build,#fc-review,#fc-task,#fc-steer){flex:1 1 100%!important;min-width:0;max-width:100%}
+  #view-factory :is(.btn,.fc-item .btn){min-height:44px}
+  .fc-item>.row>b{flex:1 1 100%}
+  #hist-list .btn{min-height:40px}
+}
+</style>

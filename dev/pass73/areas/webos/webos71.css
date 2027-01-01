@@ -1,0 +1,175 @@
+<style id="webos71">
+/* ═══ PASS 71 — WebOS: words that can be read in every theme, windows that work under a thumb ═══
+   Muted text used to be made with opacity, so it took whatever was behind it, and each surface inherited the ink of the
+   desktop. Now every surface carries its own two inks: --w-ink for words and --w-ink2 for quieter words. */
+.wos{--w-ink:#e8ecf6;--w-ink2:#b9c2d4;--w-tint:rgba(255,255,255,.055);--w-tint2:rgba(255,255,255,.1);--w-line:rgba(255,255,255,.17);
+  --w-bad:#ffa3ad;--w-field:rgba(0,0,0,.34);--w-on:#a9f0ff;--w-acc:#67e8f9;--w-name:transparent;--w-halo:0 1px 3px rgba(0,0,0,.85)}
+.wos:is([data-wtheme=platinum],[data-wtheme=aqua],[data-wtheme=win95],[data-wtheme=vista],[data-wtheme=solar],[data-wtheme=paper],[data-wtheme=amiga],[data-wtheme=luna],[data-wtheme=liquid]){
+  --w-ink:#14172b;--w-ink2:#454c5f;--w-tint:rgba(20,23,43,.045);--w-tint2:rgba(20,23,43,.09);--w-line:rgba(20,23,43,.24);
+  --w-bad:#a81f2c;--w-field:#fff;--w-on:#0b4a86;--w-acc:#1a66c9}
+.wos[data-wtheme=solar]{--w-ink:#073642;--w-ink2:#3f565d}
+.wos:is([data-wtheme=phosphor],[data-wtheme=matrix]){--w-ink:#b6ff3b;--w-ink2:#93cf33;--w-tint:rgba(182,255,59,.06);--w-tint2:rgba(182,255,59,.12);--w-line:rgba(182,255,59,.28);--w-on:#d8ff94;--w-acc:#b6ff3b}
+/* panels that float over the desktop are dark in every theme but two, whatever the theme's own ink is */
+.wos :is(.wos-notifpanel,.wos-start,.wos-pal,.wos-petbubble,.wos-toast,.wos-widgets){
+  --w-ink:#eef2fb;--w-ink2:#bcc5d6;--w-tint:rgba(255,255,255,.055);--w-tint2:rgba(255,255,255,.11);--w-line:rgba(255,255,255,.18);--w-bad:#ffa3ad;--w-field:rgba(0,0,0,.34);--w-on:#a9f0ff;color:var(--w-ink)}
+.wos[data-wtheme=liquid] :is(.wos-notifpanel,.wos-start,.wos-pal,.wos-petbubble,.wos-toast,.wos-widgets),.wos[data-wdock=taskbar] .wos-start{
+  --w-ink:#14172b;--w-ink2:#3f4657;--w-tint:rgba(20,23,43,.05);--w-tint2:rgba(20,23,43,.1);--w-line:rgba(20,23,43,.24);--w-bad:#a81f2c;--w-field:#fff;--w-on:#0b4a86;color:var(--w-ink)}
+.wos .wos-win,.wos .wos-body{color:var(--w-ink)}
+.wos :is(.wos-desc,.wos-note,.wos-none,.wos-empty,.wos-lbl,.wos-tag,.wos-nt,.wos-clearn,.wos-wsub){opacity:1;color:var(--w-ink2)}
+.wos :is(.wos-pad h3,.wos-srow i,.wos-frow i,.wos-extra i,.wos-card i,.wos-palitem i,.wos-notif i,.wos-toast i,.wos-sw i,.wos-cal b,.wos-wd h4,.wos-wclock span,.wos-wrow i,.wos-s56b h4,.wos-s56c i,.wos-s56c p,.wos-s56hero p,.wos-mong i,.wos-mong h3){opacity:1;color:var(--w-ink2)}
+.wos .wos-pad h3 .wos-desc{text-transform:none;letter-spacing:0}
+.wos :is(.wos-s56note,.wos-x,.wos-clock,.wos-quota,.wos-petname){opacity:1}
+.wos .wos-s56h nav button{opacity:1;color:var(--w-ink2)}.wos .wos-s56h nav button.on{color:var(--w-ink)}
+.wos .wos-notif.read{opacity:1}.wos .wos-notif.read b{color:var(--w-ink2);font-weight:600}
+.wos :is(.wos-frow,.wos-srow,.wos-card,.wos-extra,.wos-chip,.wos-day){background:var(--w-tint);border-color:var(--w-line)}
+.wos .wos-btn:not(.primary):not(.danger){background:var(--w-tint2);border-color:var(--w-line)}
+.wos :is(.wos-btn,.wos-chip,.wos-card):hover{border-color:var(--w-acc)}
+.wos .wos-btn.danger{background:var(--w-tint2);border-color:var(--w-bad);color:var(--w-bad)}
+.wos .wos-s56c p.bad{color:var(--w-bad)}
+/* #wos-root: the app's own rule for text boxes (five classes strong) painted them in the app's colours, light boxes with light words in a dark theme */
+#wos-root :is(.wos-in,.wos-calcd,[data-w56savermin]){background:var(--w-field);border-color:var(--w-line);color:var(--w-ink)}
+#wos-root .wos-in:focus{border-color:var(--w-acc);box-shadow:0 0 0 1px var(--w-acc)}
+.wos .wos-in::placeholder,.wos input::placeholder{color:var(--w-ink2);opacity:1}
+.wos .wos-notes::placeholder{color:#5c5a50;opacity:1}
+.wos .wos-in option{background:#fff;color:#14172b}
+.wos .wos-sw{border-color:var(--w-line)}.wos .wos-sw.on{border-color:var(--w-acc);box-shadow:0 0 0 1px var(--w-acc)}.wos .wos-sw.on i{color:var(--w-ink);font-weight:700}
+.wos .wos-stabs button{border-color:var(--w-line)}.wos .wos-stabs button.on{background:var(--w-tint2);border-color:var(--w-acc);color:var(--w-on);font-weight:700}
+.wos .wos-extra.on{border-color:var(--w-acc);background:var(--w-tint2)}
+.wos .wos-day.today{background:#67e8f9;color:#06101c}
+.wos .wos-drop{border-color:var(--w-acc)}
+.wos .wos-browbar{background:var(--w-tint)}
+#wos-root .wos-termin .wos-in{background:rgba(255,255,255,.07);color:#dff7ff;border-color:rgba(255,255,255,.2)}
+.wos .wos-badge{background:#c8193c}
+.wos .wos-fcount{background:#1b2030;color:#fff}
+.wos .wos-s56i.mono{background:#1b2030;color:#cfe3ff}
+.wos .wos-quota.warn{background:#ffd79a;color:#3a2500}
+.wos[data-wglassy] .wos-dockb,.wos.g-tiles .wos-glyph,.wos .wos-s56i:not(.mono){background:linear-gradient(160deg,hsl(var(--h,220) 82% var(--l71,50%)),hsl(calc(var(--h,220) + 34) 78% var(--m71,38%)))}
+.wos .wos-petbody{color:#04121a}.wos .wos-pet[data-mood=alarmed] .wos-petbody{background:radial-gradient(circle at 34% 30%,hsl(0 90% 78%),hsl(0 78% 60%))}
+
+/* names on the desktop: a plate behind them wherever the wallpaper can be too bright (or is the person's own picture) */
+.wos .wos-name,.wos .wos-petname{text-shadow:var(--w-halo);background:var(--w-name);border-radius:6px;padding:0 5px}
+.wos:is([data-wtheme=solar],[data-wtheme=paper],[data-wtheme=platinum],[data-wtheme=liquid]){--w-halo:none}
+.wos[data-wtheme=liquiddark]{--w-name:rgba(6,8,22,.4)}
+.wos[data-wtheme=liquidclear]{--w-name:rgba(6,8,22,.52)}
+.wos[data-wtheme=luna]{--w-name:rgba(4,20,70,.66);--w-halo:none}
+.wos[data-wtheme=gnome]{--w-name:rgba(6,8,22,.3)}
+.wos[data-wtheme=win95]{--w-name:#006060;--w-halo:none}
+.wos:is([data-wtheme=win95],[data-wtheme=luna],[data-wtheme=amiga]) :is(.wos-name,.wos-petname){color:#fff}
+.wos[data-wtheme=liquid] .wos-petname{color:#14172b}
+.wos .wos-desk[style*="url("] :is(.wos-name,.wos-petname){color:#fff;background:rgba(6,8,22,.66);text-shadow:none}
+.wos .wos-desk[style*="url("] .wos-icon>.wos-glyph{filter:none}
+.wos:not(.g-tiles) .wos-desk[style*="url("] .wos-icon>.wos-glyph{color:#fff;background:rgba(6,8,22,.66);border-radius:12px;padding:5px 9px}
+.wos[data-wtheme=aqua]{background:linear-gradient(180deg,#3b74c4,#17407f);color:#fff}
+.wos[data-wtheme=vista]{background:linear-gradient(180deg,#2a74ab,#0e2d5a);color:#fff}
+
+/* title bars and the strip at the top */
+.wos[data-wtheme=platinum] .wos-bar :is(b,.wos-x){background:#dcdcdc;color:#000;padding:1px 8px}
+.wos[data-wtheme=win95] .wos-bar{background:linear-gradient(90deg,#000080,#0e6cab)}
+.wos[data-wtheme=aqua] .wos-dock{color:#10131f}
+.wos[data-wtheme=paper] .wos-dock{color:#f3efe7}
+.wos[data-wtheme=paper] .wos-dockb{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.1)}
+.wos:is([data-wtheme=solar],[data-wtheme=aqua]):not([data-wglassy]) .wos-dockb{border-color:rgba(7,54,66,.25);background:rgba(255,255,255,.55)}
+.wos[data-wtheme=vista] .wos-menubar{color:#fff}
+.wos:is([data-wtheme=solar],[data-wtheme=aqua],[data-wtheme=platinum],[data-wtheme=amiga]):not([data-wglassy]) .wos-quota{background:rgba(20,23,43,.08)}
+.wos:is([data-wtheme=solar],[data-wtheme=aqua],[data-wtheme=platinum],[data-wtheme=amiga]):not([data-wglassy]) .wos-mb:hover{background:rgba(20,23,43,.1)}
+
+/* glass: a dark pane under the shine, so white words read over the brightest part of the wallpaper */
+.wos[data-wglassy]:not([data-wtheme=liquid]):not([data-wtheme=gnome]) .wos-menubar{color:#f4f6fd;
+  background:linear-gradient(180deg,rgba(255,255,255,calc(var(--g-a) * .35 + .04)),rgba(255,255,255,calc(var(--g-a) * .35))),rgba(12,14,30,.84)}
+.wos[data-wglassy]:not([data-wtheme=liquid]):not([data-wtheme=gnome]):not([data-wdock=taskbar]) .wos-dock{color:#f4f6fd}
+.wos[data-wglassy]:not([data-wtheme=liquid]) .wos-wd{
+  background:linear-gradient(180deg,rgba(255,255,255,calc(var(--g-a) * .35 + .04)),rgba(255,255,255,calc(var(--g-a) * .35))),rgba(12,14,30,.84)}
+.wos:not([data-wglassy]) .wos-wd{background:rgba(12,14,30,.86)}
+.wos[data-wtheme=liquid] .wos-wd{background:rgba(255,255,255,.74)}.wos[data-wtheme=liquid] .wos-wbar{background:rgba(20,23,43,.16)}
+.wos[data-wtheme=liquid][data-wglassy] .wos-menubar{background:linear-gradient(180deg,rgba(255,255,255,calc(var(--g-a) + .07)),rgba(255,255,255,var(--g-a))),rgba(255,255,255,.3)}
+.wos[data-wglassy]:not([data-wtheme=liquid]) :is(.wos-pal,.wos-notifpanel),.wos[data-wglassy]:not([data-wtheme=liquid]):not([data-wdock=taskbar]) .wos-start{background:rgba(18,20,34,.93)}
+.wos[data-wtheme=liquid] :is(.wos-start,.wos-pal,.wos-notifpanel){background:rgba(250,251,255,.94)}
+.wos[data-wtheme=liquid] .wos-petbubble{background:rgba(255,255,255,.97);border-color:rgba(20,23,43,.16)}
+.wos[data-wglassy]:not([data-wtheme=liquid]) .wos-win{background:rgba(20,22,34,.74)}
+.wos[data-wglassy]:is([data-wtheme=platinum],[data-wtheme=aqua],[data-wtheme=win95],[data-wtheme=vista],[data-wtheme=solar],[data-wtheme=paper],[data-wtheme=amiga],[data-wtheme=luna]) .wos-win{background:rgba(246,248,253,.9);color:var(--w-ink)}
+.wos[data-wglassy]:is([data-wtheme=platinum],[data-wtheme=aqua],[data-wtheme=win95],[data-wtheme=vista],[data-wtheme=solar],[data-wtheme=paper],[data-wtheme=amiga],[data-wtheme=luna]) .wos-body{background:rgba(255,255,255,.72)}
+.wos[data-wglassy]:is([data-wtheme=platinum],[data-wtheme=aqua],[data-wtheme=win95],[data-wtheme=vista],[data-wtheme=solar],[data-wtheme=paper],[data-wtheme=amiga],[data-wtheme=luna]) .wos-bar{
+  color:var(--w-ink);text-shadow:none;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.25));border-bottom:1px solid rgba(20,23,43,.12)}
+.wos[data-wglassy][data-wtheme=platinum] .wos-bar :is(b,.wos-x){background:none;color:var(--w-ink)}
+.wos[data-wtheme=liquid][data-wglassy] .wos-win{background:rgba(255,255,255,.72)}
+
+.wos[data-wglassy][data-wdock=taskbar] .wos-start{background:#e9ebf2}
+.wos[data-wglassy][data-wdock=taskbar] .wos-dockb{background:#1f2536;border:1px solid rgba(255,255,255,.3);color:#fff}
+.wos[data-wtheme=luna] .wos-start-btn{background:linear-gradient(180deg,#35803a,#256f2a 50%,#1c5f20)}
+
+.wos[data-wtheme=luna]:not([data-wglassy])[data-wdock=taskbar] .wos-dockb:not(.on){background:linear-gradient(180deg,#2f6ddc,#2457c4)}
+
+/* ten themes had a name, a swatch and an icon pack, and no colours of their own: every one of them looked like Aurora */
+.wos[data-wtheme=sunset]{--w-acc:#fb9a6b;--w-on:#ffd3b8;background:radial-gradient(120% 70% at 50% 108%,#8a3a1d,transparent 62%),linear-gradient(170deg,#210c18,#4a1730 58%,#6a2433)}
+.wos[data-wtheme=sunset] .wos-win{background:#25101c;border-color:#7a3347}.wos[data-wtheme=sunset] .wos-bar{background:linear-gradient(90deg,#4a1730,#6a2c2c);color:#ffe3d3}.wos[data-wtheme=sunset] .wos-body{background:#1d0c16}
+.wos[data-wtheme=forest]{--w-acc:#4ade80;--w-on:#b6f5cb;background:radial-gradient(90% 60% at 20% 0,#14532d,transparent 62%),linear-gradient(160deg,#071b15,#0d3324)}
+.wos[data-wtheme=forest] .wos-win{background:#0b231a;border-color:#22593f}.wos[data-wtheme=forest] .wos-bar{background:#10362a;color:#d9fbe5}.wos[data-wtheme=forest] .wos-body{background:#08190f}
+.wos[data-wtheme=ocean]{--w-acc:#38bdf8;--w-on:#bfe8ff;background:radial-gradient(90% 70% at 70% 0,#0c4a6e,transparent 64%),linear-gradient(180deg,#0a2540,#06172b)}
+.wos[data-wtheme=ocean] .wos-win{background:#0a2036;border-color:#1f5276}.wos[data-wtheme=ocean] .wos-bar{background:#0e3252;color:#d8f0ff}.wos[data-wtheme=ocean] .wos-body{background:#071728}
+.wos[data-wtheme=candy]{--w-acc:#f9a8d4;--w-on:#ffd9ec;background:radial-gradient(80% 60% at 20% 10%,#7e2f6d,transparent 62%),linear-gradient(150deg,#23102f,#4b2370)}
+.wos[data-wtheme=candy] .wos-win{background:#2b1540;border-color:#8a4f9e}.wos[data-wtheme=candy] .wos-bar{background:linear-gradient(90deg,#6b2a63,#4f2a7c);color:#ffe9f5}.wos[data-wtheme=candy] .wos-body{background:#211030}
+.wos[data-wtheme=graphite]{--w-acc:#d4d4d8;--w-on:#fafafa;background:linear-gradient(180deg,#26262a,#09090b)}
+.wos[data-wtheme=graphite] .wos-win{background:#18181b;border-color:#3f3f46;border-radius:9px}.wos[data-wtheme=graphite] .wos-bar{background:#27272a;color:#f4f4f5}.wos[data-wtheme=graphite] .wos-body{background:#131316}
+.wos[data-wtheme=nord]{--w-acc:#88c0d0;--w-on:#d5eef5;--w-ink2:#c3ccdb;--w-bad:#ffb9c1;background:linear-gradient(160deg,#2e3440,#3b4252)}
+.wos[data-wtheme=nord] .wos-win{background:#2e3440;border-color:#4c566a}.wos[data-wtheme=nord] .wos-bar{background:#3b4252;color:#eceff4}.wos[data-wtheme=nord] .wos-body{background:#2b303b}
+.wos[data-wtheme=dracula]{--w-acc:#bd93f9;--w-on:#ead9ff;--w-ink2:#c3c6d8;background:linear-gradient(160deg,#282a36,#3a2f52)}
+.wos[data-wtheme=dracula] .wos-win{background:#282a36;border-color:#6272a4}.wos[data-wtheme=dracula] .wos-bar{background:#343746;color:#f8f8f2}.wos[data-wtheme=dracula] .wos-body{background:#21222c}
+.wos[data-wtheme=gruvbox]{--w-acc:#fabd2f;--w-on:#ffe39a;--w-ink:#f2e5c0;--w-ink2:#cdbd98;background:linear-gradient(160deg,#282828,#3c3228)}
+.wos[data-wtheme=gruvbox] .wos-win{background:#282828;border-color:#665c54;border-radius:6px}.wos[data-wtheme=gruvbox] .wos-bar{background:#3c3836;color:#fbf1c7}.wos[data-wtheme=gruvbox] .wos-body{background:#1d2021}
+.wos[data-wtheme=synth]{--w-acc:#ff71ce;--w-on:#ffd0ef;background:repeating-linear-gradient(90deg,rgba(255,43,214,.13) 0 1px,transparent 1px 44px),linear-gradient(180deg,#1a0a3a,#4a1259 68%,#6b1d52)}
+.wos[data-wtheme=synth] .wos-win{background:#1e0c3c;border-color:#b0389a}.wos[data-wtheme=synth] .wos-bar{background:linear-gradient(90deg,#5a1570,#30186e);color:#ffe3f8}.wos[data-wtheme=synth] .wos-body{background:#150829}
+.wos[data-wtheme=matrix]{--w-ink:#8dff9f;--w-ink2:#5fd176;--w-acc:#00ff41;--w-on:#c9ffd3;--w-tint:rgba(0,255,65,.05);--w-tint2:rgba(0,255,65,.11);--w-line:rgba(0,255,65,.28);color:#8dff9f;font-family:var(--mono);
+  background:repeating-linear-gradient(90deg,rgba(0,255,65,.07) 0 1px,transparent 1px 18px),linear-gradient(180deg,#000,#021a08)}
+.wos[data-wtheme=matrix] .wos-win{background:#020a04;border:1px solid #0b6b24;border-radius:3px}.wos[data-wtheme=matrix] .wos-bar{background:#04200c;color:#a8ffb5}.wos[data-wtheme=matrix] .wos-body{background:#010501}
+.wos[data-wglassy]:is([data-wtheme=sunset],[data-wtheme=forest],[data-wtheme=ocean],[data-wtheme=candy],[data-wtheme=graphite],[data-wtheme=nord],[data-wtheme=dracula],[data-wtheme=gruvbox],[data-wtheme=synth],[data-wtheme=matrix]) .wos-bar{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03))}
+
+/* the floating dock covered the last rows of a window that fills the desktop (a phone had this already) */
+.wos[data-wglassy] .wos-win.max{height:calc(100% - 84px)!important}
+
+/* a drag must not be swallowed by the page inside a window */
+.wos.drag71 iframe{pointer-events:none}
+.wos .wos-bar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+.wos .wos-bar>*:not(b){flex-shrink:0}.wos .wos-bar>span[style]{flex:1 1 0!important}
+/* small parts of the windows' new views */
+.wos-song71{display:flex;gap:8px;align-items:center}.wos-song71>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wos .wos-song71.on{border-color:var(--w-acc);background:var(--w-tint2)}
+.wos-shot71{padding:8px}.wos-thumb71{display:grid;place-items:center;width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:rgba(0,0,0,.28)}
+.wos-thumb71 :is(img,video){width:100%;height:100%;object-fit:contain;display:block}
+.wos-shot71 b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wos-calcd{text-overflow:clip}
+.wos-arcade>.wos-frame{flex:1 1 0;min-height:0}
+.plug71-badge{background:transparent;border:1px solid currentColor;font-weight:700}
+
+/* fingers: three window buttons you can hit, a corner you can hold, text boxes that do not make iOS zoom */
+@media (max-width:899px),(pointer:coarse){
+  .wos .wos-bar{gap:4px;padding:2px 6px}
+  .wos .wos-dots{gap:0}
+  .wos .wos-dots .wd{width:42px;height:42px;border:0;border-radius:12px;background:transparent!important;position:relative;box-shadow:none}
+  .wos .wos-dots .wd::before{content:"";position:absolute;inset:10px;border-radius:50%;background:#28c840;border:1px solid rgba(0,0,0,.28)}
+  .wos .wos-dots .wd.close::before{background:#ff6a61}.wos .wos-dots .wd.min::before{background:#febc2e}
+  .wos .wos-dots .wd::after{position:absolute;inset:0;display:grid;place-items:center;font:700 14px/1 system-ui,sans-serif;color:#1b1206}
+  .wos .wos-dots .wd.close::after{content:"\00d7"}.wos .wos-dots .wd.min::after{content:"\2212"}.wos .wos-dots .wd.max::after{content:"\25a1";font-size:12px}
+  .wos .wos-x{min-width:36px;min-height:42px;font-size:16px}
+  .wos .wos-btn{min-height:40px;padding:8px 13px;font-size:13px}
+  .wos .wos-chip{min-height:36px;padding:6px 13px;font-size:12.5px}
+  .wos .wos-stabs button,.wos .wos-s56h nav button{min-height:40px;padding:7px 13px;font-size:13px}
+  .wos :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){font-size:16px}
+  .wos .wos-store56 .wos-s56h input[data-w56q][type=search]{font-size:16px}
+  .wos .wos-calcd{font-size:27px}
+  .wos :is(.wos-in,select.wos-in){min-height:42px}
+  .wos .wos-calck .wos-btn{font-size:19px}
+  .wos .wos-chk,.wos .wos-extra{min-height:42px}
+  .wos :is(.wos-desc,.wos-note,.wos-frow i,.wos-extra i,.wos-card i,.wos-palitem i,.wos-s56c i,.wos-s56c p){font-size:12.5px}
+  .wos .wos-frow{flex-wrap:wrap}.wos .wos-frow>b{min-width:0;overflow-wrap:anywhere}
+  .wos .r-se{width:34px;height:34px;right:0;bottom:0;border-radius:12px 0 12px 0;touch-action:none}
+  .wos .r-se::after{content:"";position:absolute;right:7px;bottom:7px;width:12px;height:12px;border-right:3px solid var(--w-ink2);border-bottom:3px solid var(--w-ink2);border-radius:0 0 4px 0}
+  .wos .wos-rz{touch-action:none}.wos .r-s{height:12px}.wos .r-e,.wos .r-w{width:12px}
+  .wos .wos-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+  .wos .wos-smain{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .wos .wos-studio{overflow:auto;grid-template-rows:auto auto minmax(360px,1fr) auto}
+  .wos .wos-notifpanel{width:auto;left:10px}
+  .wos[data-wdock=taskbar] .wos-dockb{height:38px;font-size:13px}.wos .wos-start-btn{min-height:38px}
+}
+</style>

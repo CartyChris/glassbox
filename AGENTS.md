@@ -135,6 +135,20 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 73 (dev/pass73; one folder per area in `areas/`, each with `it.cjs`): work that survives, and the joins between areas.
+  - Long lists (`SPILL54.keys`) live in IndexedDB under a key per project (`spillAt71`). Never move or copy them by hand on a project switch. Nothing may be
+    written over a list that could not be read. Limits come from `keepMax71`.
+  - Studio: call `wsSave()` after any change to `WS.files` from outside the editor; that is what makes a version in History (`sv71Note`). Several files into one
+    page go through `inline71`, never a string replace (a `$&` in code is changed by one).
+  - A broken model call keeps its words and its cost: `holdPartial71`, `carry71`, `cost71Lost`. The person sees one Continue, on the message. Do not add another.
+  - Every model call is in `FLIGHT71` (Stop everything, keep the screen on, the spending limit). A new way to call a model must be too.
+  - A chat's turn keeps its own model and its own Stop (`CH_RUN71`). Never read the model of the chat on screen for work in the background.
+  - "Send to" destinations return the selector of what received it, and `goTo(view,sel,why,true)` does not draw the page again.
+  - New data a person can lose goes in `BACKUP71` or `BODY71`, or the backup's promise is broken. Nothing that can hold a key goes in.
+  - Downloads: `downloadText(name, text, type)`.
+  - WebOS text uses the two solid inks of its surface, never opacity. Its own contrast check is `areas/webos/aud71.js`.
+  - The 3D Editor draws on change: a new command that alters the picture must wake it.
+  - Checks: `pw/preserve73.cjs` (nothing missing), `pw/upgrade73.cjs` (a full profile forward, back, forward).
 - Pass 72 (dev/pass72, holds pass 63 too): pictures in every mode (`ids59` on a chat message → `att63` → `att63Wire` at the model
   door), MagicPath renewal (`mp63*`, store key `gb.mp63`), reference pictures for Juice-1 (`LD63`, `juice63Body`), and the fixes the
   review of 63 + 71 found.

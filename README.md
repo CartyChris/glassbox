@@ -133,6 +133,14 @@ in, how to prove nothing broke, and how to ship. Per-pass rules are in [`AGENTS.
 
 ## What the latest passes added
 
+**Nothing you make gets lost, and every main area does more (pass 73).** Answers, drafts, paintings, relays and agent jobs survive a
+lost connection, a locked phone or a reload, and can be continued. Studio has a version history and a real editor. The Brain says
+which notes it used. Word, Excel and PowerPoint files are real ones. Every WebOS theme can be read, and games work by touch. The
+3D Editor can be used with a finger, undoes everything and exports GLB and STL. Backups hold everything you made and no keys.
+
+**Pictures everywhere, and themes that stay whole (passes 71 and 72).** Pictures reach every model that can look, chats on this
+device stay on it, and the light and dark switch changes the whole theme. Light, Dark and Auto are in Customise.
+
 **Send to 3D Printer, and a 3D scene that stays (passes 67 to 69).** Models you make or keep can go straight to the
 printer's plate: from the 3D Editor's File menu, Foundry, Image → 3D, PlayCanvas, Sculta, Artifacts, the media library and
 your project files. The 3D Editor now saves its scene in your browser and brings it back, and the Assistant can list,
