@@ -37,7 +37,7 @@ before(CASES, r"""  add({id:'light-dark-keeps-both-halves',sub:'appearance',uses
     antiWhat:'and a web address is never fetched on the way',anti:()=>g.media71('https://x.test/a.png'),antiExpect:v=>v===null});
   add({id:'sent-prompt-stays',sub:'wiring',uses:['goTo'],
     what:'a prompt sent to Create is still in the box after the page is shown',
-    run:()=>{const was=currentView();try{go('gen');const i=document.querySelector('#gen-prompt');if(!i)return 'no box';i.value='gb71';g.goTo('gen','#gen-prompt','',true);return (document.querySelector('#gen-prompt')||{}).value;}finally{go(was);}},expect:v=>v==='gb71',
+    run:()=>{const was=currentView();try{go('gen');const i=document.querySelector('#gen-prompt');if(!i)return 'no box';i.value='gb71';i.mark71=1;g.goTo('gen','#gen-prompt','',true);const j=document.querySelector('#gen-prompt')||{};return j.mark71?j.value:'the page was drawn again';}finally{go(was);}},expect:v=>v==='gb71',
     antiWhat:'and from another page it does go there',
     anti:()=>{const was=currentView();try{go('design');g.goTo('gen','','',true);return currentView();}finally{go(was);}},antiExpect:v=>v==='gen'});
   add({id:'sent-palette-arrives',sub:'wiring',uses:['pal71'],
