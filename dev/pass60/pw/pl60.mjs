@@ -61,10 +61,10 @@ if (want('sampling')) {   // the model's own Modelfile settings (top_k 20, top_p
   ok.sampling = bd.temperature == null && bd.top_p == null && bd.repeat_penalty == null;
   await b.close(); await m.close();
 }
-if (want('prefix')) {   // turn after turn, the request starts the same way, so Ollama only reads what is new
+if (want('prefix')) {   // turn after turn (none asks for a build: pass 64 would ask again), the request starts the same way, so Ollama only reads what is new
   const m = await startOllama60({ port: 11495, answer: 'A considered answer of moderate length that the next turn will carry along with it. '.repeat(4) });
   const { b, p, errs } = await page(m, { tools: true, eval: 'ASST.useSkills=true;ASST.useBrain=true;' });
-  for (const t of ['Build a React todo app with tests and deploy it.', 'Search the web for the latest news about Mars and summarise it.', 'Write a spreadsheet formula that totals column B by month.'])
+  for (const t of ['Explain how a React todo app is tested and deployed.', 'Search the web for the latest news about Mars and summarise it.', 'Write a spreadsheet formula that totals column B by month.'])
     await send(p, t, 60e3);
   R.prefix = m.st.reqs.map(r => ({ chars: r.chars, cached: Math.round(r.cachedShare * 100) + '%' }));
   const later = m.st.reqs.slice(1); ok.prefix = later.length >= 2 && later.every(r => r.cachedShare >= 0.6);

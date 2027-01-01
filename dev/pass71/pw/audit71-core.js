@@ -27,7 +27,8 @@
   const SKIP='iframe,svg,canvas,script,style,template,option,.wos,.doc-page,.ds-aprev,[data-contrast-sample],#gb-skinbar,noscript,title,head';
   /* one background layer per element: [rgba,opaque] ; gradients average their stops */
   function layerOf(cs){
-    const out=[];const img=cs.backgroundImage;
+    /* pass 72: a picture a few pixels across (the arrow of a drop-down) is a decoration, not what the words sit on */
+    const out=[],small=/^(\d+(\.\d+)?)px/.exec(cs.backgroundSize||''),img=small&&+small[1]<=24?'none':cs.backgroundImage;
     if(img&&img!=='none'){
       if(/url\(/.test(img))return'unknown';
       const g=(img.match(/(rgba?\([^)]*\)|color\([^)]*\)|#[0-9a-f]{3,8}\b)/gi)||[]).map(rgba).filter(c=>c&&c[3]>.5);

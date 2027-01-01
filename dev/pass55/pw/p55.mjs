@@ -12,7 +12,7 @@ const srv = http.createServer((q, r) => { r.setHeader('Access-Control-Allow-Orig
   let raw = ''; q.on('data', d => raw += d); q.on('end', () => { const b = JSON.parse(raw || '{}');
     const sys = String((b.messages || []).filter(m => m.role === 'system').map(m => m.content).join('\n')), user = String((b.messages || []).filter(m => m.role === 'user').pop()?.content || '');
     const kind = /You plan work for a small team/.test(sys) ? 'plan' : /You are a skeptical reviewer/.test(sys) ? 'skeptic' : /Several team members/.test(sys) ? 'synthesis'
-      : /Check this answer against the request/.test(sys) ? 'critic' : /You are one member of a team/.test(sys) ? (/A reviewer found these problems/.test(user) ? 'repair' : 'worker') : 'other';
+      : /You have no tools: never write a tool call/.test(sys) ? 'finish' : /Check this answer against the request/.test(sys) ? 'critic' : /You are one member of a team/.test(sys) ? (/A reviewer found these problems/.test(user) ? 'repair' : 'worker') : 'other';
     seen.push(kind);
     if (kind === 'plan') return sse(r, '{"parts":[{"title":"Data model","task":"define the items"},{"title":"Interface","task":"draw the list"}]}');
     if (kind === 'worker') return sse(r, 'PART ' + ((sys.match(/YOUR PART: ([^.—]+)/) || [])[1] || '?').trim());
@@ -43,7 +43,7 @@ async function page(fake) {
     return { content: last.content, tools: (last.tools || []).map(t => t.name), mode: last.mode || '', err: last.error || '', studioOff: !uc55On('studio'),
       chip: !!document.querySelector('[data-t40s="ultra"]') }; });
   R.uc.calls = seen.slice();
-  ok.ultracode = R.uc.content === 'FINAL ANSWER from the team' && R.uc.calls.join(',') === 'plan,worker,worker,skeptic,skeptic,repair,synthesis,critic'
+  ok.ultracode = R.uc.content === 'FINAL ANSWER from the team' && R.uc.calls.join(',') === 'plan,worker,worker,skeptic,skeptic,repair,synthesis,critic,finish' /* finish: pass 64 asks once more when something was to be built and was only described */
     && R.uc.tools.some(t => /plan/.test(t)) && R.uc.tools.some(t => /skeptic/.test(t)) && R.uc.tools.some(t => /repair/.test(t)) && R.uc.studioOff && R.uc.chip && !R.uc.err;
   // the settings popup shows the switch where it works
   R.ucPop = await p.evaluate(() => { const b = document.querySelector('[data-t40s="out51"]'); if (b) b.click(); const pop = document.querySelector('.out51-pop');

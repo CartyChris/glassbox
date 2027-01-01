@@ -31,7 +31,7 @@ if (want('thinkloop')) {   // the model circles inside its thinking: stopped ear
   const think = 'Wait, let me reconsider whether 91 is divisible by seven before I answer anything at all. '.repeat(3000);
   const m = await startOllama60({ port: 11482 + PO, tokMs: 0, think, answer: 'VERDICT: no' });
   R.thinkloop = await run(m, {}); await m.close();
-  ok.thinkloop = R.thinkloop.loop && R.thinkloop.think < think.length * 0.1 && R.thinkloop.reqs <= 2;
+  ok.thinkloop = R.thinkloop.loop && R.thinkloop.think < think.length * 0.1 && R.thinkloop.reqs <= 3;   // the third is pass 64 asking once more for an answer
 }
 if (want('thinkok')) {   // long, genuinely varied thinking that revisits steps is NOT stopped
   const think = Array.from({ length: 900 }, (_, i) => `Check ${i}: 91 mod ${i + 2} is ${91 % (i + 2)}, ` + (i % 7 ? 'not zero. ' : 'so let me look again. ')).join('');

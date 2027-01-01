@@ -1,0 +1,6 @@
+  {id:'device-model-goes-to-the-cloud',export:'freeRoute',why:'what you typed for a model on this device is sent to a cloud model',broken:()=>o=>Object.assign({},o,{model:'auto/free',_freeFrom:o.model})},
+  {id:'theme-in-two-halves',export:'tk71Twin',why:'dark bars with dark words over a light page',broken:()=>t=>Object.assign({},t)},
+  {id:'white-on-a-pale-accent',export:'tk71On',why:'a selected button is a blank pill',broken:()=>()=>'#ffffff'},
+  {id:'a-skin-resets-the-tabs',export:'LOOK71',why:'trying a look throws away favourites and layouts',broken:()=>['theme']},
+  {id:'a-word-colour-flips-the-theme',export:'tk71Dark',why:'the text colour you pick is thrown away',broken:()=>t=>{const c=__gb.ct60Rgb((t||{})['--bg']||(t||{})['--ink']);return c?c[0]+c[1]+c[2]<380:null;}},
+  {id:'device-bot-backed-by-the-cloud',export:'botModelChain',why:'a room with an on-device bot sends its words and pictures to the build model',broken:()=>b=>[b.model].concat(b.fallbacks||[],['openai/gpt-6'])},

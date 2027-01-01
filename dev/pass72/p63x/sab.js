@@ -1,0 +1,7 @@
+  {id:'names-that-claim-to-see',export:'canSee59',why:'a picture goes to a sender that drops it without a word',broken:()=>id=>/claude|gemini|vl\b/i.test(id)},
+  {id:'team-loses-the-picture',export:'att63Wire',why:'a team answers about a picture nobody was shown',broken:()=>ms=>ms.map(m=>({role:m.role,content:m.content}))},
+  {id:'ultracode-object-object',export:'txt63',why:'the whole system prompt becomes [object Object]',broken:()=>c=>String(c==null?'':c)},
+  {id:'magicpath-never-renews',export:'mp63Stale',why:'the sign-in runs out and every call fails',broken:()=>()=>false},
+  {id:'juice-forgets-the-page',export:'juice63Body',why:'a change to a Juice page starts from nothing',broken:()=>p=>({prompt:p,model:'juice-1'})},
+  {id:'chosen-model-swapped-for-free',export:'modelRunnable',why:'Claude is chosen and paid for, and a free model answers',broken:()=>(m,st)=>{const S=st||{},p=(S.providers||[]).find(x=>x&&x.id===String(m).split('/')[0]);return p?!!(p.on&&(p.key||p.anonymous)):!!S.apiKey||/^ollama\//.test(m);}},
+  {id:'nano-just-says-no',export:'bai63Why',why:'an unavailable model gives no reason',broken:()=>()=>['unavailable here']},

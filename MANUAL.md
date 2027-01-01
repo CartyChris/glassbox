@@ -333,8 +333,9 @@ Run these in order. Each one must pass; quote its numbers, don't paraphrase them
 - **Replay:** a shareable export (a self-contained HTML replay); a timeline that zooms into long runs.
 - **Memory (pass 59):** measure cost per completed task with notes on vs off across real long chats, not only the p59 fixture;
   let a person pin a message so it is never condensed.
-- **Live design (pass 59):** pass reference images and their reference ids to Juice-1; refresh the MagicPath token instead of asking
-  for a new sign-in; images as parts in group, MoA, ultracode and cascade modes (they get descriptions today).
+- **Pictures (pass 63):** try them with a real Juice-1 key, a real MagicPath sign-in and a real Claude-plan artifact; all three were
+  tested against stand-ins only.
+- **Themes (pass 71):** a user's own CSS is mirrored for the other mode by rewriting its fills; gradients with named colours are not.
 - **Sculta (pass 59):** Sculta's own MCP server through the bridge (`npx -y -p sculta-3d sculta-mcp`) for sessions and checkpoints;
   STEP and 3MF export buttons.
 - **Mobile:** run Games and Replay in iOS Safari itself (pass 53 covered them in WebKit only); test PWA install end to end.

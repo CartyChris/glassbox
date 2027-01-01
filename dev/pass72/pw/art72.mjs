@@ -1,0 +1,13 @@
+// The Claude Artifact build with a stand-in Claude runtime that takes pictures. usage: node art72.mjs <url> [chromium|webkit]
+import { chromium, webkit } from 'playwright';
+const [U = 'http://127.0.0.1:8839/GlassBox-artifact.html', eng = 'chromium'] = process.argv.slice(2), b = await (eng === 'webkit' ? webkit : chromium).launch(), c = await b.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+await c.route(u => u.host !== new URL(U).host, r => r.abort()); const p = await c.newPage(), errs = []; p.on('pageerror', x => { if (!/service ?worker/i.test(x.message)) errs.push(x.message.slice(0, 160)); });
+await p.addInitScript(() => { window.__s = []; const LONG = 'The picture shows one small dot, which is all there is to see in it, so this answer is complete as it stands.';
+  const sample = async (i, o) => { window.__s.push({ n: (o && o.images || []).length, blob: !!(o && o.images && o.images[0] instanceof Blob), text: JSON.stringify(i).length, leak: /data:image|ids59/.test(JSON.stringify(i)) }); o && o.onText && o.onText({ text: LONG, delta: LONG }); return { text: LONG, truncated: false }; };
+  sample.limits = async () => ({ images: true }); window.claude = { use: async n => n === 'sample' ? sample : n === 'downloads' ? { save: async () => ({ status: 'saved' }) } : null }; });
+await p.goto(U); await p.waitForFunction(() => window.__gb && document.querySelector('.view.active'), null, { timeout: 60000 }); await p.waitForTimeout(1200);
+const r = await p.evaluate(async () => { const o = { title: document.title, build: APP_BUILD, primary: primaryModel(), see: canSee59(primaryModel()) };
+  const PIC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='; ATT59.set('a1', { imgs: [PIC] }); T40.pend59 = { shown: 'what is this?', att: ['a.png'], ids59: ['a1'], th59: [] };
+  ASST.mode = 'chat'; achatNew('t'); await asstSend('what is this?'); const m = achat().msgs; o.reply = String(m[m.length - 1].content || '').slice(0, 60); o.err = m[m.length - 1].error || ''; o.sent = window.__s.slice(0, 3);
+  const g = __gb.gauntletRun(); o.n = g.results.length; o.rejected = g.rejected.length; o.fails = g.results.filter(x => !x.ok).map(x => x.id + ': ' + String(x.got).slice(0, 120)); return o; });
+const ok = r.see && /one small dot/.test(r.reply) && !r.err && r.sent[0] && r.sent[0].n === 1 && r.sent[0].blob && !r.sent[0].leak && !r.fails.length && !r.rejected && !errs.length; console.log(JSON.stringify({ r, errs })); console.log((ok ? 'PASS' : 'FAIL') + ' art72 ' + eng); await b.close(); process.exit(ok ? 0 : 1);

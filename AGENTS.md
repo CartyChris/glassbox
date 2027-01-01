@@ -135,6 +135,23 @@ One file is the app: `GlassBox.html` (`index.html` is a byte-identical copy). No
   - Tests never touch services on this machine: block the local ports with `ctx.route` (a real Unsloth Studio on 8888 makes
     WebKit report a page error once the test page pairs with a running bridge and imports its keys).
 
+- Pass 72 (dev/pass72, holds pass 63 too): pictures in every mode (`ids59` on a chat message → `att63` → `att63Wire` at the model
+  door), MagicPath renewal (`mp63*`, store key `gb.mp63`), reference pictures for Juice-1 (`LD63`, `juice63Body`), and the fixes the
+  review of 63 + 71 found.
+  - A model that answers on this device (`onDev72`: `gguf/…`, `browser/gemini-nano`) is never swapped, and is given no backup, unless
+    the person listed one. New code that picks "another model" must ask `onDev72` first. Whether a chat is kept here is
+    `att63Kept(mode, team, cfg)`; do not judge it from `cfg.model` alone (Scouts and teams use other models).
+  - Anything that builds a new request from chat history keeps the picture ids: `Object.assign(att63(m), {content})`. ids59 and
+    told59 never reach a provider (`att63Wire` removes them).
+  - Save one connector's token with `mp63Put`, never `saveConnectors()` from a background job: another tab's list is newer.
+  - The version on screen in Live design is `ld63Cur()`, not `LD59V[0]`.
+  - Only the page colour says whether a theme is light or dark (`tk71Dark`); a word colour alone is a choice.
+  - A gauntlet case without `antiWhat`/`anti` is rejected, not run. `gs62.mjs` prints `rejected`; check that it is empty.
+  - Check: `node dev/pass72/pw/p72.mjs <url> [webkit]` (every fault the review found) and `p63.mjs`; themes: `aud72.mjs <page> 0/6`.
+- Pass 71 (dev/pass71): a theme keeps both halves (`tk71*`, `LOOK71`, `keep71`, `chrome71`), Light / Dark / Auto in Customise, and
+  "Check that every page is readable" (`read71*`).
+  - Stored colours never change when the mode does: `tk71Now()` answers with their counterpart. Read a colour through it, not
+    `UI.tokens`. A picker edit goes through `tk71Edit`.
 - Pass 62 (dev/pass62): Linux CLIs as WebOS windows (`cli62*`), desktop selection and menus (`wos62*`), phone pass (`ui62*`, `zoom62*`).
   - Alpine (all the live site can serve) has no `npm` package: install lines come from `cli62Line`. `claude`, `node`, `npm` and
     `opencode` are installer links into `/usr/lib/kw`, so `command -v` proves nothing; resolve with `readlink -f` first.
