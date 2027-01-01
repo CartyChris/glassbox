@@ -15,8 +15,8 @@ before(CASES, r"""  add({id:'light-dark-keeps-both-halves',sub:'appearance',uses
     what:'a script with $& in it, a deferred script and a module that imports another file all work in one page',
     run:()=>{const h=g.inline71('<html><head><script defer src="a.js"><\/script><link rel="stylesheet" href="./s.css"></head><body><p>x</p><script type="module" src="js/m.js"><\/script></body></html>',
       {'index.html':'','a.js':'const q="$&$1";','s.css':'p{color:red}','js/m.js':'import {k} from "./k.js";k();','js/k.js':'export const k=()=>1;'},'index.html');
-      const map=JSON.parse((h.match(/<script type="importmap">([\s\S]*?)<\/script>/)||[])[1]||'{}').imports||{};
-      return [h.includes('const q="$&$1";'),h.indexOf('const q=')>h.indexOf('<p>x</p>'),h.includes('p{color:red}'),h.includes('from "gb71/js/k.js"'),/export const k/.test(atob(String(map['gb71/js/k.js']).split(',')[1]||''))].join();},
+      const src=JSON.parse((h.match(/var s=(\{[\s\S]*?\}),j=/)||[])[1]||'{}');
+      return [h.includes('const q="$&$1";'),h.indexOf('const q=')>h.indexOf('<p>x</p>'),h.includes('p{color:red}'),h.includes('from "gb71/js/k.js"'),/export const k/.test(src['js/k.js']||'')&&!/data:text/.test(h)].join();},
     expect:v=>v==='true,true,true,true,true',
     antiWhat:'and a file the page does not have, or one on the web, is left alone',
     anti:()=>g.inline71('<script src="https://x.test/a.js"><\/script><script src="no.js"><\/script>',{'a.js':'1'},''),antiExpect:v=>v==='<script src="https://x.test/a.js"><\/script><script src="no.js"><\/script>'});

@@ -118,7 +118,7 @@ function palList71(items,term,found){
 }
 
 /* ═══ The Brain: nothing lost on the way in, out or to storage ═══ */
-const BR71={seen:new Set(),bad:false,q:Promise.resolve(),bq:Promise.resolve(),said:0,more:60,find:'',used:'',t:0,key:''};
+const BR71={seen:new Set(),at:new Map(),more71:'',bad:false,q:Promise.resolve(),bq:Promise.resolve(),said:0,more:60,find:'',used:'',t:0,key:''};
 const brain71Max=()=>IDB.mode==='idb'?2000:500;
 /* PURE. A file name of its own for every note. Names in any alphabet are kept; the second note with a name gets part of its id. */
 function file71(name,id,taken){
@@ -142,19 +142,46 @@ function brain71Fix(docs){
   return docs;
 }
 /* PURE. Two windows of this app share one store. Notes the other window added come in, notes it deleted go, and the newer
-   edit of a note wins. `seen` holds the ids that both had at the last save. */
+   edit of a note wins. `seen` holds the ids that both had at the last save. A note put back or edited after it was deleted
+   stays: its time is later than the time of the deletion. */
 function brain71Merge(mine,held,seen){
   if(!held||!Array.isArray(held.docs))return mine;
   const gone=Object.assign({},held.gone71||{},mine.gone71||{}),have=new Map((mine.docs||[]).map(d=>[d.id,d])),now=Date.now();
   seen.forEach(id=>{if(!have.has(id)&&!gone[id])gone[id]=now;});
+  const dead=(d,g)=>!!(g&&g[d.id])&&!((d.upd71||0)>g[d.id]);
   const theirs=new Map(held.docs.filter(d=>d&&d.id).map(d=>[d.id,d]));
-  let docs=(mine.docs||[]).filter(d=>!(held.gone71&&held.gone71[d.id]&&seen.has(d.id)&&!theirs.has(d.id)));
-  docs=docs.map(d=>{const t=theirs.get(d.id);return t&&(t.upd71||0)>(d.upd71||0)?Object.assign(d,t):d;});
-  const add=held.docs.filter(d=>d&&d.id&&!have.has(d.id)&&!seen.has(d.id)&&!gone[d.id]);
+  let docs=(mine.docs||[]).filter(d=>!(dead(d,held.gone71)&&seen.has(d.id)&&!theirs.has(d.id)));
+  docs=docs.map(d=>{const t=theirs.get(d.id);if(!t)return d;const o=(t.on71||0)>(d.on71||0)?t:d,on=o.on,at=o.on71;   /* the on and off switch has a time of its own */
+    if((t.upd71||0)>(d.upd71||0))Object.assign(d,t);if(at){d.on=on;d.on71=at;}return d;});
+  const add=held.docs.filter(d=>d&&d.id&&!have.has(d.id)&&!seen.has(d.id)&&!dead(d,gone));
   if(add.length){docs=docs.concat(add).sort((a,b)=>String(b.ts||'').localeCompare(String(a.ts||'')));}
   docs.forEach(d=>{delete gone[d.id];});
-  mine.docs=docs;mine.gone71=Object.fromEntries(Object.entries(gone).sort((a,b)=>b[1]-a[1]).slice(0,600));
+  mine.docs=docs;mine.gone71=Object.fromEntries(Object.entries(gone).sort((a,b)=>b[1]-a[1]).slice(0,2500));
   return mine;
+}
+/* PURE. Text another window wrote that this save would replace or delete without this window ever having seen it. */
+function brain71Unseen(mine,held,at){
+  const have=new Map((mine.docs||[]).map(d=>[d.id,d]));
+  return((held&&held.docs)||[]).filter(t=>{if(!t||!at.has(t.id)||!((t.upd71||0)>at.get(t.id))||!String(t.body||'').trim())return false;
+    const m=have.get(t.id);return m?(m.upd71||0)>=(t.upd71||0)&&m.body!==t.body:!(mine.gone71&&mine.gone71[t.id]);});
+}
+const brain71Known=()=>{BR71.seen=new Set(BRAIN.docs.map(d=>d.id));BR71.at=new Map(BRAIN.docs.map(d=>[d.id,d.upd71||0]));};
+/* Pass 72 and older keep 500 notes and cut the rest off at the next new note. The rest is kept beside the Brain, so that
+   someone who goes back to an older version and forward again finds it in Recently deleted. */
+const more71Key=()=>'brainmore71::'+ACTIVE_PROJECT;
+async function brain71More(){
+  const more=BRAIN.docs.slice(500),sig=more.map(d=>d.id+':'+(d.upd71||0)).join();if(sig===BR71.more71)return;
+  if(await IDB.set(more71Key(),more.length?more:null)!==false)BR71.more71=sig;
+}
+async function brain71Cut(saved){
+  BR71.more71='';if(saved.docs.length>500){BR71.more71=null;return 0;}
+  let m=null;try{m=await IDB.getStrict(more71Key());}catch(_){BR71.more71=null;return 0;}
+  if(!Array.isArray(m)||!m.length)return 0;
+  const have=new Set(saved.docs.map(d=>d.id)),gone=saved.gone71||{},lost=m.filter(d=>d&&d.id&&!have.has(d.id)&&!gone[d.id]);
+  if(lost.length&&!await bin71Put(lost,'Left out by an older version of the app'))return 0;
+  await IDB.set(more71Key(),null);
+  if(lost.length)toast('An older version of the app keeps 500 notes. The '+(lost.length===1?'one':lost.length.toLocaleString())+' it left out '+(lost.length===1?'is':'are')+' in Recently deleted, where you can put '+(lost.length===1?'it':'them')+' back.',9000);
+  return lost.length;
 }
 /* A note that could not be stored is said so, at most once a minute. */
 function brain71Warn(t){if(Date.now()-BR71.said<60000)return;BR71.said=Date.now();try{persistFailBanner(t);}catch(_){toast(t,7000);}}
@@ -164,10 +191,12 @@ function brain71Save(){
     let held=null;
     try{held=await IDB.getStrict(key);}
     catch(e){if(BR71.bad){brain71Warn('Your notes could not be read, so nothing was saved over them. Reload this page to try again.');return false;}}
-    if(BR71.bad&&held){BRAIN=Object.assign({},BRAIN,held,{docs:BRAIN.docs});}
-    BR71.bad=false;brain71Merge(BRAIN,held,BR71.seen);brain71Fix(BRAIN.docs);
+    if((BR71.bad||!BR71.key)&&held){BRAIN=Object.assign({},BRAIN,held,{docs:BRAIN.docs});}
+    BR71.bad=false;
+    const lost=brain71Unseen(BRAIN,held,BR71.at);if(lost.length)await bin71Put(lost,'Changed in another window');
+    brain71Merge(BRAIN,held,BR71.seen);brain71Fix(BRAIN.docs);
     const ok=await IDB.set(key,BRAIN)!==false;
-    if(ok)BR71.seen=new Set(BRAIN.docs.map(d=>d.id));
+    if(ok){brain71Known();await brain71More();}
     else brain71Warn(IDB.mode==='memory'?'This browser is not storing anything, so your notes last until you close the page. Export them as a zip from the Brain.':'Your notes could not be stored: browser storage is full. Export them as a zip, then free some space.');
     return ok;
   });
@@ -175,9 +204,9 @@ function brain71Save(){
 }
 async function brain71Load(){
   try{const saved=await IDB.getStrict(brainKey());BR71.bad=false;BR71.key=brainKey();
-    if(saved&&saved.docs){brain71Fix(saved.docs);BR71.seen=new Set(saved.docs.map(d=>d.id));}
+    if(saved&&saved.docs){brain71Fix(saved.docs);BR71.seen=new Set(saved.docs.map(d=>d.id));BR71.at=new Map(saved.docs.map(d=>[d.id,d.upd71||0]));await brain71Cut(saved);}
     return saved||null;}
-  catch(e){BR71.bad=true;BR71.key=brainKey();BR71.seen=new Set();brain71Warn('Your notes could not be read just now. They are still stored. Reload this page to try again.');return null;}
+  catch(e){BR71.bad=true;BR71.key=brainKey();BR71.seen=new Set();BR71.at=new Map();brain71Warn('Your notes could not be read just now. They are still stored. Reload this page to try again.');return null;}
 }
 /* Recently deleted: what was deleted, replaced, pushed out or expired, kept until you empty it. */
 const bin71Key=()=>'brainbin71::'+ACTIVE_PROJECT;
@@ -221,10 +250,12 @@ async function bin71Show(){
   const all=$('#bin71-all');if(all)all.onclick=async()=>{all.disabled=true;const by=new Map();l.slice().reverse().forEach(x=>by.set(x.doc.id,x.doc));await brain71Back([...by.values()]);closeModal();};
   const em=$('#bin71-empty');if(em)em.onclick=async()=>{if(!confirm('Delete these '+l.length+' for good?'))return;await bin71Take(()=>false);bin71Show();};
 }
-/* At the limit the oldest notes move to Recently deleted, and that is said. */
+/* At the limit the oldest notes move to Recently deleted, and that is said. With no room there, they stay. */
 async function brain71Room(){
   const max=brain71Max();if(BRAIN.docs.length<=max)return 0;
-  const out=BRAIN.docs.splice(max);await bin71Put(out,'The Brain was full');
+  const out=BRAIN.docs.slice().sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).slice(0,BRAIN.docs.length-max),set=new Set(out);
+  if(!await bin71Put(out,'The Brain was full'))return 0;
+  BRAIN.docs=BRAIN.docs.filter(d=>!set.has(d));
   toast('The Brain holds '+max.toLocaleString()+' notes. '+(out.length===1?'The oldest one was':'The '+out.length+' oldest were')+' moved to Recently deleted.',6000);
   return out.length;
 }
@@ -241,10 +272,11 @@ async function brain71Many(list){
 /* ── import ── */
 /* PURE. What an import would do, note by note, before anything changes. */
 function brain71Plan(list,have,o){
-  const r={add:[],over:[],same:[],kept:[],empty:[]},by=new Map((have||[]).map(d=>[fold71(d.name),d])),used=new Map();
+  const r={add:[],over:[],same:[],kept:[],empty:[]},id=(n,b)=>fold71(n)+'\n'+String(b||'').trim(),here=new Set((have||[]).map(d=>id(d.name,d.body))),by=new Map((have||[]).map(d=>[fold71(d.name),d])),used=new Map();
   for(const d of list||[]){
     const body=String(d.body||'').trim();let name=d.name,k=fold71(name);
     if(!body&&!(o&&o.keepEmpty)){r.empty.push(name);continue;}
+    if(body&&here.has(id(name,body))){r.same.push(name);continue;}   /* two notes can share a name */
     if(used.has(k)){
       if(used.get(k)===body){r.same.push(name);continue;}
       const dir=String(d.folder||'').split('/').pop();let n=2,next=dir?d.name+' ('+dir+')':d.name+' 2';
@@ -321,7 +353,7 @@ function note71(id){
     const t=BRAIN.docs.find(x=>x.id===id);if(!t)return toast('This note was deleted somewhere else. Copy your text first.',4000);
     const b=$('#ne71-save');b.disabled=true;
     if(n.body!==t.body&&t.body.trim())await bin71Put([t],'Before an edit');
-    Object.assign(t,n,{name:n.name.trim(),upd71:Date.now()});
+    Object.assign(t,n,{name:n.name.trim(),upd71:Date.now(),on71:n.on!==(t.on!==false)?Date.now():t.on71});
     const ok=await brainSave();if(ok===false){b.disabled=false;return toast('Not stored: browser storage is full. Your text is still here.',5000);}
     draft71(id,null);const disk=await brainFlush([t]);closeModal();brain71Draw();
     toast(disk.ok?'Saved':'Saved in the app, but not to your folder: '+disk.err,disk.ok?1800:5000);

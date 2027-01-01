@@ -1,3 +1,8 @@
+before(CASES, r"""  add({id:'agent-carry-survives-a-failed-go',sub:'assistant',uses:['agent71End'],
+    what:'when Continue fails at once, the steps it was carrying on from are still there for the next try',
+    run:()=>{const c={},m={agentTask:{}};g.agent71End(c,m,{status:'error',trace:[{step:0,error:'Load failed'}]},'step 1: wrote the file');return c.hold71+'|'+m.agentTask.more71;},expect:v=>v==='step 1: wrote the file|true',
+    antiWhat:'and a run that finished leaves nothing to carry',anti:()=>{const c={live71:'x'},m={agentTask:{}};g.agent71End(c,m,{status:'submitted',trace:[{step:0,kind:'js',obs:'ok'}]},'old');return c.hold71+(c.live71||'')+(m.agentTask.more71||'');},antiExpect:v=>v===''});
+""")
 before(CASES, r"""  add({id:'relay-cap-shared-out',sub:'relay',uses:['relayShare71'],
     what:'one call may not use more than what is left of the session cap, and builders working side by side share it',
     run:()=>[g.relayShare71(0.25,0.1,1),g.relayShare71(0.25,0.9,3),g.relayShare71(0.25,5,1)].join(),expect:v=>v==='0.1,0.25,0.25',
@@ -50,7 +55,8 @@ before(CASES, r"""  add({id:'relay-cap-shared-out',sub:'relay',uses:['relayShare
     run:()=>{const c={live71:'step 1',msgs:[{role:'assistant',streaming:true,agentTask:{status:'interrupted',steps:2,more71:true}}]},n=g.agent71Mend([c]);return [n,c.msgs[0].streaming,c.hold71,/2 finished steps/.test(c.msgs[0].error)].join();},expect:v=>v==='1,false,step 1,true',
     antiWhat:'and a finished message is left alone',anti:()=>{const m={role:'assistant',content:'x',agentTask:{status:'submitted',steps:2}};g.agent71Mend([{msgs:[m]}]);return m.error||'';},antiExpect:v=>v===''});
 """)
-after(SAB, r"""  {id:'relay-cap-not-shared',export:'relayShare71',why:'a relay with ten cents left starts a build that costs twenty-five',broken:()=>cap=>cap},
+after(SAB, r"""  {id:'agent-carry-dropped',export:'agent71End',why:'an agent that is continued while the phone is still offline forgets every step it had done',broken:()=>(c,m)=>{c.hold71='';}},
+  {id:'relay-cap-not-shared',export:'relayShare71',why:'a relay with ten cents left starts a build that costs twenty-five',broken:()=>cap=>cap},
   {id:'relay-record-loses-spend',export:'relayFrom71',why:'a continued relay forgets what it spent and stops at a question nobody sees',broken:()=>j=>Object.assign({archAcc:{text:''},perf:{rounds:4}},j,{spent:0,rounds:(j.rounds||[])})},
   {id:'relay-history-never-trimmed',export:'relayTrim71',why:'History fills the browser storage and the newest relay is not saved',broken:()=>l=>l},
   {id:'silent-usage-free',export:'cost71',why:'a provider that reports no tokens looks free and no spending limit ever stops it',broken:()=>()=>0},

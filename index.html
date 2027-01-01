@@ -4302,6 +4302,7 @@ h2[tabindex="-1"]:focus,h3[tabindex="-1"]:focus{outline:none}
 button.nr71{cursor:pointer}button.nr71:hover{border-color:var(--acc)}
 .nr71-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.nr71-t b{overflow-wrap:anywhere}.nr71-t small{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .nr71-k{flex:0 0 auto;max-width:34%;font-size:12px;color:var(--ink2);text-align:right}.nr71 .btn{min-height:44px;flex:0 0 auto}
+#bc-off71 .btn:hover{color:var(--ink)}
 .bin71{max-height:56vh;overflow:auto;-webkit-overflow-scrolling:touch}
 .bc71-bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.bc71-bar input{flex:1 1 200px;min-width:0;min-height:44px;font-size:16px}.bc71-bar .btn{min-height:44px}
 .ne71-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}
@@ -4630,6 +4631,14 @@ button,a,label,summary,[role="button"],input,select{touch-action:manipulation}
 @media(hover:none) and (pointer:coarse){.view :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea),.modal :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea){font-size:max(16px,1em)}}
 /* the block above the sidebar's list was a lighter box that stopped short of the edges */
 :root[data-shell="side"] #side42{background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);margin-inline:-10px;padding-inline:12px}
+/* the buttons of a section's own row were as wide as each other, so a long name ("Skin Glassbox Jet") ran over the next one */
+@media(min-width:721px){.subnav:not(.of-modebar) .subtab{flex:1 0 auto}}
+/* words that could not be read: headings on the white paper of a draft took the dark theme's white, and small lines were faded */
+.of-sheet :is(h1,h2,h3,h4,h5,h6){color:inherit}
+.asst-chat small{opacity:1;color:var(--ink2)}
+.gu-explain{opacity:1}.gu-explain :is(.help,.oui-mini){color:var(--ink2)}
+.of-oitem .n,.of-oitem.lvl2{opacity:1}.of-oitem:not(.on) .n{color:var(--ink2)}
+.ds-arow.fail .btn.ghost{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -8308,14 +8317,14 @@ function storeShapeOk(v,d,shape){
   return true;
 }
 /* pass 54: lists that spill into IndexedDB when they outgrow localStorage (spill54Set). Declared before store, which reads it. */
-const SPILL54={keys:{assistantchats:1,runs:1,creations:1,relays:1},cap:49152,mem:{},spilled:{},dirty:{},gen:{},ok:false,hold:false,moving:false,bad:{},q:Promise.resolve()};
+const SPILL54={keys:{assistantchats:1,runs:1,creations:1,relays:1},cap:49152,mem:{},spilled:{},dirty:{},gen:{},ok:false,hold:false,moving:false,bad:{},landed:{},had:{},off:null,home:false,q:Promise.resolve()};
 const store={
   /* Shape-checked against the default. One stored value of the wrong shape used to brick boot:
      two features shared the key 'steer' (a list here, a settings object in the office), and
      `new Set(object)` threw at top level, so the whole app failed to start. A default that is a
      list only accepts a list; a default that is an object only accepts an object. The stored
      value is left untouched (nothing is destroyed) and the key is reported in the health strip. */
-  get(k,d,shape){try{const v=SPILL54.keys[k]&&SPILL54.mem[k]!=null?SPILL54.mem[k]:localStorage.getItem('gb.'+k);if(v==null)return d;const j=JSON.parse(v);
+  get(k,d,shape){try{const v=SPILL54.keys[k]&&SPILL54.mem[k]!=null?SPILL54.mem[k]:localStorage.getItem(SPILL54.home?lsKey73(k):'gb.'+k);if(v==null)return d;const j=JSON.parse(v);
     if(!storeShapeOk(j,d,shape)){if(!store.shapeMisses.includes(k))store.shapeMisses.push(k);return d;}
     return j;}catch(e){return d;}},
   shapeMisses:[],
@@ -8323,7 +8332,7 @@ const store={
      could fail and the app carried on as if it had worked. That is the one bug that loses real
      work, so it now raises a banner that stays until it is dealt with. */
   set(k,v){if(SPILL54.moving)return true;   /* pass 71: another project (or a backup) is in place and the page is about to reload */
-    if(SPILL54.keys[k])return spill54Set(k,v);try{localStorage.setItem('gb.'+k,JSON.stringify(v));return true;}
+    if(SPILL54.keys[k])return spill54Set(k,v);try{localStorage.setItem(SPILL54.home?lsKey73(k):'gb.'+k,JSON.stringify(v));return true;}
     catch(e){
       try{if(typeof persistFailBanner==='function')persistFailBanner('Could not save “'+k+'”. '+(e&&e.name==='QuotaExceededError'?'Browser storage is full.':String(e.message||e)));}catch(_){}
       try{if(typeof logEvent==='function')logEvent('storage',{msg:'write failed for '+k});}catch(_){}
@@ -17292,7 +17301,7 @@ async function handleAsks(text,hostEl){
   for(const q of asks){
     try{const r=await escalateAsk(q,c,hostEl);answers.push({q,a:r.answer,cost:r.cost,model:r.model});
       relaySpend(r.cost||0);}
-    catch(e){answers.push({q,a:'(the helper could not answer: '+e.message+')',cost:0});}
+    catch(e){relayLost71(e);if(relayAbort&&relayAbort.signal.aborted)throw e;answers.push({q,a:'(the helper could not answer: '+e.message+')',cost:0});}
   }
   return answers;
 }
@@ -18327,13 +18336,14 @@ async function ntComplete(req){
     body.tool_choice=req.choice||NT.choice||'auto';
     if(NT.parallel===false)body.parallel_tool_calls=false;
   }
+  limit71Check(req.model);const f71=flight71(req.signal,{model:req.model},'assistant');
   const ctl=new AbortController();
   /* DL_WORK, the existing long-work tier, rather than a number invented here. */
   const timer=setTimeout(()=>ctl.abort(),typeof DL_WORK!=='undefined'?DL_WORK:180000);
   try{
     /* Both: the caller's Stop AND the timeout. `req.signal||ctl.signal` dropped the timeout the
        moment a caller passed a signal, so a provider that hung never ended the call. */
-    const sig=req.signal&&typeof AbortSignal!=='undefined'&&AbortSignal.any?AbortSignal.any([req.signal,ctl.signal]):(req.signal||ctl.signal);
+    ctl.signal.addEventListener('abort',()=>f71.f.ctl.abort());const sig=f71.signal,t71=performance.now();
     {const ov=out51For(curView51());shape51(body,r,{effort:ov.effort,fast:ov.fast===true},Q51[q51Key(r)]);}
     const loop64=loops64Apply(body,req.model),mk64=b=>[r.url,{method:'POST',headers:r.headers,body:JSON.stringify(b),signal:sig}];
     let sent=await post51(r,body,mk64,sig);
@@ -18343,8 +18353,9 @@ async function ntComplete(req){
     if(!res.ok)throw new Error('HTTP '+res.status+(txt?' — '+txt.slice(0,240):''));
     const j=JSON.parse(txt);
     const ch=(j.choices&&j.choices[0])||{};
-    return{message:ch.message||{},finish:ch.finish_reason||'',usage:j.usage||null};
-  }finally{clearTimeout(timer);}
+    const paid71=ntPaid71(req,ch.message||{},j.usage||null,ch.finish_reason||'',performance.now()-t71);
+    return{message:ch.message||{},finish:ch.finish_reason||'',usage:j.usage||null,cost:paid71};
+  }finally{clearTimeout(timer);f71.done();}
 }
 /* The native loop. Same contract as reactRun — task in, {ok, answer, steps} out — so a caller
    can switch transport without changing anything else. */
@@ -23086,7 +23097,7 @@ async function withFallback(primaryModel,opts,onUpdate,signal,label){
   /* A fallback that cannot run is not a fallback. Trying it anyway replaced a clear error ("HTTP 429
      rate limit") with a misleading one ("…and the fallback failed too: No API key set"). */
   const tr=(typeof routeFor==='function'&&target)?routeFor(target):null;
-  const unreachable=!!(tr&&!tr.local&&!tr.provider&&!API_KEY);
+  const unreachable=!!(tr&&!tr.local&&((!tr.provider&&!API_KEY)||(err&&err.off71&&!onDev72(target))));
   if(!cfg.on||!target||target===primaryModel||unreachable){spanEnd(span,acc,err);
     if(err)throw err;return acc;}
   // hand over, carrying whatever partial thinking exists
@@ -23113,11 +23124,11 @@ async function withFallback(primaryModel,opts,onUpdate,signal,label){
     spanEnd(span2,null,e2);
     /* A short answer that WAS produced is worth more than the fallback's error. Returning the error
        instead threw away a real reply because a second, optional call could not be made. */
-    if(acc&&!err){acc.fallbackFailed=String(e2&&e2.message||e2).slice(0,160);
+    if(acc&&!err){if(e2&&e2.cost71)acc.cost=(acc.cost||0)+e2.cost71;acc.fallbackFailed=String(e2&&e2.message||e2).slice(0,160);
       logEvent('fallback',{from:primaryModel,to:target,reason:'fallback failed — kept the original',err:acc.fallbackFailed});
       return acc;}
     throw holdPartial71(new Error((err?String(err.message||err):'the first model produced too little')+' — and the fallback to '+target+
-      ' failed too: '+String(e2&&e2.message||e2)),err);
+      ' failed too: '+String(e2&&e2.message||e2)),err,e2);
   }
 }
 
@@ -23673,7 +23684,7 @@ const IDB={
            checkpoint body would cost far more than it buys. */
         let tx;
         try{tx=db.transaction('kv','readwrite');}catch(e){return rej(e);}
-        try{tx.objectStore('kv').put(v,k);}catch(e){return rej(e);}
+        try{const st=tx.objectStore('kv');st.put(v,k);also73(k,v).forEach(x=>st.put(x[1],x[0]));}catch(e){return rej(e);}
         tx.oncomplete=()=>res(true);
         tx.onabort=()=>rej(tx.error||new Error('transaction aborted'));
         tx.onerror=()=>rej(tx.error||new Error('transaction failed'));
@@ -23883,7 +23894,7 @@ function brainRank(bullets,task){
   const bm=bullets.map((b,i)=>bm25Score(idx,q,i));
   const qs=sim53Shingle(task);
   const tri=bullets.map(b=>qs.length?sim53Jaccard(sim53Shingle(b.text),qs):0);
-  const mx=a=>{const m=Math.max.apply(null,a.concat([0]));return m>0?m:1;};
+  const mx=a=>{const m=a.reduce((x,y)=>y>x?y:x,0);return m>0?m:1;};
   const bmMax=mx(bm),triMax=mx(tri);
   return bullets.map((b,i)=>{
     /* Normalised SCORE fusion, and NOT reciprocal rank fusion.
@@ -26126,11 +26137,11 @@ function chatWithSystem(messages,system){
 /* Pass 45: "Auto · free", and any model that cannot run, are answered by the keyless router; everything else goes straight on. */
 /* pass 53: the one door every model call passes — plugins' model.call hooks, then one record in the activity hub. */
 async function streamChat(a,onUpdate,signal,label){
-  const t0=performance.now();let acc=null,err=null;
+  const t0=performance.now(),f71=a&&(a._alive||a._lr48)?null:flight71(signal,a,label);let acc=null,err=null;if(f71)signal=f71.signal;
   try{pet58Busy(1,a);}catch(_){}   /* pass 58: the on-screen pet thinks while a model answers */
   try{acc=await plug53Model(a,onUpdate,signal,label,streamChat0);return acc;}
   catch(e){err=e;throw e;}
-  finally{if(!(a&&a._lr48))hub53Call(a,label,acc,err,performance.now()-t0);try{pet58Busy(-1,a,err);}catch(_){}}
+  finally{if(!(a&&a._lr48))hub53Call(a,label,acc,err,performance.now()-t0);try{pet58Busy(-1,a,err);}catch(_){}if(f71)f71.done();}
 }
 async function streamChat0(a,onUpdate,signal,label){
   if(a&&Array.isArray(a.messages)&&a.messages.some(m=>m&&m.ids59))a=Object.assign({},a,{messages:att63Wire(a.messages,a.model)});   /* pass 63 */
@@ -26260,7 +26271,9 @@ async function streamChat45({model,messages,system,stop,reasoning,maxTokens,temp
     let msg=t;try{const j=JSON.parse(t);msg=(j.error&&(j.error.message||j.error.metadata&&JSON.stringify(j.error.metadata)))||t;}catch(e){}
     throw new Error(httpSays71(res.status,msg,{after:+(res.headers&&res.headers.get&&res.headers.get('retry-after'))||0,keyed:!_prov||!!_prov.key,name:_prov?String(_prov.label||_prov.id).split(' — ')[0]:route.local?'the local server':'OpenRouter'}));}
   const whole71=noStream||/^application\/json/i.test(String(res.headers&&res.headers.get&&res.headers.get('content-type')||''));   /* pass 71: some servers answer in one piece whatever was asked */
-  const reader=whole71?null:res.body.getReader();const dec=new TextDecoder();let buf='';
+  /* pass 73: and some say JSON while they stream after all */
+  const text73=whole71&&!noStream?await res.text():null,sse73=text73!=null&&/^\s*(data:|event:|id:|:)/.test(text73);let fed73=false;
+  const reader=sse73?{read:async()=>fed73?{done:true}:(fed73=true,{done:false,value:new TextEncoder().encode(text73)}),cancel:async()=>{}}:whole71?null:res.body.getReader();const dec=new TextDecoder();let buf='';
   // Paint at most ~20fps instead of once per token — the DOM is the bottleneck, not the net.
   // `finished` guards against a deferred paint landing AFTER the final done=true render
   // and clobbering it back to the in-progress view.
@@ -26270,7 +26283,7 @@ async function streamChat45({model,messages,system,stop,reasoning,maxTokens,temp
      runtime that died still holding the socket open). Neither is visible from inside the read
      loop, which happily blocks forever on a healthy-looking socket. */
   let lastTokenAt=performance.now(),loopCheckedAt=0,loopThAt=0,watchdog=null;
-  if(route.local&&LOCALCFG.stallSeconds>0){
+  if(reader&&route.local&&LOCALCFG.stallSeconds>0){
     watchdog=setInterval(()=>{
       const st=stallCheck((acc.content||acc.reasoningPlain||acc.reasoning)?lastTokenAt:performance.now(),performance.now(),LOCALCFG.stallSeconds);
       if(st.stalled){acc.stalled=st;try{reader.cancel();}catch(_){}}
@@ -26307,8 +26320,8 @@ async function streamChat45({model,messages,system,stop,reasoning,maxTokens,temp
      unhandled rejection each time, for the life of the page.
      finally runs on all three paths, and finish() nulls the handle, so the
      clear here is idempotent rather than a double-clear. */
-  if(whole71){
-    const j=await res.json();
+  if(whole71&&!sse73){
+    let j=null;try{j=text73!=null?JSON.parse(text73):await res.json();}catch(e){if(signal&&signal.aborted)throw e;throw new Error('The reply from '+(route.provider||'the model')+' could not be read. Send it again, or pick another model.');}
     if(j&&j.error)throw new Error(String(j.error.message||JSON.stringify(j.error)).slice(0,260));
     const ch=(j&&j.choices&&j.choices[0])||{},m=ch.message||{};
     firstAt=performance.now();
@@ -26321,7 +26334,7 @@ async function streamChat45({model,messages,system,stop,reasoning,maxTokens,temp
   try{
   while(true){
     const {value,done}=await reader.read();
-    if(done){if(!buf.trim())break;buf+=dec.decode()+'\n';}   /* pass 71: a last line with no line end still counts */
+    if(done){if(!acc.finishReason)acc.open73=true;if(!buf.trim())break;buf+=dec.decode()+'\n';}   /* pass 71: a last line with no line end still counts */
     else buf+=dec.decode(value,{stream:true});
     let nl;
     while((nl=buf.indexOf('\n'))>=0){
@@ -26562,7 +26575,8 @@ async function freeSlot(model,signal){
   const wait=freeSlotWait(ts,p.rpm,Date.now()),turn=Date.now()+wait;ts.push(turn);   /* pass 71: the turn is taken before waiting, or five waiting calls all go at once */
   if(wait>0){
     toast('Free tier ('+p.label.split(' — ')[0]+'): waiting '+Math.ceil(wait/1000)+' s for a slot — '+p.rpm+' requests a minute',Math.min(wait,8000));
-    try{await nap71(wait,signal);}catch(e){const i=ts.indexOf(turn);if(i>=0)ts.splice(i,1);throw e;}
+    const fl=flight71(signal,{model},'waiting for a turn');                 /* pass 73: “Stop everything” reaches a call that is still waiting */
+    try{await nap71(wait,fl.signal);}catch(e){const i=ts.indexOf(turn);if(i>=0)ts.splice(i,1);if(fl.f.stopped)try{e.stopped71=true;}catch(_){}throw e;}finally{fl.done();}
   }
   while(ts.length>20)ts.shift();
   return wait;
@@ -27055,7 +27069,7 @@ function renderLibrary(){
       $('#lab-budget').value=p.opts.budget;$('#lab-cap').value=p.opts.cap;$('#lab-effort').value=Math.max(0,EFFORTS.indexOf(p.opts.effort));
       ['#lab-effort','#lab-budget','#lab-cap'].forEach(s=>$(s).dispatchEvent(new Event('input')));}
     planLine();toast('Loaded '+p.name);});
-  $$('#lib-list [data-dl]').forEach(b=>b.onclick=()=>{const l=store.get('lib',[]),i=l.findIndex(x=>x.id===b.dataset.dl);gone71(()=>l,i,()=>store.set('lib',l),renderLibrary,'preset');});
+  $$('#lib-list [data-dl]').forEach(b=>b.onclick=()=>{let l=store.get('lib',[]);const i=l.findIndex(x=>x.id===b.dataset.dl);gone71(()=>l=store.get('lib',[]),i,()=>store.set('lib',l),renderLibrary,'preset');});
 }
 
 /* ===================== STUDIO ===================== */
@@ -27364,7 +27378,7 @@ async function fixErrorsWithAI(){
       reasoning:r.reasoning,maxTokens:r.maxTokens,temperature:0.3});
     const files=parseFiles(acc.content);
     if(acc.finishReason==='length')toast('The answer was cut off at the length limit, so nothing was changed. Try again with another model.',5200);
-    else if(Object.keys(files).length){const m71=se71Merge(WS.files,files,WS.entry);WS.files=m71.files;WS.entry=m71.entry;if(WS.files[WS.active]==null)WS.active=WS.entry;wsSave();renderStudio();runPreview();toast('Applied the fix to '+Object.keys(files).join(', ').slice(0,120)+'. The version before it is in History.',4200);}
+    else if(se71Usable(files)){const m71=se71Merge(WS.files,files,WS.entry);WS.files=m71.files;WS.entry=m71.entry;if(WS.files[WS.active]==null)WS.active=WS.entry;wsSave();renderStudio();runPreview();toast('Applied the fix to '+Object.keys(files).join(', ').slice(0,120)+'. The version before it is in History.',4200);}
     else toast('Model returned no parseable files');
   }catch(e){toast('Fix failed: '+e.message,5000);}
 }
@@ -27956,7 +27970,7 @@ async function selfApply(src,label){
    Everything the app has built, filed by what it actually is. The type is not cosmetic: it
    selects the steering the builder gets, which gates run, and how the thing is exported. */
 let CREATIONS=store.get('creations',[]);
-const saveCreations=()=>{if(CREATIONS.length>600)CREATIONS.length=600;if(keepMax71('creations')<600&&CREATIONS.length>200)CREATIONS.length=200;store.set('creations',CREATIONS);};
+const saveCreations=()=>{if(CREATIONS.length>600)CREATIONS.length=600;const max=keepMax71('creations');if(CREATIONS.length>max)CREATIONS.length=max;store.set('creations',CREATIONS);};
 function creationSave({title,type,files,entry,taskId,score,notes}){
   const c={id:uid(),title:title||'Untitled',type:type||'other',entry:entry||'',
     files:Object.assign({},files),fileNames:Object.keys(files||{}),   /* pass 71: its own copy, or editing in Studio changed what was saved */
@@ -28905,7 +28919,7 @@ async function runCouncil(){
           c.querySelector('[data-hud]').innerHTML=stat('think',fmt(estThinkTok(a)))+stat('$',money(estCost(a,id)));},cnAbort.signal);
       results[id]={text:thoughtOf(acc),pos:acc.content};
       saveRun({id:uid(),ts:nowISO(),type:'council',model:id,prompt:task,acc,details:detailsArray(acc),usage:acc.usage,cost:estCost(acc,id)});
-    }catch(e){if(e.name!=='AbortError')cells[id].querySelector('[data-ans]').textContent='⚠ '+e.message;else chCell71Stop(cells[id]);}
+    }catch(e){chCell71Stop(cells[id],e);}
   });
   // optional debate round
   if($('#cn-debate').checked&&Object.keys(results).length>1&&!cnAbort.signal.aborted){
@@ -28977,7 +28991,7 @@ async function runCompare(){
         },cmpAbort.signal);
       cmpLast[id]=thoughtOf(acc);chCell71Acts(cells[id],id,prompt,acc.content);
       saveRun({id:uid(),ts:nowISO(),type:'compare',model:id,prompt,acc,details:detailsArray(acc),usage:acc.usage,cost:estCost(acc,id)});
-    }catch(e){if(e.name!=='AbortError')cells[id].querySelector('[data-ans]').textContent='⚠ '+e.message;else chCell71Stop(cells[id]);}
+    }catch(e){chCell71Stop(cells[id],e);}
   });
   $('#cmp-run').disabled=false;$('#cmp-stop').disabled=true;
   $('#cmp-diverge').disabled=Object.keys(cmpLast).length<2;cmpAbort=null;
@@ -37543,8 +37557,8 @@ function gauntletCases(g){
     what:'a script with $& in it, a deferred script and a module that imports another file all work in one page',
     run:()=>{const h=g.inline71('<html><head><script defer src="a.js"><\/script><link rel="stylesheet" href="./s.css"></head><body><p>x</p><script type="module" src="js/m.js"><\/script></body></html>',
       {'index.html':'','a.js':'const q="$&$1";','s.css':'p{color:red}','js/m.js':'import {k} from "./k.js";k();','js/k.js':'export const k=()=>1;'},'index.html');
-      const map=JSON.parse((h.match(/<script type="importmap">([\s\S]*?)<\/script>/)||[])[1]||'{}').imports||{};
-      return [h.includes('const q="$&$1";'),h.indexOf('const q=')>h.indexOf('<p>x</p>'),h.includes('p{color:red}'),h.includes('from "gb71/js/k.js"'),/export const k/.test(atob(String(map['gb71/js/k.js']).split(',')[1]||''))].join();},
+      const src=JSON.parse((h.match(/var s=(\{[\s\S]*?\}),j=/)||[])[1]||'{}');
+      return [h.includes('const q="$&$1";'),h.indexOf('const q=')>h.indexOf('<p>x</p>'),h.includes('p{color:red}'),h.includes('from "gb71/js/k.js"'),/export const k/.test(src['js/k.js']||'')&&!/data:text/.test(h)].join();},
     expect:v=>v==='true,true,true,true,true',
     antiWhat:'and a file the page does not have, or one on the web, is left alone',
     anti:()=>g.inline71('<script src="https://x.test/a.js"><\/script><script src="no.js"><\/script>',{'a.js':'1'},''),antiExpect:v=>v==='<script src="https://x.test/a.js"><\/script><script src="no.js"><\/script>'});
@@ -37620,7 +37634,7 @@ function gauntletCases(g){
     antiWhat:'and the messages are compared on their own',anti:()=>g.same71({model:'m',messages:[1]})===g.same71({model:'m',messages:[2]}),antiExpect:v=>v===true});
   add({id:'cut-answer-not-reused',sub:'model calls',uses:['keepable71'],
     what:'an answer that was cut off or went round in circles is never handed back as the answer next time',
-    run:()=>[{finishReason:'length'},{finishReason:'loop',degenerated:{}},{stalled:{}},{partial:true}].some(g.keepable71),expect:v=>v===false,
+    run:()=>[{finishReason:'length'},{finishReason:'loop',degenerated:{}},{stalled:{}},{partial:true},{finishReason:null,open73:true}].some(g.keepable71),expect:v=>v===false,
     antiWhat:'and a finished one is',anti:()=>g.keepable71({finishReason:'stop'}),antiExpect:v=>v===true});
   add({id:'busy-server-asked-again',sub:'model calls',uses:['again71'],
     what:'a busy server is asked once more and a rate limit waits as long as it was told to',
@@ -37638,6 +37652,19 @@ function gauntletCases(g){
     what:'the update check can tell two builds apart from the reply\'s headers alone',
     run:()=>{const h=o=>({get:k=>o[k]||null});return [g.mark71(h({etag:'W/"a1"'})),g.mark71(h({'last-modified':'Mon','content-length':'7'}))].join(',');},expect:v=>v==='"a1",Mon|7',
     antiWhat:'and a server that sends neither is asked for the page as before',anti:()=>g.mark71({get:()=>null}),antiExpect:v=>v===''});
+  add({id:'older-build-cannot-cut',sub:'storage',uses:['also73','back73'],
+    what:'what an older build of this app would cut from your chats and notes is kept a second time and comes back',
+    run:()=>{const l=Array.from({length:90},(_,i)=>({id:'c'+i})),a=g.also73('spill54:assistantchats','[1]'),b=g.also73('brain::default',{docs:Array.from({length:600},(_,i)=>i)});
+      return [a[0][0],a[0][1],b[0][0],b[0][1].includes(599),g.back73(l.slice(0,60),l,[]).length].join('|');},expect:v=>v==='keep73:assistantchats|[1]|over73:brain::default|true|90',
+    antiWhat:'and a chat you deleted does not',anti:()=>g.back73([{id:'a'}],[{id:'a'},{id:'b',u71:5}],[['b',9]]).length,antiExpect:v=>v===1});
+  add({id:'update-puts-back-settings-only',sub:'updates',uses:['setting73','lost73'],
+    what:'putting settings back after an update leaves your chats, Creations and Studio files as they are now',
+    run:()=>['assistantchats','creations','runs','ws','spill54','p.p1.ws','projects'].some(k=>g.setting73('gb.'+k,'default','default')),expect:v=>v===false,
+    antiWhat:'and settings do go back, while nothing crosses from one project to another',anti:()=>[g.setting73('gb.ui','default','p1'),g.lost73('gb.goldens','default','default'),g.lost73('gb.goldens','default','p1'),g.lost73('gb.skills','default','p1')].join(),antiExpect:v=>v==='true,true,false,true'});
+  add({id:'chats-not-cut-while-loading',sub:'storage',uses:['keepMax71','SPILL54'],
+    what:'the small limit never cuts chats that were already here, even when the database is refused',
+    run:()=>{const S=g.SPILL54,was=S.off;try{S.off={assistantchats:110,creations:300};return [g.keepMax71('assistantchats'),g.keepMax71('creations')].join();}finally{S.off=was;}},expect:v=>v==='110,300',
+    antiWhat:'and it is still there for someone who starts without one',anti:()=>{const S=g.SPILL54,was=S.off;try{S.off={assistantchats:3,creations:0};return [g.keepMax71('assistantchats'),g.keepMax71('creations')].join();}finally{S.off=was;}},antiExpect:v=>v==='60,200'});
   add({id:'cut-off-turn-comes-back',sub:'assistant',uses:['chPut71','chCut71'],
     what:'a turn that was being written when the page closed comes back as far as it got, and is not left running',
     run:()=>{const c={id:'h',msgs:[{role:'user',content:'q'},{role:'assistant',content:'',streaming:true}]};
@@ -37696,6 +37723,17 @@ function gauntletCases(g){
     what:'History is searched by its words, and importing an older file adds to it without pushing anything out or doubling it',
     run:()=>{const mine=[{id:'n',ts:'2026'}],old=[{id:'o1',ts:'2024'},{id:'o2',ts:'2025'},{id:'n',ts:'2026'}];return g.chText71({prompt:'Say "hi"\nthere'}).includes('say "hi"\nthere')+'|'+g.chJoin71(mine,old,2).map(x=>x.id).join();},expect:v=>v==='true|n,o2',
     antiWhat:'and a field name is not something that was said',anti:()=>g.chText71({prompt:'x',usage:{a:1},cost:2}).includes('usage'),antiExpect:v=>v===false});
+  add({id:'finished-layer-is-not-cut',sub:'assistant',uses:['chLost71','chCut71'],
+    what:'an answer from a finished layer stays an answer when the next layer breaks: it says so, and no Continue is offered for it',
+    run:()=>{const m=()=>({role:'assistant',content:'A whole answer.',whole71:1,streaming:true}),a=Object.assign(m(),{error:'The next layer did not finish. The connection dropped.'}),b=m();
+      return [g.chLost71(a),!!a.error,a.cut||'',!!g.chCut71(b,'closed').error,b.cut||'',b.streaming].join();},expect:v=>v==='false,true,,true,,false',
+    antiWhat:'and one that was being written is',anti:()=>g.chCut71({role:'assistant',content:'half',streaming:true},'closed').cut,antiExpect:v=>v==='closed'});
+  add({id:'turn-keeps-its-model',sub:'assistant',uses:['chCfg71','chRun71Start','chRun71End'],
+    what:'a turn that is still running keeps the model it was sent with when another chat is opened',
+    run:()=>{const L=g.ACHATS.slice(),was=g.ACHAT,c=g.achatNew('self-test turn');c.model='x/sent-with';const r={};
+      try{g.chRun71Start(c,r);const d=g.achatNew('self-test other');d.model='x/other';return g.chCfg71(c).model+'|'+g.asstCfg().model;}
+      finally{g.chRun71End(r);g.ACHATS=L;g.ACHAT=was;}},expect:v=>v==='x/sent-with|x/other',
+    antiWhat:'and with nothing running it is the model of the chat on screen',anti:()=>g.chCfg71({id:'none',msgs:[]}).model===g.asstCfg().model,antiExpect:v=>v===true});
   add({id:'search-any-order-any-alphabet',sub:'search',uses:['find71Notes','score71'],
     what:'a note is found by words in any order, by two-letter words, without accents, by other endings and in other alphabets',
     run:()=>{const d=[{name:'Deploy',body:'ship the AI release with Vercel'},{name:'Café',body:'menu'},{name:'会議',body:'東京の会議は月曜日'},{name:'Long',body:'a contest of the latest things'}];
@@ -37718,6 +37756,11 @@ function gauntletCases(g){
     what:'a note added in another window is kept when this window saves',
     run:()=>g.brain71Merge({docs:[{id:'a',ts:'2'}]},{docs:[{id:'a',ts:'2'},{id:'b',ts:'1'}]},new Set(['a'])).docs.map(d=>d.id).join(),expect:v=>v==='a,b',
     antiWhat:'and a note deleted here does not come back from there',anti:()=>g.brain71Merge({docs:[{id:'a'}]},{docs:[{id:'a'},{id:'b'}]},new Set(['a','b'])).docs.length,antiExpect:v=>v===1});
+  add({id:'brain-put-back-stays-back',sub:'brain',uses:['brain71Merge','brain71Unseen'],
+    what:'a note deleted and put back in one window is not deleted again by the next save of another window, and an edit made elsewhere is kept aside before it is replaced',
+    run:()=>{const m=g.brain71Merge({docs:[],gone71:{a:5}},{docs:[{id:'a',upd71:9}]},new Set());
+      const u=g.brain71Unseen({docs:[{id:'n',body:'mine',upd71:8}]},{docs:[{id:'n',body:'theirs',upd71:7}]},new Map([['n',1]]));return m.docs.length+'|'+u.map(d=>d.body).join();},expect:v=>v==='1|theirs',
+    antiWhat:'and a note that was deleted and not put back stays deleted',anti:()=>g.brain71Merge({docs:[],gone71:{a:5}},{docs:[{id:'a',upd71:3}]},new Set()).docs.length,antiExpect:v=>v===0});
   add({id:'brain-import-loses-nothing',sub:'brain',uses:['brain71Plan'],
     what:'two different files with one name both come in, and a note of yours is never replaced without asking',
     run:()=>{const p=g.brain71Plan([{name:'README',body:'one',folder:'x/a'},{name:'README',body:'two',folder:'x/b'},{name:'Mine',body:'theirs'},{name:'Gone',body:''}],[{name:'mine',body:'my text'}],{});
@@ -37745,6 +37788,14 @@ function gauntletCases(g){
       return ['=ROUND(A1,2)','=MOD(-3,2)','=ROUND(B1,0)','=ROUNDDOWN(B1,0)','=ROUND(1.005,2)','=SUM(C1:D1)','=COUNTIF(B1:E1,">2")','=SUMIF(D1:E1,">=10")','=VLOOKUP("fig",A3:B4,2,0)','=COUNTIF(A3:A4,"p*")'].map(f).join();},
     expect:v=>v==='0,1,-3,-2,1.01,1203,3,10,7,1',
     antiWhat:'and a total over a failed cell fails too instead of leaving it out',anti:()=>g.ofcDisplay({name:'S',cells:{A1:'=1/0',A2:'5',A3:'=SUM(A1:A2)'}},0,2),antiExpect:v=>v==='#DIV/0!'});
+  add({id:'calc-whole-ranges',sub:'office',uses:['calc71Each','ofcDisplay'],
+    what:'a formula that works on whole ranges counts every row, not the first one only',
+    run:()=>(g.calc71Each([1,2,3],2,(a,b)=>a*b)||[]).join('+')+'|'+['=SUMPRODUCT((A1:A3="x")*B1:B3)','=SUMPRODUCT(--(A1:A3="x"),B1:B3)','=SUM(B1:B3*2)','=ROUNDUP(3*1.1,2)','=2^3^2'].map(x=>g.ofcDisplay({name:'S',cells:{A1:'x',A2:'y',A3:'x',B1:'10',B2:'20',B3:'30',Z9:x}},25,8)).join(),expect:v=>v==='2+4+6|40,40,120,3.3,64',
+    antiWhat:'and ranges of two lengths are an error, not a number',anti:()=>g.ofcDisplay({name:'S',cells:{A1:'1',A2:'2',B1:'3',B2:'4',B3:'5',Z9:'=SUM(A1:A2*B1:B3)'}},25,8),antiExpect:v=>v==='#VALUE!'});
+  add({id:'excel-sheet-names-match',sub:'office',uses:['xlsx71','xl71Sheets'],
+    what:'a formula in an Excel file names each sheet as the file does, in quotes, so Excel opens it without a repair',
+    run:()=>g.xlsx71({sheets:[{name:'Q1',rows:[[5]]},{name:'a/b',rows:[['=Q1!A1']]},{name:'c',rows:[["='a/b'!A1"]]}]}),expect:v=>String(v['xl/worksheets/sheet2.xml']).includes('<f>&apos;Q1&apos;!A1</f>')&&String(v['xl/worksheets/sheet3.xml']).includes('<f>&apos;a b&apos;!A1</f>')&&g.xl71Sheets('=Q1!A1&"Q1!A1"',new Map([['q1','Q1']]))==="='Q1'!A1&\"Q1!A1\"",
+    antiWhat:'and a formula that names a sheet that is not there is not written as one',anti:()=>g.xlsx71({sheets:[{name:'a',rows:[['=Gone!A1']]}]})['xl/worksheets/sheet1.xml'].includes('<f>'),antiExpect:v=>v===false});
   add({id:'calc-long-chain-finishes',sub:'office',uses:['ofcCellValue'],
     what:'a loan table, where each row uses the row above twice, is worked out at once (it used to freeze the page)',
     run:()=>{const c={A1:'1'};for(let i=2;i<=60;i++)c['A'+i]=`=A${i-1}+A${i-1}*0`;return g.ofcCellValue({name:'S',cells:c},0,59,new Set());},expect:v=>v===1,
@@ -37776,6 +37827,10 @@ function gauntletCases(g){
     run:()=>{const e=document.createElement('div');e.innerHTML='<p>a <b>b</b> <a href="https://x.test/">c</a></p><ol><li>one</li><li>two</li></ol><table><tr><th>H</th></tr><tr><td>v</td></tr></table>';return g.md71Out(g.blocks71(e));},
     expect:v=>v==='a **b** [c](https://x.test/)\n\n1. one\n2. two\n\n| H |\n| --- |\n| v |\n',
     antiWhat:'and an empty page gives no blocks',anti:()=>g.blocks71(document.createElement('div')).length,antiExpect:v=>v===0});
+  add({id:'agent-carry-survives-a-failed-go',sub:'assistant',uses:['agent71End'],
+    what:'when Continue fails at once, the steps it was carrying on from are still there for the next try',
+    run:()=>{const c={},m={agentTask:{}};g.agent71End(c,m,{status:'error',trace:[{step:0,error:'Load failed'}]},'step 1: wrote the file');return c.hold71+'|'+m.agentTask.more71;},expect:v=>v==='step 1: wrote the file|true',
+    antiWhat:'and a run that finished leaves nothing to carry',anti:()=>{const c={live71:'x'},m={agentTask:{}};g.agent71End(c,m,{status:'submitted',trace:[{step:0,kind:'js',obs:'ok'}]},'old');return c.hold71+(c.live71||'')+(m.agentTask.more71||'');},antiExpect:v=>v===''});
   add({id:'relay-cap-shared-out',sub:'relay',uses:['relayShare71'],
     what:'one call may not use more than what is left of the session cap, and builders working side by side share it',
     run:()=>[g.relayShare71(0.25,0.1,1),g.relayShare71(0.25,0.9,3),g.relayShare71(0.25,5,1)].join(),expect:v=>v==='0.1,0.25,0.25',
@@ -37883,6 +37938,18 @@ function gauntletCases(g){
   add({id:'launcher-zip-has-the-pictures',sub:'launcher',uses:['lx71Assets'],
     what:'a project exported as a .zip has its pictures, byte for byte',run:()=>{const r=g.lx71Assets({'img/a.png':'data:image/png;base64,iVBORw==','b.png':'https://x/b.png'});return [...(r.files['img/a.png']||[])].join()+'|'+r.linked;},expect:v=>v==='137,80,78,71|1',
     antiWhat:'and nothing is made up when there are none',anti:()=>Object.keys(g.lx71Assets({}).files).length,antiExpect:v=>v===0});
+  add({id:'windows-file-undo-redo',sub:'studio',uses:['se71Lf','ud71Diff','ud71Put'],
+    what:'undo and redo in a file with Windows line ends give back every letter',
+    run:()=>{const a=g.se71Lf('a\r\nb\r\ncdefgh'),b='a\nbX\ncdefgh',op=g.ud71Diff(a,b),back=g.ud71Put(b,op,true).replace(/\r\n/g,'\n');return back+'|'+g.ud71Put(back,op,false);},expect:v=>v==='a\nb\ncdefgh|a\nbX\ncdefgh',
+    antiWhat:'and a file without them stays as it is',anti:()=>g.se71Lf('a\nb'),antiExpect:v=>v==='a\nb'});
+  add({id:'words-are-not-a-fix',sub:'studio',uses:['se71Usable','se71Merge'],
+    what:'an answer in words alone does not replace the page, and a page without a name goes to the page you have',
+    run:()=>g.se71Usable({'index.html':'I cannot do that.\n'})+'|'+JSON.stringify(g.se71Merge({'game.html':'<p>bad'},{'index.html':'<p>good'},'game.html')),expect:v=>v==='false|{"files":{"game.html":"<p>good"},"entry":"game.html"}',
+    antiWhat:'and a page or a script is used',anti:()=>g.se71Usable({'index.html':'<h1>x</h1>'})&&g.se71Usable({'a.js':'go()'}),antiExpect:v=>v===true});
+  add({id:'film-order-never-confirmed',sub:'create',uses:['gen71Lost'],
+    what:'a film order that was being sent when the page closed is not shown as being sent for ever',
+    run:()=>g.gen71Lost({state:'submitting',started:Date.now()-3600e3}),expect:v=>v===true,
+    antiWhat:'and one the provider confirmed is still waited for',anti:()=>g.gen71Lost({state:'running',op:'x',started:Date.now()-3600e3})||g.gen71Lost({state:'submitting',started:Date.now()}),antiExpect:v=>v===false});
   add({id:'editor-draws-when-changed',sub:'rendering',uses:['ed3Kit71','ed3Doc'],
     what:'the 3D editor draws a picture when something changed or the view turns, and about twice a second otherwise',
     run:()=>{const k=g.ed3Kit71({Vector3:class{}},{renderer:{domElement:document.createElement('canvas')}});
@@ -37953,6 +38020,10 @@ function gauntletCases(g){
       return [i>0&&i<d.indexOf('<title>'),/localStorage/.test(d),d.includes('<\/script>1'),JSON.stringify(m),JSON.stringify(g.wos71Apply(m,{k:'a',del:1})),JSON.stringify(g.wos71Apply(m,{clear:1}))].join('|');},
     expect:v=>v==='true|true|false|{"a":"1","b":"2"}|{"b":"2"}|{}',
     antiWhat:'and an app cannot keep more than its share',anti:()=>g.wos71Apply({},{k:'a',v:'x'.repeat(2000001)}),antiExpect:v=>v===null});
+  add({id:'webos-storage-comes-first',sub:'webos',uses:['wos71Doc'],
+    what:'an app without a head of its own, but with a header, still finds its storage before its first script',
+    run:()=>{const d=g.wos71Doc('<script>first()<\/script><header>x</header>',{});return d.indexOf('data-gb-ls71')>=0&&d.indexOf('data-gb-ls71')<d.indexOf('first()');},expect:v=>v===true,
+    antiWhat:'and it is put in once',anti:()=>g.wos71Doc(g.wos71Doc('<p>a</p>',{}),{}).split('<script data-gb-ls71>').length-1,antiExpect:v=>v===1});
   add({id:'webos-calculator-adds-up',sub:'webos',uses:['wos71Key'],
     what:'the calculator does long sums, brackets and the usual order, and starts again after an answer',
     run:()=>['2+3+4=','2×(3+4)=','2+3×4=','7−10=','0.1+0.2=','9÷0=','1+1=5','(2+3'].map(k=>{const s=[...k].reduce((x,c)=>g.wos71Key(x,c),{e:''});return s.say||s.e;}).join('|'),
@@ -44285,6 +44356,10 @@ const GAUNTLET_SABOTAGE=[
   {id:'picture-shape-ignored',export:'gen71Ask',why:'the size menu does nothing',broken:()=>p=>p},
   {id:'one-file-is-a-page',export:'art71Kind',why:'a stylesheet is shown and exported as a web page',broken:()=>f=>Object.keys(f).length>1?'app':'html'},
   {id:'zip-without-pictures',export:'lx71Assets',why:'an exported project opens with broken pictures',broken:()=>()=>({files:{},linked:0})},
+  {id:'windows-redo-eats-letters',export:'se71Lf',why:'redo in a Windows file deletes part of it',broken:()=>t=>String(t)},
+  {id:'apology-becomes-the-page',export:'se71Usable',why:'an answer that says no replaces your page with that sentence',broken:()=>f=>Object.keys(f).length>0},
+  {id:'film-order-hangs',export:'gen71Lost',why:'an order from a closed page says sending for ever and cannot be removed',broken:()=>()=>false},
+  {id:'agent-carry-dropped',export:'agent71End',why:'an agent that is continued while the phone is still offline forgets every step it had done',broken:()=>(c,m)=>{c.hold71='';}},
   {id:'relay-cap-not-shared',export:'relayShare71',why:'a relay with ten cents left starts a build that costs twenty-five',broken:()=>cap=>cap},
   {id:'relay-record-loses-spend',export:'relayFrom71',why:'a continued relay forgets what it spent and stops at a question nobody sees',broken:()=>j=>Object.assign({archAcc:{text:''},perf:{rounds:4}},j,{spent:0,rounds:(j.rounds||[])})},
   {id:'relay-history-never-trimmed',export:'relayTrim71',why:'History fills the browser storage and the newest relay is not saved',broken:()=>l=>l},
@@ -44306,6 +44381,9 @@ const GAUNTLET_SABOTAGE=[
   {id:'long-paragraph-71',export:'piece71',why:'one long paragraph takes the whole prompt',broken:()=>t=>[t]},
   {id:'skill-edit-drops-71',export:'skill71Keep',why:'an edited skill loses its description and files',broken:()=>(o,n,r)=>({name:n,desc:'Head',body:r,on:true})},
   {id:'calc-wrong-71',export:'ofcDisplay',why:'Calc shows wrong numbers',broken:()=>()=>'0'},
+  {id:'calc-first-row-only-71',export:'calc71Each',why:'a total over rows that match counts the first row only',broken:()=>()=>undefined},
+  {id:'excel-bare-sheet-71',export:'xl71Sheets',why:'Excel says the file is damaged',broken:()=>s=>String(s)},
+  {id:'brain-replaced-unseen-71',export:'brain71Unseen',why:'an edit made in another window is gone without a copy',broken:()=>()=>[]},
   {id:'calc-value-wrong-71',export:'ofcCellValue',why:'long tables and other sheets do not work out',broken:()=>()=>0},
   {id:'excel-values-only-71',export:'xlsx71',why:'formulas reach Excel as text',broken:real=>()=>({'xl/workbook.xml':'','xl/worksheets/sheet1.xml':''})},
   {id:'word-no-lists-71',export:'docx71',why:'the title and the bullets are missing in Word',broken:()=>()=>({'word/document.xml':''})},
@@ -44324,6 +44402,7 @@ const GAUNTLET_SABOTAGE=[
   {id:'long-chat-draws-all',export:'chFrom71',why:'a long chat freezes a phone',broken:()=>()=>0},
   {id:'import-pushes-out',export:'chJoin71',why:'importing an old file deletes newer history',broken:()=>(a,b,n)=>(b||[]).concat(a||[]).slice(0,n)},
   {id:'search-field-names',export:'chText71',why:'searching History matches everything',broken:()=>x=>JSON.stringify(x)},
+  {id:'turn-follows-the-screen',export:'chCfg71',why:'a turn of a chat on this device is finished by the cloud model of the chat opened meanwhile',broken:()=>()=>window.__gb.asstCfg()},
   {id:'dead-connection-stays-dead',export:'idbLost71',why:'after the phone was put away nothing is saved until a reload',broken:()=>()=>false},
   {id:'projects-share-long-lists',export:'spillAt71',why:'one project\'s chats turn up in another',broken:()=>k=>'spill54:'+k},
   {id:'half-moved-storage',export:'ls71',why:'a full browser leaves a project half switched',broken:()=>(k,fn)=>{try{return fn();}catch(e){throw new Error('browser storage is full');}}},
@@ -44337,6 +44416,9 @@ const GAUNTLET_SABOTAGE=[
   {id:'refusal-says-nothing',export:'httpSays71',why:'a refusal is a number and no way forward',broken:()=>s=>'HTTP '+s},
   {id:'dropped-answer-lost',export:'dropped71',why:'a tunnel throws away the half that had arrived',broken:()=>()=>null},
   {id:'update-check-blind',export:'mark71',why:'every return to the app downloads the whole page again',broken:()=>()=>''},
+  {id:'older-build-cuts-chats',export:'back73',why:'one message sent in an older build throws away every chat after the sixtieth',broken:()=>n=>n},
+  {id:'settings-button-rolls-back-work',export:'setting73',why:'the button that puts settings back also puts back last week\'s chats',broken:()=>()=>true},
+  {id:'limit-cuts-what-is-here',export:'keepMax71',why:'a start without the database cuts the chat list to sixty',broken:()=>k=>k==='creations'?200:60},
   {id:'theme-two-halves',export:'tk71Twin',why:'the light/dark switch changes half the colours and text disappears',broken:()=>t=>Object.assign({},t)},
   {id:'skin-background-stays-dark',export:'tk71Css',why:'dark words on a skin that is still dark',broken:()=>css=>css},
   {id:'dollar-signs-eaten',export:'inline71',why:'code changes on its way into the page',broken:()=>(h,f)=>{let o=h;Object.keys(f).forEach(n=>{o=o.replace(new RegExp('<script[^>]*src="'+n+'"[^>]*><\/script>'),'<script>'+f[n]+'<\/script>');});return o;}},
@@ -47590,7 +47672,7 @@ function renderDesign(){
   const host=$('#ds-panel');if(!host)return;draft71Take(host);
   ({palette:dsPalette,scale:dsScale,graphics:dsGraphics,paint:dsPaint,vector:dsVector,
     sites:dsSites,comfy:dsComfy,skin:dsSkin,assets:dsAssets,slop:dsSlop}
-    [DESIGN.panel]||dsPalette)(host);draft71Put(host);
+    [DESIGN.panel]||dsPalette)(host);draft71Put(host);full71Tidy();
 }
 const dsChip=(on,label,attr)=>`<button class="chip${on?' on':''}" ${attr}>${esc(label)}</button>`;
 
@@ -47892,7 +47974,7 @@ function dsComfy(host){
     const done=await comfyWait(sub.promptId,s=>{msg.textContent=`running… ${s}s`;});
     if(!done.ok){msg.innerHTML=`<b style="color:var(--bad)">✗ ${esc(done.error)}</b>`;return;}
     for(const ref of done.images){const im=await comfyImage(ref);
-      if(im.ok)await assetAdd({kind:'comfy',name:ref.filename,dataUrl:im.dataUrl,meta:{custom:true}});}
+      if(im.ok)try{await assetAdd({kind:'comfy',name:ref.filename,dataUrl:im.dataUrl,meta:{custom:true}});}catch(e){msg.innerHTML='<b style="color:var(--bad)">'+esc(e.message)+'</b>';return;}}
     msg.innerHTML=`<b style="color:var(--good)">✓ ${done.images.length} image(s)</b>`;
   };
 }
@@ -48169,8 +48251,8 @@ async function programDesign(it,model){
       {role:'user',content:it.title+(it.artifacts.arch?'\n\nARCHITECTURE\n'+it.artifacts.arch:'')}]},
     null,fcSig71(),'factory-program');
   let j;try{j=JSON.parse(acc.content);}catch(_){
-    try{j=JSON.parse((acc.content.match(/\{[\s\S]*\}/)||[''])[0]);}catch(__){return null;}}
-  it.cost+=acc.cost||0;FACTORY.spent+=acc.cost||0;
+    try{j=JSON.parse((acc.content.match(/\{[\s\S]*\}/)||[''])[0]);}catch(__){}}
+  it.cost+=acc.cost||0;FACTORY.spent+=acc.cost||0;if(!j)return null;
   return j;
 }
 /* ── Vertical slices ───────────────────────────────────────────────────────
@@ -48202,8 +48284,8 @@ async function verticalSlices(it,model){
       {role:'user',content:it.title+(it.artifacts.program?'\n\nPROGRAM DESIGN\n'+it.artifacts.program.callstack:'')}]},
     null,fcSig71(),'factory-slices');
   let j;try{j=JSON.parse(acc.content);}catch(_){
-    try{j=JSON.parse((acc.content.match(/\{[\s\S]*\}/)||[''])[0]);}catch(__){return null;}}
-  it.cost+=acc.cost||0;FACTORY.spent+=acc.cost||0;
+    try{j=JSON.parse((acc.content.match(/\{[\s\S]*\}/)||[''])[0]);}catch(__){}}
+  it.cost+=acc.cost||0;FACTORY.spent+=acc.cost||0;if(!j)return null;
   return (j&&j.slices)||null;
 }
 /* ═══════════════════ HARDENED JUDGE — a gate that cannot be talked past ═══════════════════
@@ -48385,7 +48467,7 @@ async function factoryReviewOne(it,code,model){
 }
 /* The tick, and everything one station does, is factoryTick in the pass 71 block. */
 function factoryStart(){
-  FACTORY.on=true;saveFactory();fcSync71();
+  FACTORY.on=true;FACTORY.win71=CH_WIN71;saveFactory();fcSync71();
   if(FACTORY_TIMER)clearInterval(FACTORY_TIMER);
   /* The factory lives as long as this tab does. That is a real constraint, not a limitation to
      paper over: a browser page cannot outlive itself, so the honest design is to persist every
@@ -50776,7 +50858,7 @@ function ofcParse(tokens){
   }
   function parsePow(){
     let l=parseUnary();
-    if(peek()&&peek().t==='op'&&peek().v==='^'){eat();return{k:'bin',op:'^',l,r:parsePow()};}  // right assoc
+    while(peek()&&peek().t==='op'&&peek().v==='^'){eat();l={k:'bin',op:'^',l,r:parseUnary()};}   // pass 71: from the left, as Excel does: 2^3^2 is 64
     return l;
   }
   function parseUnary(){
@@ -50878,10 +50960,11 @@ function ofcEvalAst(ast,sheet,seen){
           out.push(ofcCellValue(sheet,c,r,seen));
       return out;
     }
-    case 'un':{const v=num(ofcEvalAst(ast.e,sheet,seen));return ast.op==='-'?-v:v;}
+    case 'un':{const V=ofcEvalAst(ast.e,sheet,seen),all=calc71Each(V,0,x=>{const n=num(x);return ast.op==='-'?-n:n;});if(all)return all;const v=num(V);return ast.op==='-'?-v:v;}
     case 'pct':return num(ofcEvalAst(ast.e,sheet,seen))/100;
     case 'bin':{
       const L=ofcEvalAst(ast.l,sheet,seen),R=ofcEvalAst(ast.r,sheet,seen);
+      {const all=calc71Each(L,R,(x,y)=>ofcEvalAst({k:'bin',op:ast.op,l:{k:'num',v:x},r:{k:'num',v:y}},sheet,seen));if(all)return all;}
       {const e=[Array.isArray(L)?L[0]:L,Array.isArray(R)?R[0]:R].find(ofcIsErr);if(e)throw{ofcErr:e};}
       if(ast.op==='&')return String(Array.isArray(L)?L[0]:L)+String(Array.isArray(R)?R[0]:R);
       if(['=','<>','<','>','<=','>='].includes(ast.op)){
@@ -50988,7 +51071,7 @@ const OFC_HIST_MAX=80;
 function ofcSnapshot(){
   const b=ofcBook(),sh=ofcSheet();
   if(!b||!sh)return null;
-  return{b:b.id,s:b.active,sel:OFC.sel,rows:OFC.rows,cols:OFC.cols,
+  return{b:b.id,s:b.active,sh71:sh,sel:OFC.sel,rows:OFC.rows,cols:OFC.cols,
     cells:JSON.parse(JSON.stringify(sh.cells||{})),
     fmt:JSON.parse(JSON.stringify(sh.fmt||{})),
     style:JSON.parse(JSON.stringify(sh.style||{}))};
@@ -51006,8 +51089,9 @@ function ofcRestore(snap){
   if(!snap)return false;
   const b=(OFC.books||[]).find(x=>x.id===snap.b);
   if(!b)return false;                       // the workbook was deleted; nothing to restore into
+  const at71=b.sheets.indexOf(snap.sh71);if(at71<0)return false;   /* pass 71: that sheet was deleted */
   OFC.active=b.id;
-  b.active=Math.min(snap.s,b.sheets.length-1);
+  b.active=at71;
   const sh=b.sheets[b.active];
   if(!sh)return false;
   sh.cells=JSON.parse(JSON.stringify(snap.cells));
@@ -51021,7 +51105,7 @@ function ofcUndo(){
   if(!OFC_UNDO.length)return toast('Nothing to undo',1800);
   const now=ofcSnapshot();
   const prev=OFC_UNDO.pop();
-  if(!ofcRestore(prev))return toast('That edit belonged to a workbook that is gone',2600);
+  if(!ofcRestore(prev))return toast('That edit belonged to a sheet or workbook that is gone',2600);
   if(now)OFC_REDO.push(now);
   ofcHistButtons();
 }
@@ -51029,7 +51113,7 @@ function ofcRedo(){
   if(!OFC_REDO.length)return toast('Nothing to redo',1800);
   const now=ofcSnapshot();
   const next=OFC_REDO.pop();
-  if(!ofcRestore(next))return toast('That edit belonged to a workbook that is gone',2600);
+  if(!ofcRestore(next))return toast('That edit belonged to a sheet or workbook that is gone',2600);
   if(now)OFC_UNDO.push(now);
   ofcHistButtons();
 }
@@ -51646,7 +51730,7 @@ async function projectSwitch(pid){
 function projectDelete(pid){
   if(pid==='default')return false;                  // default is the floor; there is always one
   PROJECT_KEYS.forEach(k=>localStorage.removeItem(pKey(pid,k)));
-  try{IDB.set(brainKey(pid),null);}catch(e){}
+  try{IDB.set(brainKey(pid),null);IDB.set('brainbin71::'+pid,null);IDB.set('brainmore71::'+pid,null);}catch(e){}
   PROJECTS=PROJECTS.filter(p=>p.id!==pid);
   const mine=ACTIVE_PROJECT===pid;
   if(mine){ACTIVE_PROJECT='default';saveProjects();projectRestore('default');SPILL54.moving=true;}else saveProjects();
@@ -52435,8 +52519,9 @@ async function cascadeRun(messages,o){
   const sample=async()=>{try{const req={model:cheap,maxTokens:o.maxTokens||1500,messages,shortOk:true};
       if(supports(cheap,'temperature'))req.temperature=0.8;
       const a=await streamComplete(req,null,o.signal,'cascade-sample');cost+=a.cost||0;return a.content||'';}
-    catch(e){return'';}};
+    catch(e){cost+=(e&&e.cost71)||0;return'';}};
   const texts=(await Promise.all(Array.from({length:n},sample))).filter(t=>t.trim());
+  if(o.signal&&o.signal.aborted){const e=new DOMException('stopped','AbortError');e.cost71=cost;spanEnd(span,null,e);throw e;}
   const cm=consensusMargin(texts);
   const dec=cascadeDecide(cm,o.threshold);
   let answer=cm.top,model=cheap;
@@ -52447,7 +52532,8 @@ async function cascadeRun(messages,o){
       'A faster model answered this '+texts.length+' times and the answers disagreed. Read them, decide '+
       'what is actually correct, and write the answer. Say briefly where the drafts went wrong.\n\n'+drafts}])};
     try{const a=await streamComplete(req,o.onUpdate||null,o.signal,'cascade-escalate');cost+=a.cost||0;answer=a.content||answer;model=strong;}
-    catch(e){answer=answer||('The escalation failed: '+e.message);}
+    catch(e){cost+=(e&&e.cost71)||0;if(!answer||(o.signal&&o.signal.aborted)){try{e.cost71=cost;}catch(_){}spanEnd(span,null,e);throw e;}   /* pass 71: an error is not the answer */
+      dec.why+='. The stronger model did not finish ('+relayWhy71(e).slice(0,120)+'), so this is the answer most of them gave';}
   }
   spanEnd(span,{content:answer,cost,usage:{}});
   const rec=routeLogAdd({mode:'cascade',features:routeFeatures((messages[messages.length-1]||{}).content),
@@ -52498,11 +52584,12 @@ function scoutParsePlan(text){
 async function scoutRun(question,o){
   const opts=o||{},model=opts.model||settings.archModel,writer=opts.writer||model;
   const span=spanStart('scouts','agent',{model,writer});let cost=0;
+  const pay71=e=>{cost+=(e&&e.cost71)||0;try{e.cost71=cost;}catch(_){}spanEnd(span,null,e);throw e;},call71=x=>streamComplete(x,null,opts.signal,'scout-tools').then(a=>{cost+=a.cost||0;return a;},e=>{cost+=(e&&e.cost71)||0;throw e;});
   const plan=await streamComplete({model,maxTokens:600,shortOk:true,messages:[
     {role:'system',content:'Split the question into 2 to 4 investigations that can be researched INDEPENDENTLY — '+
       'no investigation may need another\'s result. If the question is really one line of inquiry, say so. Return JSON only: '+
       '{"independent":true|false,"why":"one sentence","areas":["question 1","question 2"]}'},
-    {role:'user',content:String(question)}]},null,opts.signal,'scouts-plan');
+    {role:'user',content:String(question)}]},null,opts.signal,'scouts-plan').catch(pay71);
   cost+=plan.cost||0;
   const pp=scoutParsePlan(plan.content);
   const part=scoutPartition(pp.areas);
@@ -52511,7 +52598,7 @@ async function scoutRun(question,o){
   if(!pp.independent||part.areas.length<2){
     const req={model:writer,maxTokens:opts.maxTokens||3000,shortOk:true,messages:opts.messages||[{role:'user',content:question}]};
     if(opts.web)req.web={on:true,maxResults:6};
-    const a=await streamComplete(req,opts.onUpdate||null,opts.signal,'scouts-single');
+    const a=await streamComplete(req,opts.onUpdate||null,opts.signal,'scouts-single').catch(pay71);
     cost+=a.cost||0;spanEnd(span,{content:a.content,cost,usage:{}});
     return{answer:a.content||'',fannedOut:false,why:pp.why||'not enough independent parts to justify fanning out',scouts:[],cost};
   }
@@ -52522,7 +52609,8 @@ async function scoutRun(question,o){
     try{
       let viaTools=null;
       if(tools.length&&typeof reactRun==='function'){
-        const r=await reactRun(area,{model,tools,maxSteps:4,system:sys,verify:false});
+        const r=await reactRun(area,{model,tools,maxSteps:4,system:sys,verify:false,complete:call71});   /* pass 71: these calls could not be stopped and were not in the cost */
+        if(opts.signal&&opts.signal.aborted)throw new DOMException('stopped','AbortError');
         if(r.ok)return{area,ok:true,summary:String(r.answer||'').slice(0,2000),tools:(r.usedTools||[])};
         /* A model that answers in plain prose instead of the ReAct format spends every step and
            returns nothing. The scout still owes a report, so it falls back to a plain call. */
@@ -52530,18 +52618,19 @@ async function scoutRun(question,o){
       }
       const req={model,maxTokens:900,shortOk:true,messages:[{role:'system',content:sys},{role:'user',content:area}]};
       if(opts.web)req.web={on:true,maxResults:4};
-      const a=await streamComplete(req,null,opts.signal,'scout-'+(i+1));cost+=a.cost||0;
+      const a=await streamComplete(req,null,opts.signal,'scout-'+(i+1)).catch(e=>{cost+=(e&&e.cost71)||0;throw e;});cost+=a.cost||0;
       return{area,ok:true,summary:String(a.content||'').slice(0,2000),tools:[],note:viaTools?'tools unused: '+viaTools:''};
     }catch(e){return{area,ok:false,summary:'this scout failed: '+e.message,tools:[]};}
   };
   const scouts=await Promise.all(part.areas.map(one));
+  if(opts.signal&&opts.signal.aborted)pay71(new DOMException('stopped','AbortError'));
   if(opts.onStep)opts.onStep({phase:'scouted',scouts});
   const w=await streamComplete({model:writer,maxTokens:opts.maxTokens||3000,shortOk:true,messages:[
     {role:'system',content:'You are the single writer. Several read-only scouts investigated parts of the question. '+
       'Write one answer from their reports. Where they conflict, say so. Where a scout could not establish '+
       'something, do not fill the gap with a guess. Refer to scouts by number.'},
     {role:'user',content:'QUESTION\n'+question+'\n\n'+scouts.map((s,i)=>`=== SCOUT ${i+1}: ${s.area} ===\n${s.summary}`).join('\n\n')}]},
-    opts.onUpdate||null,opts.signal,'scouts-writer');
+    opts.onUpdate||null,opts.signal,'scouts-writer').catch(pay71);
   cost+=w.cost||0;spanEnd(span,{content:w.content,cost,usage:{}});
   return{answer:w.content||'',fannedOut:true,scouts,areas:part.areas,dropped:part.dropped,cost,toolsOffered:tools.map(t=>t.name)};
 }
@@ -61094,6 +61183,7 @@ function retry40(){
   if(chBusy71(c))return;
   const u=c.msgs[i],old71=c.msgs.splice(i).slice(1);saveAChats();
   if(u.shown!=null||u.att)T40.pend59={shown:u.shown,att:u.att,ids59:u.ids59,th59:u.th59,told59:u.told59};
+  if(c.hold71&&u.content==='Continue from where you stopped.')agent71Cont();   /* the steps it carries on from go with it again */
   chRetry71(c,u,old71);
   const p=asstSend(u.content);
   send40Sync();p.finally(()=>{send40Sync();status40Render();});
@@ -61592,7 +61682,7 @@ async function orch41Delegate(args){
   const ag=orch41Agent(a.agent,typeof BOTS!=='undefined'?BOTS:[]);
   const model=String(a.model||ag.model||asstCfg().model||settings.archModel);
   const span=spanStart('subagent:'+ag.name,'agent',{model});
-  const t0=Date.now(),steps=[];let cost=0,answer='';
+  const t0=Date.now(),steps=[],sig71=ORCH41.signal||(ASST_ABORT?ASST_ABORT.signal:undefined);let cost=0,answer='';   /* pass 71: the Stop of the chat that asked */
   TC41.depth++;
   try{
     const cat=toolCatalog();
@@ -61600,14 +61690,14 @@ async function orch41Delegate(args){
       '\nYou were handed one task by another agent. Do it completely, using tools when they help, then reply with the result only — no preamble.'+tc41Block(cat,a.task);
     const msgs=[{role:'system',content:sys},{role:'user',content:String(a.task)}];
     for(let round=0;round<5;round++){
-      const acc=await streamComplete({model,maxTokens:2200,messages:msgs},null,ORCH41.signal||(typeof ASST_ABORT!=='undefined'&&ASST_ABORT?ASST_ABORT.signal:undefined),'subagent:'+ag.name);
+      const acc=await streamComplete({model,maxTokens:2200,messages:msgs},null,sig71,'subagent:'+ag.name);
       cost+=acc.cost||0;const text=String(acc.content||'');
       const calls=round<4?tc41Parse(text,cat):[];
       if(!calls.length){answer=text.replace(/===USE TOOL===[\s\S]*?(===END===|$)/g,'').trim();break;}
       const res=await tc41RunAll(calls,async c=>{const r=await toolInvoke(c.tool,c.args);steps.push({tool:c.tool,ok:!!r.ok,note:(r.error||toolText(r.result)).slice(0,120)});return{c,r};});
       msgs.push({role:'assistant',content:text},{role:'user',content:'TOOL RESULTS\n\n'+res.map(x=>toolObservation(x.r,x.c.tool,3000)).join('\n\n')+'\n\n'+TOOL_SPOTLIGHT_RULE+' Continue; finish with the result.'});
     }
-    if(fin64Why(answer))answer=await fin64Once(async m=>{const a=await streamComplete({model,maxTokens:2200,messages:m,_fin64:true},null,ORCH41.signal||(typeof ASST_ABORT!=='undefined'&&ASST_ABORT?ASST_ABORT.signal:undefined),'subagent:'+ag.name);cost+=a.cost||0;return a.content;},
+    if(fin64Why(answer))answer=await fin64Once(async m=>{const a=await streamComplete({model,maxTokens:2200,messages:m,_fin64:true},null,sig71,'subagent:'+ag.name);cost+=a.cost||0;return a.content;},
       {request:a.task,model,tools:msgs.filter(m=>m.role==='user'&&/^TOOL RESULTS/.test(m.content)).map(m=>({name:'tools',result:m.content.slice(13)}))});
     spanEnd(span,{content:answer,cost,usage:{}});
   }catch(e){spanEnd(span,null,e);throw e;}
@@ -61629,14 +61719,14 @@ async function nt41Turn(opts,cfg,slot,c){
   const cat=toolCatalog(),_loc60=lc60Local(cfg.model),{list}=_loc60?lc60Tools(c,tc41Select(cat,TC41.lastQuery,24),cat):tc41Select(cat,TC41.lastQuery,24);
   const sch=ntSchema(list.map(t=>({name:t.name,description:t.description,schema:t.schema})));
   const msgs=opts.messages.slice();let meta=null;const rounds=asstRounds41(),did64=new Set();
-  const sg59=ASST_ABORT&&ASST_ABORT.signal;if(cx59On())cx59Yield(cfg.model);
+  const sg59=(CH_RUN71.get(c.id)||ASST_ABORT||{}).signal;if(cx59On())cx59Yield(cfg.model);
   for(let round=0;round<=rounds;round++){
     const t0=performance.now();
     let w59=null;if(cx59On())try{w59=await cx59Door({model:cfg.model,messages:msgs,maxTokens:cfg.maxTokens,_keep:round?0:cfg.history},sg59);if(w59&&!round)cx59Slot(slot,w59.info);}catch(e){if(sg59&&sg59.aborted)throw e;}
     const r=_loc60?await nt60Complete({model:cfg.model,messages:w59?w59.messages:msgs,tools:round<rounds?sch.tools:undefined,maxTokens:cfg.maxTokens,signal:sg59,onWait:opts.onWait},   /* pass 60: streamed, uncapped, same tool list every round */
         a=>{slot.content=String(a.content||'');slot.reasoning=(typeof thoughtOf==='function'?thoughtOf(a):'')||slot.reasoning;renderAsstStream();})
       :await ntComplete({model:cfg.model,messages:w59?w59.messages:msgs,tools:round<rounds?sch.tools:undefined,maxTokens:cfg.maxTokens,signal:sg59});
-    meta=turn40Merge(meta,turn40Meta({usage:r.usage,elapsed:performance.now()-t0,model:cfg.model,finishReason:r.finish,cost:r.usage&&r.usage.cost},cfg.model));
+    meta=turn40Merge(meta,turn40Meta({usage:r.usage,elapsed:performance.now()-t0,model:cfg.model,finishReason:r.finish,cost:r.cost!=null?r.cost:r.acc&&r.acc.cost!=null?r.acc.cost:r.usage&&r.usage.cost},cfg.model));slot.cost=meta.cost||0;
     const m=r.message||{},calls=ntParseCalls(m,sch.map),content=String(m.content||'');
     if(m.reasoning||m.reasoning_content)slot.reasoning=(slot.reasoning?slot.reasoning+'\n\n':'')+String(m.reasoning||m.reasoning_content);
     if(!calls.length){slot.content=content;if(r.finish==='length'&&!(r.acc&&r.acc.stillTruncated))fin64Mark(content,false);try{if(cx59On())cx59After({model:cfg.model,messages:msgs,_keep:cfg.history},{content});}catch(_){}break;}
@@ -61644,7 +61734,7 @@ async function nt41Turn(opts,cfg,slot,c){
       slot.tools.push({name:'(declined)',ok:false,status:'declined',note:'you declined '+calls.map(x=>x.name).join(', ')});slot.content=content;break;}
     if(round>=rounds||fin64Again(did64,calls.map(x=>[x.name,x.args]))){slot.content=content;break;}   /* pass 64 */
     msgs.push({role:'assistant',content:content||null,tool_calls:m.tool_calls});
-    const tt0=Date.now();
+    const tt0=Date.now();chMine71(c);
     const res=await tc41RunAll(calls.map(x=>({tool:x.name,args:x.args,x})),async q=>({x:q.x,r:q.x.argError?{ok:false,error:q.x.argError}:await toolInvoke(q.x.name,q.x.args)}));
     const per=Math.round((Date.now()-tt0)/Math.max(1,res.length));
     res.forEach(({x,r})=>{slot.tools.push({name:x.name,ok:!!r.ok,status:r.blocked?'blocked':r.ok?'ok':'err',ms:per,args:x.args,
@@ -61784,7 +61874,7 @@ async function swe41Run(task,o){
       rec.formatError=true;rec.obs=obs;trace.push(rec);opt.onStep&&opt.onStep(rec);msgs.push({role:'user',content:obs});continue;
     }
     if(act.kind==='tools'){
-      rec.calls=act.calls.map(c=>({tool:c.tool,args:c.args}));
+      rec.calls=act.calls.map(c=>({tool:c.tool,args:c.args}));if(opt.onMine)opt.onMine();
       const res=await tc41RunAll(act.calls,async c=>({c,r:await toolInvoke(c.tool,c.args)}));
       obs=res.map(x=>toolObservation(x.r,x.c.tool,4000)).join('\n\n');rec.ok=res.every(x=>x.r.ok);rec.results=res.map(x=>x.r.ok?toolText(x.r.result).slice(0,1500):'error: '+x.r.error);
     }else{
@@ -61807,9 +61897,9 @@ const swe41AnswerText=a=>a===undefined?'':typeof a==='string'?a:'```json\n'+JSON
 /* The Assistant's Agent mode: the chat's files persist on the chat, each step is a card. */
 async function swe41Turn(text,c,slot,signal){
   const hist=c.msgs.filter(m=>m!==slot&&m.role&&(m.content||'').trim()).slice(-7,-1).map(m=>({role:m.role,content:String(m.shown!=null?m.shown:m.content).slice(0,2000)}));
-  const think=[];
+  const think=[],k71=c.carry42||'';if(k71){c.live71=k71;slot.agentTask={prompt:text,status:'interrupted',steps:0,more71:true};}   // what it carries on from is not lost if this breaks before its first step
   try{
-    const r=await swe41Run({prompt:carryPrompt42(c,text),files:c.vfs41||{},domain:'chat'},{signal,history:hist,onSave:s71=>agent71Save(c,slot,text,s71),
+    const r=await swe41Run({prompt:carryPrompt42(c,text),files:c.vfs41||{},domain:'chat'},{signal,model:chCfg71(c).model,onMine:()=>chMine71(c),history:hist,onSave:s71=>agent71Save(c,slot,text,s71,k71),
       onText:(t,step)=>{slot.content='';slot.reasoning=think.concat(['step '+(step+1)+': '+swe41Thought(t).slice(0,400)]).join('\n\n');renderAsstStream();},
       onStep:rec=>{think.push('step '+(rec.step+1)+': '+rec.thought.slice(0,400));
         const name=rec.kind==='tools'?'step '+(rec.step+1)+' · '+rec.calls.map(x=>x.tool).join(', '):rec.formatError?'step '+(rec.step+1)+' · format':rec.kind==='final'?'step '+(rec.step+1)+' · answer':'step '+(rec.step+1)+' · '+(rec.lang==='python'?'python':'code');
@@ -61820,7 +61910,7 @@ async function swe41Turn(text,c,slot,signal){
     slot.content=r.answer!==undefined?swe41AnswerText(r.answer):'';
     if(r.status!=='submitted'&&r.status!=='answered')slot.error=r.status==='step_limit'?'stopped at the step limit without submitting — ask it to continue, or raise the limit in Settings':r.status==='aborted'?'stopped':r.status==='stuck'?'stopped: it repeated the same action — press Continue for another go, or rephrase the task':relayWhy71((r.trace[r.trace.length-1]||{}).error||r.status);
     slot.meta={model:r.answeredBy||r.model,requested:r.model,freeFrom:r.answeredBy&&r.answeredBy!==r.model?r.model:'',tin:0,tout:0,tthink:0,tcache:0,ttft:null,ms:Date.now()-(slot.t0||Date.now()),finish:r.status,cites:[],rounds:r.calls,cost:r.cost,est:false};
-    slot.agentTask={prompt:text,status:r.status,steps:r.steps};agent71End(c,slot,r);slot.meta.evidence=evidence42(r.trace).label;
+    slot.agentTask={prompt:text,status:r.status,steps:r.steps};agent71End(c,slot,r,k71);slot.meta.evidence=evidence42(r.trace).label;
   }catch(e){slot.error=e.message;}
 }
 
@@ -65464,9 +65554,10 @@ async function lr48Continue(id,onUpdate,signal){
 }
 /* At start: anything still marked running was cut off by a crash, a reload or a closed tab. */
 async function lr48Recover(){
+  try{await Promise.race([CH_HEAL71.p,sleep(9000)]);await chOwn71();}catch(e){console.warn('[chat71] journal',e);}
   const all=await lr48List();let n=0;
   for(const r of all)if(r.state==='running'){r.state='interrupted';r.notes=(r.notes||[]).concat('the page closed or reloaded while it was writing');await lr48Put(r);n++;}
-  const open=all.filter(r=>r.state==='interrupted').length;
+  const open=all.filter(r=>r.state==='interrupted'&&!/^(agent:step|moa-|cascade-|scout|ultracode:|bot-|factory-)/.test(r.label||'')).length;   /* those runs have a Continue, or a Retry, of their own */
   if(open)try{toast(open+' interrupted answer'+(open>1?'s':'')+' saved — Local → Interrupted work to continue',6000);}catch(_){}
   lr48Render();return n;
 }
@@ -66944,7 +67035,7 @@ async function upd52Boot(){
   if(!prev||prev===now){store.set('build52',now);snapLater();return;}
   /* a new build: put back what it lost, once */
   let snap=null;try{snap=await IDB.get('snap52',null);}catch(_){}
-  const lost=snap&&snap.build!==now?upd52Lost(snap.keys,upd52Collect()):[];
+  const lost=snap&&snap.build!==now?upd52Lost(snap.keys,upd52Collect()).filter(k=>lost73(k,snapPid73(snap.keys),ACTIVE_PROJECT)):[];
   if(lost.length&&!sessionStorage.getItem('gb52restored')){
     let failed=0;lost.forEach(k=>{try{localStorage.setItem(k,snap.keys[k]);}catch(e){failed++;}});if(failed)console.warn(failed+' setting(s) could not be put back (storage full?)');
     try{sessionStorage.setItem('gb52restored',String(lost.length));}catch(_){}
@@ -66979,7 +67070,7 @@ function upd52Tell(rep){
       <button class="btn ghost" id="upd52-again" type="button">Run the health check again</button><button class="btn ghost" id="upd52-ok" type="button">Keep going</button></div>`);
   const r=$('#upd52-restore');if(r)r.onclick=async()=>{let s=null;try{s=await IDB.get('snap52prev',null);}catch(_){}
     if(!s||!s.keys)return toast('No snapshot from before the update is available',3000);
-    let bad=0;Object.entries(s.keys).forEach(([k,v])=>{try{localStorage.setItem(k,v);}catch(e){bad++;}});toast(bad?bad+' setting(s) could not be written back (storage full) — the rest are back; reloading':'Settings put back — reloading',2400);setTimeout(()=>location.reload(),600);};
+    let bad=0;const pid73=snapPid73(s.keys);Object.entries(s.keys).forEach(([k,v])=>{if(!setting73(k,pid73,ACTIVE_PROJECT))return;try{localStorage.setItem(k,v);}catch(e){bad++;}});toast(bad?bad+' setting(s) could not be written back (storage full) — the rest are back; reloading':'Settings put back — reloading',2400);setTimeout(()=>location.reload(),600);};
   const a=$('#upd52-again');if(a)a.onclick=()=>{closeModal&&closeModal();gauntletQuickRun();};
   const k=$('#upd52-ok');if(k)k.onclick=()=>{try{closeModal();}catch(_){}};
 }
@@ -68715,7 +68806,8 @@ function spill54SetMeta(m){try{localStorage.setItem('gb.spill54',JSON.stringify(
 /* store.set for the spilled keys. Returns true when the value is safely kept. */
 function spill54Set(k,v){
   const s=JSON.stringify(v);
-  const plain=()=>{try{localStorage.setItem('gb.'+k,s);return true;}
+  if(!SPILL54.hold)had73(k,v);
+  const plain=()=>{try{localStorage.setItem(lsKey73(k),s);return true;}
     catch(e){try{if(typeof persistFailBanner==='function')persistFailBanner('Could not save “'+k+'”. '+(e&&e.name==='QuotaExceededError'?'Browser storage is full.':String(e.message||e)));}catch(_){}return false;}};
   /* during the self-test: memory holds the whole list and localStorage the same small head as always (writing the whole
      list here made the self-test fail its own storage check); nothing goes to IndexedDB, and all of it is put back after */
@@ -68723,17 +68815,17 @@ function spill54Set(k,v){
     try{localStorage.setItem('gb.'+k,JSON.stringify(spill54Head(v,SPILL54.cap)));return true;}catch(e){console.warn('[spill54] head during the self-test',e);return false;}}
   if(!SPILL54.ok){SPILL54.dirty[k]=1;return plain();}                      // before boot has loaded the full copies
   SPILL54.mem[k]=s;
-  if(!Array.isArray(v)||s.length<=SPILL54.cap){
-    const ok=plain();
-    if(ok&&SPILL54.spilled[k]){delete SPILL54.spilled[k];delete SPILL54.bad[k];const m=spill54Meta();delete m[spillId71(k)];spill54SetMeta(m);SPILL54.q=Promise.all([SPILL54.q,IDB.set(spillAt71(k),null)]).catch(e=>console.warn('[spill54] clear',e));}
+  if(!Array.isArray(v)||(s.length<=SPILL54.cap&&!(k==='assistantchats'&&v.length>60))){   /* pass 73: an older build would cut it at 60 */
+    SPILL54.gen[k]=(SPILL54.gen[k]||0)+1;const ok=plain();
+    if(ok&&SPILL54.spilled[k]){delete SPILL54.spilled[k];delete SPILL54.landed[k];delete SPILL54.bad[k];const m=spill54Meta();delete m[spillId71(k)];spill54SetMeta(m);SPILL54.q=Promise.all([SPILL54.q,IDB.set(spillAt71(k),null)]).catch(e=>console.warn('[spill54] clear',e));}
     return ok;
   }
-  const head=spill54Head(v,SPILL54.cap);
-  try{localStorage.setItem('gb.'+k,JSON.stringify(head));}catch(e){console.warn('[spill54] head',e);}
+  const head=spill54Head(v,SPILL54.cap),trim=()=>{if(SPILL54.moving)return;try{localStorage.setItem(lsKey73(k),JSON.stringify(head));}catch(e){console.warn('[spill54] head',e);}};
+  if(SPILL54.landed[k])trim();else try{localStorage.setItem(lsKey73(k),s);}catch(e){console.warn('[spill54] no room for the whole list, what was here stays until the database has it',e);}   /* pass 73 */
   SPILL54.spilled[k]=1;const m=spill54Meta();m[spillId71(k)]={n:v.length,kept:head.length,at:Date.now()};spill54SetMeta(m);
   const gen=SPILL54.gen[k]=(SPILL54.gen[k]||0)+1;
   const put71=IDB.set(spillAt71(k),s).then(ok=>{
-    if(ok!==false)delete SPILL54.bad[k];
+    if(ok!==false){delete SPILL54.bad[k];if(!SPILL54.landed[k]&&gen===SPILL54.gen[k]){SPILL54.landed[k]=1;trim();}}
     if(ok===false&&gen===SPILL54.gen[k]){console.warn('[spill54] IndexedDB refused',k);
       if(!plain()&&(SPILL54.bad[k]=1)&&typeof persistFailBanner==='function')persistFailBanner('Could not save all of “'+k+'”: IndexedDB and localStorage both refused it.');}
   }).catch(e=>{console.warn('[spill54] write',k,e);plain();});
@@ -68744,16 +68836,19 @@ function spill54Set(k,v){
    limit (every profile from before pass 54) out of localStorage. */
 async function spill54Hydrate(){
   try{
-    if(await IDB.probe()!=='idb')return false;
+    SPILL54.home=true;
+    if(await IDB.probe()!=='idb'){off73();return false;}
+    await return73();
     const meta=spill54Meta();
     /* pass 71: before it, every project shared one long list. The open project takes it along, once. */
     if(!meta.v71){for(const k of Object.keys(SPILL54.keys)){const id=spillId71(k);if(id===k||!meta[k]||meta[id])continue;
-        const old=await IDB.getStrict('spill54:'+k);if(typeof old==='string'&&await IDB.set(spillAt71(k),old)!==false)meta[id]=Object.assign({},meta[k]);}
-      meta.v71=1;spill54SetMeta(meta);}
+        const old=await IDB.getStrict('spill54:'+k);if(typeof old!=='string')continue;if(await IDB.set(spillAt71(k),old)===false){SPILL54.shared=1;continue;}meta[id]=Object.assign({},meta[k]);}
+      if(!SPILL54.shared)meta.v71=1;spill54SetMeta(meta);}
     for(const k of Object.keys(SPILL54.keys)){
       const ls=localStorage.getItem('gb.'+k);let lsVal=null;try{lsVal=ls==null?null:JSON.parse(ls);}catch(_){}
-      let full=null;if(meta[spillId71(k)]){const f=await IDB.getStrict(spillAt71(k));try{full=typeof f==='string'?JSON.parse(f):null;}catch(_){}}
-      if(Array.isArray(full)){SPILL54.mem[k]=JSON.stringify(spill54Merge(Array.isArray(lsVal)?lsVal:[],full));SPILL54.spilled[k]=1;}
+      let full=null;{let f=await IDB.getStrict(spillAt71(k));if(f==null&&SPILL54.shared)f=await IDB.getStrict('spill54:'+k);try{full=typeof f==='string'?JSON.parse(f):null;}catch(_){}}   /* pass 73: with or without a note */
+      if(Array.isArray(full)){SPILL54.mem[k]=JSON.stringify(spill54Merge(Array.isArray(lsVal)?lsVal:[],full));SPILL54.spilled[k]=1;SPILL54.landed[k]=1;had73(k,full);}
+      had73(k,lsVal);
     }
     SPILL54.ok=true;
     for(const k of Object.keys(SPILL54.keys)){
@@ -68766,7 +68861,7 @@ async function spill54Hydrate(){
     if(SPILL54.mem.assistantchats!=null){const before=ACHATS.length;ACHATS=store.get('assistantchats',[]);
       if(ACHATS.length!==before&&typeof currentView==='function'&&currentView()==='assistant'&&typeof renderAsst==='function')try{renderAsst();}catch(_){}}
     return true;
-  }catch(e){console.warn('[spill54] could not load the full lists',e);SPILL54.mem={};SPILL54.spilled={};return false;}   /* pass 71: nothing is trimmed or written over a list that could not be read */
+  }catch(e){console.warn('[spill54] could not load the full lists',e);SPILL54.mem={};SPILL54.spilled={};off73();return false;}   /* pass 71: nothing is trimmed or written over a list that could not be read */
 }
 /* The self-test may write fake values; while it runs nothing spills, and memory is restored afterwards. */
 function spill54Freeze(){
@@ -69402,7 +69497,7 @@ async function uc55Run(messages,o){
     const r=await call(withSys(UC55_WORK(p,parts)).concat(convo),'worker '+(i+1));
     note('worker',{i,title:p.title,chars:(r.content||'').length});return{p,text:r.content||''};}),3);
   const good=work.filter(w=>w&&!w.error&&w.text.trim());
-  if(!good.length)throw new Error('Ultracode: every worker failed'+(work[0]&&work[0].error?' ('+work[0].error+')':''));
+  if(!good.length){const e=new Error('Ultracode: every worker failed'+(work[0]&&work[0].error?' ('+work[0].error+')':''));e.cost71=cost;throw e;}
   work.forEach((w,i)=>{if(w&&w.error)note('worker',{i,title:parts[i].title,error:w.error});});
   /* 3 · a skeptic per worker; one repair where it finds a problem */
   if(UC55.verify)await uc55Pool(good.map((w,i)=>async()=>{
@@ -69509,7 +69604,7 @@ const PLAY56_TAG='<script data-gb-play56>(function(){try{var P=Element.prototype
   'if(p&&typeof p.catch==="function")return p.catch(function(){return r.call(t,o);});return p;};w.__gb56=1;P.requestPointerLock=w;}catch(e){}})();<\/script>';
 function play56Doc(html){
   const s=String(html==null?'':html);if(!s||s.indexOf('data-gb-play56')>=0)return s;
-  return /<head[^>]*>/i.test(s)?s.replace(/<head[^>]*>/i,m=>m+PLAY56_TAG):PLAY56_TAG+s;
+  return /<head(?:\s[^>]*)?>/i.test(s)?s.replace(/<head(?:\s[^>]*)?>/i,m=>m+PLAY56_TAG):PLAY56_TAG+s;
 }
 const WOS56_PINS=['appstore','files','browser','studio','notes','term','music','arcade','monitor','settings'];
 function wos56Glass(){return Object.assign({style:'tinted',blur:26,magnify:true,tiles:true,all:false},WOS.glass||{});}
@@ -71190,15 +71285,15 @@ function att59Msgs(msgs,model){let n=0;const keep=new Set();for(let i=msgs.lengt
   return msgs.map(m=>({role:m.role,content:att59Content(m,model,keep.has(m))}));}
 /* Before a turn runs: pictures back from disk, and described in words for a model (or a mode) that cannot take them. */
 async function att59Ready(c,text,cfg,slot){
-  const u=[...c.msgs].reverse().find(m=>m.role==='user');
+  const md71=asstMode(),u=[...c.msgs].reverse().find(m=>m.role==='user');
   for(const m of c.msgs)for(const id of m.ids59||[])if(!ATT59.has(id))try{const r=await IDB.get('att59:'+id,null);if(r)ATT59.set(id,r);}catch(_){}
   if(!u||!(u.ids59||[]).length||u.told59)return text;
-  const team=att63Team(asstMode(),text,cfg),kept=att63Kept(asstMode(),team,cfg),who=can=>att59Models(can).filter(m=>!kept||cx59Dev(m))[0];   /* pass 63 */
+  const team=att63Team(md71,text,cfg),kept=att63Kept(md71,team,cfg),who=can=>att59Models(can).filter(m=>!kept||cx59Dev(m))[0];   /* pass 63 */
   const keptNote=' — it was not sent to a cloud model, because this chat stays on this device (the chat settings have a switch for that)';
   const recs=u.ids59.map(id=>ATT59.get(id)).filter(Boolean),imgs=recs.flatMap(r=>r.imgs||[]),auds=recs.map(r=>r.audio).filter(Boolean);
   const see=!!team&&team.every(see63),hear=!!team&&team.every(hears59);
   let add='';
-  const ask=async(model,parts,what)=>{const acc=await (kept?streamCompleteOnce:streamComplete)({model,maxTokens:1200,shortOk:true,messages:[{role:'user',content:[{type:'text',text:what}].concat(parts)}]},null,ASST_ABORT&&ASST_ABORT.signal,'attachment');return String(acc&&acc.content||'').trim();};
+  const ask=async(model,parts,what)=>{const acc=await (kept?streamCompleteOnce:streamComplete)({model,maxTokens:1200,shortOk:true,messages:[{role:'user',content:[{type:'text',text:what}].concat(parts)}]},null,(CH_RUN71.get(c.id)||ASST_ABORT||{}).signal,'attachment');c.cost=(c.cost||0)+(acc&&acc.cost||0);return String(acc&&acc.content||'').trim();};
   const note=(ok,t)=>{slot.tools.push({name:'attachment',ok,status:ok?'ok':'err',note:t});renderAsstStream();};
   if(imgs.length&&!see){
     const h=who(canSee59);
@@ -72747,11 +72842,11 @@ function fin64ContMsgs(opts,so,model){
   if(!fin64Small(model))return msgs.concat([{role:'assistant',content:so},
     {role:'user',content:'CONTINUE. Resume from the exact character where you stopped. Do NOT repeat any text you already wrote, do NOT restart, do NOT summarise, do NOT add commentary or a preamble — output only the continuation.'}]);
   const chars=fin64Win(model)*3.5,cap=(f,lo,hi)=>Math.round(Math.max(lo,Math.min(hi,chars*f)));
-  let ask='';for(let i=msgs.length-1;i>=0;i--){const t=fin64Text(msgs[i]&&msgs[i].content);if(msgs[i]&&msgs[i].role==='user'&&t&&!/^(TOOL RESULTS|CONTINUE)/.test(t)){ask=t;break;}}
+  let ask='',pic71=null;for(let i=msgs.length-1;i>=0;i--){const t=fin64Text(msgs[i]&&msgs[i].content);if(msgs[i]&&msgs[i].role==='user'&&t&&!/^(TOOL RESULTS|CONTINUE)/.test(t)){ask=t;pic71=att63(msgs[i]);break;}}
   const nReq=cap(0.15,400,6000),nTail=cap(0.25,600,12000);
   if(ask.length>nReq)ask=ask.slice(0,Math.round(nReq*0.7))+'\n[…]\n'+ask.slice(-Math.round(nReq*0.3));
   return[{role:'system',content:'You are continuing a reply of yours that was cut off. Output only what comes next: no preamble, no repetition, no new code fence unless one is due.'},
-    {role:'user',content:'REQUEST:\n'+ask+'\n\nTHE END OF YOUR REPLY SO FAR (it was cut off):\n<<<\n'+so.slice(-nTail)+'\n>>>\nContinue from the exact next character.'}];
+    {...pic71,role:'user',content:'REQUEST:\n'+ask+'\n\nTHE END OF YOUR REPLY SO FAR (it was cut off):\n<<<\n'+so.slice(-nTail)+'\n>>>\nContinue from the exact next character.'}];
 }
 /* PURE. Did this reply stop short? */
 const fin64Cut64=a=>!!a&&!a.degenerated&&!!a.content&&(a.finishReason==='length'||!!a.partial||((!a.finishReason||a.noReason)&&fin64Open(a.content)));
@@ -72766,9 +72861,9 @@ async function fin64Extend(acc,opts,send,onUpdate,signal,max,label){
     const o=Object.assign({},opts,{messages:fin64ContMsgs(opts,so,model),_fin64:true,_sm52:false,_sm52tools:undefined,tools:undefined,web:undefined,noCache:true});
     if(small)delete o.system;
     const merge=c=>{const full=fin64Join(so,c.content),m=mergeAcc(base,Object.assign({},c,{content:full.slice(so.length)}),so);m.noReason=c.noReason;m.partial=c.partial;return m;};
-    let c;
-    try{c=await send(o,(a,d)=>onUpdate&&onUpdate(merge(a),d));}
-    catch(e){if(e&&e.partial){acc=merge({content:String(e.partial),finishReason:'length'});}acc.contError=String(e&&e.message||e);break;}
+    let c,la71=null;
+    try{c=await send(o,(a,d)=>{la71=a;if(onUpdate)onUpdate(merge(a),d);});}
+    catch(e){const p71=String(e&&e.partial||la71&&la71.content||'');if(p71){acc=merge({content:p71,finishReason:'length',cost:e&&e.cost71});}else if(e&&e.cost71)acc.cost=(acc.cost||0)+e.cost71;acc.contError=String(e&&e.message||e);break;}
     const m=merge(c),add=m.content.slice(so.length);
     if(!add.trim()||(add.length>60&&so.includes(add.trim()))||(so.length>200&&add.startsWith(so.slice(0,200))))break;
     acc=m;cut=fin64Cut64({content:m.content,finishReason:c.finishReason,noReason:c.noReason,partial:c.partial,degenerated:c.degenerated});
@@ -72778,7 +72873,7 @@ async function fin64Extend(acc,opts,send,onUpdate,signal,max,label){
 }
 /* The Continue button, and auto-continue for the paths that do not pass through streamCompleteBody64. */
 async function fin64Resume(slot,c,signal){
-  const cfg=asstCfg(),bot=slot.bot&&(BOTS||[]).find(b=>b.name===slot.bot.name),model=(bot&&bot.model)||cfg.model;
+  const cfg=chCfg71(c),bot=slot.bot&&(BOTS||[]).find(b=>b.name===slot.bot.name),model=(bot&&bot.model)||cfg.model;
   const at=c.msgs.indexOf(slot),hist=c.msgs.slice(0,at).filter(m=>(m.role==='user'||m.role==='assistant')&&m.content).slice(-(cfg.history||20)).map(m=>Object.assign(att63(m),{content:fin64Text(m.content)}));
   const opts={model,maxTokens:cfg.maxTokens||1500,messages:[{role:'system',content:'Continue your reply exactly where it stopped.'}].concat(hist),shortOk:true};
   const was=slot.cut,before=slot.content;
@@ -72795,7 +72890,7 @@ async function fin64Resume(slot,c,signal){
   slot.streaming=false;saveAChats();renderAsst();
 }
 const fin64Button=(m,i)=>m&&m.cut&&!m.streaming&&m.content&&typeof i==='number'&&i>=0?'<div class="fin64-cont"><span class="help">'+
-  ({lost:'The connection dropped before the end.',closed:'The page closed before the end.',stop:'Stopped before the end.',timeout:'It timed out before the end.'}[m.cut]||'This reply was cut off.')+'</span> <button type="button" class="btn small" data-t64cont="'+i+'">Continue</button></div>':'';
+  ({broke:'It broke off before the end'+(m.why71?': '+esc(m.why71):'.'),lost:'The connection dropped before the end.',closed:'The page closed before the end.',stop:'Stopped before the end.',timeout:'It timed out before the end.'}[m.cut]||'This reply was cut off.')+'</span> <button type="button" class="btn small" data-t64cont="'+i+'">Continue</button></div>':'';
 document.addEventListener('click',e=>{
   const b=e.target&&e.target.closest&&e.target.closest('[data-t64cont]');if(!b)return;
   const c=achat();if(!c||chBusy71(c)||c.msgs.some(m=>m.streaming))return;const m=c.msgs[+b.dataset.t64cont];if(!m||!m.cut)return;
@@ -72879,7 +72974,8 @@ async function fin64Once64(slot,cfg,signal){
 async function fin64Slot(slot,c,request,signal,asked){
   if(asked==null)asked=request;
   const err=slot.err64||null,e=String(slot.error||'');delete slot.err64;
-  if((signal&&signal.aborted)||/^stopped$|abort/i.test(e)){const t=String(slot.content||'').trim();if(t&&!fin64Why(t))slot.cut='stop';return;}
+  if((signal&&signal.aborted)||/^stopped$|abort/i.test(e)){const t=String(slot.content||'').trim();if(slot.whole71)return;if(t&&!fin64Why(t)){slot.cut='stop';delete slot.error;}else if(e)slot.error='stopped';return;}
+  if(slot.whole71||(e&&slot.agentTask&&slot.agentTask.more71))return;   /* pass 71: a finished layer is an answer; a broken agent run has its own Continue, and no paid summary beside it */
   const cat=(()=>{try{return toolCatalog();}catch(_){return[];}})(),tools=slot.tools||[];
   const work=tools.some(t=>t.name!=='native tool calls');
   const timed=!!(err&&err.stalled)||/timed? ?out|went quiet|stalled|sent nothing|nothing arrived/i.test(e);
@@ -72901,7 +72997,7 @@ async function fin64Slot(slot,c,request,signal,asked){
   const made=tools.some(t=>t.ok!==false&&t.args!==undefined&&/write|create|artifact|save|sheet|doc|run|exec|app_|build|file/i.test(t.name||''));
   const build=!slot.agentTask&&fin64Build(asked)&&!fin64Has(kept)&&!made&&!fin64Refusal(kept);
   if(!why&&!build){if(kept&&kept!==raw.trim())slot.content=kept;return;}
-  const t0=Date.now(),cfg=asstCfg(),bot=slot.bot&&(BOTS||[]).find(b=>b.name===slot.bot.name),model=(bot&&bot.model)||cfg.model,span=spanStart('finish','llm',{model});
+  const t0=Date.now(),cfg=chCfg71(c),bot=slot.bot&&(BOTS||[]).find(b=>b.name===slot.bot.name),model=(bot&&bot.model)||cfg.model,span=spanStart('finish','llm',{model});
   const tag=why||'build';
   slot.streaming=true;slot.content=why?'':raw;
   slot.wait60='Asking the model to finish — '+FIN64_WHY[tag]+'…';renderAsst();
@@ -73370,11 +73466,13 @@ function inline71(html,files,entry){
   }).replace(/(<(?:img|source|image)\b[^>]*?\b(?:src|href)\s*=\s*["'])([^"']+\.svg)(["'])/gi,(m,a,ref,z)=>{const f=find(ref,entry);return f?a+b64('image/svg+xml',F[f])+z:m;});
   if(late){const i=out.toLowerCase().lastIndexOf('</body>');out=i<0?out+late:out.slice(0,i)+late+out.slice(i);}
   if(Object.keys(mods).length){
-    const add=Object.fromEntries(Object.entries(mods).map(([n,c])=>['gb71/'+n,b64('text/javascript',c)]));
-    let had=false;
-    out=out.replace(/(<script\b[^>]*\btype\s*=\s*["']?importmap["']?[^>]*>)([\s\S]*?)(<\/script\s*>)/i,(m,a,body,z)=>{
-      try{const j=JSON.parse(body);j.imports=Object.assign({},j.imports,add);had=true;return a+js(JSON.stringify(j))+z;}catch(_){return m;}});
-    if(!had)out=lxInjectHead(out,'<script type="importmap">'+JSON.stringify({imports:add})+'<\/script>');
+    /* The addresses are made inside the page: the site's security policy allows blob: scripts and not data: ones, and a
+       sandboxed page cannot read an address made outside it. A map the page brought along is joined, not replaced. */
+    let own={};
+    out=out.replace(/<script\b[^>]*\btype\s*=\s*["']?importmap["']?[^>]*>([\s\S]*?)<\/script\s*>/i,(m,body)=>{try{own=JSON.parse(body);return '';}catch(_){return m;}});
+    const lit=v=>JSON.stringify(v).replace(/</g,'\\u003c');
+    out=lxInjectHead(out,'<script>(function(){var s='+lit(mods)+',j='+lit(own)+',i=j.imports=j.imports||{};for(var n in s)i["gb71/"+n]=URL.createObjectURL(new Blob([s[n]],{type:"text/javascript"}));'+
+      'var e=document.createElement("script");e.type="importmap";e.textContent=JSON.stringify(j);document.currentScript.after(e);})();<\/script>');
   }
   return out;
 }
@@ -73450,7 +73548,9 @@ function studioTake71(html){
 }
 
 /* How many are kept. Without IndexedDB the small old limits stand, because localStorage could not hold more. */
-function keepMax71(k){const big=SPILL54.ok&&!SPILL54.hold;return k==='creations'?big?600:200:big?250:60;}
+/* Until the database has answered, and during the self-test, the large limit holds: cutting to the small one then threw chats away
+   that were only waiting to be read. When it did refuse (SPILL54.off holds how many were here), no more than that is cut. */
+function keepMax71(k){const c=k==='creations',off=SPILL54.off;return off?Math.max(c?200:60,+off[k]||0):c?600:250;}
 
 /* ── a backup that holds everything it says it holds ── */
 const BACKUP71=['relays','factoryq','bots','bmsgs','loops','monitors','flow53','assistantchats','runs','lib','prompts','design','dsvector','tasks','goldens','researchsessions','artifacts','artlib','assetIndex','genAssets'];
@@ -73568,7 +73668,7 @@ function ls71(keys,fn,undo){
 /* Puts the open project away and brings another one in. Nothing has changed when this throws. Each value is moved, not
    copied, so a switch needs no spare room. */
 async function projectMove71(pid){
-  const from=ACTIVE_PROJECT;
+  const from=ACTIVE_PROJECT;if(away73())throw new Error('another window opened a different project, so reload this page first');
   await spill71Swap(from,pid);
   ls71(PROJECT_KEYS.flatMap(k=>['gb.'+k,pKey(from,k),pKey(pid,k)]).concat('gb.projects','gb.activeProject'),()=>{
     PROJECT_KEYS.forEach(k=>{
@@ -73580,12 +73680,13 @@ async function projectMove71(pid){
     localStorage.setItem('gb.projects',JSON.stringify(PROJECTS));localStorage.setItem('gb.activeProject',JSON.stringify(pid));
   },()=>{ACTIVE_PROJECT=from;});
   SPILL54.moving=true;                                                    // until the reload: memory still holds the other project
+  UPD52_T=0;await upd52Snap(APP_BUILD);                                   // what an update compares with is this project now, not the one before
 }
 /* Takes what a deleted project kept in IndexedDB. */
 async function projectGone71(pid){
   const m=spill54Meta();
   for(const k of Object.keys(SPILL54.keys)){delete m[spillId71(k,pid)];await IDB.set(spillAt71(k,pid),null);}
-  spill54SetMeta(m);await IDB.set(brainKey(pid),null);
+  spill54SetMeta(m);for(const k of [brainKey(pid),sv71Key(pid),'brainbin71::'+pid])await IDB.set(k,null);
 }
 /* The open project's put-away copy is a second copy of what is open, and it took up to half of the room there is. It is
    written again when the project is left. Not on the first start of a new build, which compares storage with a snapshot. */
@@ -73594,6 +73695,95 @@ function projectTidy71(){
   let n=0;PROJECT_KEYS.forEach(k=>{const p=pKey(ACTIVE_PROJECT,k),v=localStorage.getItem(p);if(v!=null){n+=v.length;localStorage.removeItem(p);}});
   return n;
 }
+
+/* ── going to this build, back to an older one, and forward again ── */
+/* Builds before pass 71 keep 60 chats, 150 runs and 500 notes, and put every project's chats in the one shared place. Somebody who
+   opens an older build for a moment (a saved build, a rollback) and sends one message there would cut everything beyond that. So
+   what an older build can reach is kept a second time under a name it does not know: see `keep73` and `over73`. */
+const OLD73={assistantchats:60,runs:150};
+/* PURE. What else is stored in the same transaction as `k`: [[name, value] …]. */
+function also73(k,v){
+  const l=/^spill54:(.+)$/.exec(k);if(l&&OLD73[l[1]])return[['keep73:'+l[1],v]];
+  if(/^brain::/.test(k))return[['over73:'+k,v&&Array.isArray(v.docs)&&v.docs.length>400?v.docs.slice(200):null]];
+  return[];
+}
+/* PURE. A list as it is now plus what the kept copy has and it lacks, except chats deleted here. `gone`: [[id, when] …]. */
+function back73(now,kept,gone){
+  const dead=new Map(gone||[]);
+  return spill54Merge(now,(Array.isArray(kept)?kept:[]).filter(x=>x&&!((dead.get(x.id)||0)>=(x.u71||1))));
+}
+/* The first start after another build was open here: put back what that one could not keep. A list well under the older limit was not
+   cut, so nothing is put back there and what was deleted in the older build stays deleted. */
+async function return73(){
+  const was=store.get('build52','');if(!was||was===APP_BUILD)return 0;let n=0;
+  for(const k of Object.keys(OLD73)){
+    const kept=await IDB.getStrict('keep73:'+k);if(typeof kept!=='string')continue;
+    const at=await IDB.getStrict('spill54:'+k),here=ACTIVE_PROJECT==='default'?'gb.'+k:pKey('default',k);
+    let head=null,full=null,old=null;try{head=JSON.parse(localStorage.getItem(here)||'[]');}catch(_){}try{full=JSON.parse(at||'[]');}catch(_){}try{old=JSON.parse(kept);}catch(_){}
+    const now=spill54Merge(head,full);if(now.length<OLD73[k]-10)continue;const all=back73(now,old,k==='assistantchats'?store.get('asstGone71',[]):[]);if(all.length===now.length)continue;
+    if(await IDB.set('spill54:'+k,JSON.stringify(all))!==false)n+=all.length-now.length;
+  }
+  for(const p of PROJECTS){
+    const k=brainKey(p.id),over=await IDB.getStrict('over73:'+k);if(!Array.isArray(over)||!over.length)continue;
+    const b=await IDB.getStrict(k);if(!b||!Array.isArray(b.docs)||b.docs.length<450)continue;
+    const have=new Set(b.docs.map(d=>d&&d.id)),add=over.filter(d=>d&&!have.has(d.id)&&!(b.gone71||{})[d.id]);if(!add.length)continue;
+    b.docs=b.docs.concat(add);if(await IDB.set(k,b)!==false)n+=add.length;
+  }
+  return n;
+}
+/* The database did not open: note how much is here, and say so when part of a long list is only in there. */
+function off73(){
+  SPILL54.off={assistantchats:ACHATS.length,creations:CREATIONS.length};
+  const m=spill54Meta();if(!['assistantchats','creations','runs'].some(k=>{const x=m[spillId71(k)];return x&&x.n>x.kept;}))return;
+  setTimeout(()=>toast('The browser did not open its storage, so older chats and Creations are not shown. They are still kept. Close Glassbox Jet and open it again.',10000),1500);
+}
+/* A chat that comes back out of a backup is not deleted any more; the note that it was would take it away again. */
+function undead73(...lists){
+  const ids=new Set(lists.flatMap(l=>Array.isArray(l)?l.map(c=>c&&c.id):[])),g=store.get('asstGone71',[]);if(!Array.isArray(g)||!g.some(x=>ids.has(x[0])))return;
+  store.set('asstGone71',g.filter(x=>!ids.has(x[0])));
+}
+/* PURE. Settings an update may put back. Work is not a setting: an older copy of a list would push out what was made since, and the lists
+   of one project never go into another. */
+function setting73(k,snapPid,pid){
+  const b=String(k).replace(/^gb\./,'');
+  if(/^(spill54|assistantchats|runs|creations|relays|ws|projects|activeProject|projectsMigrated|asstGone71|upd71|p\..*)$/.test(b))return false;
+  return snapPid===pid||!PROJECT_KEYS.includes(b);
+}
+/* PURE. What an update lost is put back, except what belongs to a project that is not the open one: switching project reloads the page, a
+   new build can arrive in that very reload, and one project's lists then turned up in the other. */
+function lost73(k,snapPid,pid){const b=String(k).replace(/^gb\./,'');return snapPid===pid||!(PROJECT_KEYS.includes(b)||/^p\./.test(b));}
+function snapPid73(keys){try{return JSON.parse((keys||{})['gb.activeProject']||'"default"');}catch(_){return 'default';}}
+
+/* ── two windows ── */
+/* Where a setting of this window's project is in localStorage. Another window can open a different project; from then on this one's work
+   goes to its own project's place and no longer over the other's. */
+function lsKey73(k){
+  if(!SPILL54.home||SPILL54.hold||!PROJECT_KEYS.includes(k))return 'gb.'+k;
+  return away73()?pKey(ACTIVE_PROJECT,k):'gb.'+k;
+}
+function away73(){const now=localStorage.getItem('gb.activeProject');return !!now&&now!==JSON.stringify(ACTIVE_PROJECT);}
+/* Runs, relays and Creations that another window added come in here, so that the next save of this window does not drop them. */
+const SYNC73={t:0};
+function had73(k,v){const h=SPILL54.had[k]||(SPILL54.had[k]=new Set());(Array.isArray(v)?v:[]).forEach(x=>{if(x&&x.id!=null)h.add(x.id);});return h;}
+async function pull73(){
+  let n=0;
+  for(const k of ['runs','creations','relays']){
+    if(SPILL54.hold||SPILL54.moving||!SPILL54.ok||away73())return n;
+    const mine=k==='creations'?CREATIONS:store.get(k,[]);let theirs=[];try{theirs=JSON.parse(localStorage.getItem('gb.'+k)||'[]');}catch(_){}
+    if(spill54Meta()[spillId71(k)])try{theirs=spill54Merge(theirs,JSON.parse(await IDB.get(spillAt71(k),'[]')||'[]'));}catch(_){}
+    if(SPILL54.hold||SPILL54.moving||away73()||!Array.isArray(theirs))return n;
+    const had=had73(k,mine),add=theirs.filter(x=>x&&x.id!=null&&!had.has(x.id));if(!add.length)continue;
+    had73(k,add);n+=add.length;const all=add.concat(mine);
+    if(k==='creations'){CREATIONS=all;if(currentView()==='creations')try{renderCreations();}catch(_){}}
+    SPILL54.mem[k]=JSON.stringify(all);
+  }
+  return n;
+}
+addEventListener('storage',e=>{
+  if(!e||!e.key)return;
+  if(e.key==='gb.activeProject'&&SPILL54.home&&away73()&&PROJECTS)toast('Another window opened a different project. This one still shows “'+((activeProject()||{}).name||'')+'” and saves to it. Reload this page to follow.',9000);
+  if(/^gb\.(runs|creations|relays|spill54)$/.test(e.key)){clearTimeout(SYNC73.t);SYNC73.t=setTimeout(()=>pull73().catch(x=>console.warn('[pull73]',x)),700);}
+});
 
 /* ── backups ── */
 /* Never in a backup and never taken from one: keys and the settings that hold them, what may run without asking, caches, and
@@ -73610,7 +73800,7 @@ function scrub71(v,d){
     o[k]=scrub71(x,(d||0)+1);});
   return o;
 }
-const BODY71=/^(wosApp:|wosFiles:|wosData71:|a3dAsset:|lxApp:|artlib:|asset\.|genasset\.|plugin:|plug53:|att59:|print3d:)|^(specs36|tutor38|studio-versions71(:[\w-]{1,40})?|wosStudio71|ed3-scene69(-at)?)$/;
+const BODY71=/^(wosApp:|wosFiles:|wosData71:|a3dAsset:|lxApp:|artlib:|asset\.|genasset\.|plugin:|plug53:|att59:|print3d:)|^(specs36|tutor38|studio-versions71(:[\w-]{1,40})?|office-drafts71|writer-versions71|wosStudio71|ed3-scene69(-at)?)$/;
 /* Everything else this browser holds that a person made, and the other projects. */
 async function backupMore71(out,o){
   out.project=ACTIVE_PROJECT;
@@ -73667,7 +73857,7 @@ async function restore71(b,mode){
   const home=b.project&&known.has(b.project)?b.project:ACTIVE_PROJECT;
   const put=async(pid,k,v)=>{
     if(RUNS71.test(k))v=off71(v);
-    if(pid===ACTIVE_PROJECT){if(store.set(k,merge?merge71(store.get(k,null),v):v)===false)failed.push(k);return;}
+    if(pid===ACTIVE_PROJECT){if(store.set(k,merge?k==='ui'?Object.assign({},v,store.get(k,null)):merge71(store.get(k,null),v):v)===false)failed.push(k);return;}
     let cur=null;try{cur=JSON.parse(localStorage.getItem(pKey(pid,k)));}catch(_){}
     if(SPILL54.keys[k]&&SPILL54.ok){const f=await IDB.get(spillAt71(k,pid),null);if(typeof f==='string')try{cur=spill54Merge(cur,JSON.parse(f));}catch(_){}}
     let next=merge?merge71(cur,v):v;
@@ -73680,11 +73870,12 @@ async function restore71(b,mode){
     try{const cur=merge?await IDB.getStrict(brainKey(pid)):null;if(await IDB.set(brainKey(pid),cur?merge71(cur,v):v)===false)failed.push('brain');}catch(_){failed.push('brain');}};
   for(const [k,v] of Object.entries(b.data)){if(k==='projects'||SKIP71.test(k))continue;
     await put(PROJECT_KEYS.includes(k)?home:ACTIVE_PROJECT,k,v);}
-  await brain(home,b.brain);
+  await brain(home,b.brain);if(b.brain&&home===ACTIVE_PROJECT)await brainLoad();
   for(const [pid,rec] of Object.entries(b.others||{})){if(!known.has(pid)||pid===home||!rec)continue;
     for(const [k,v] of Object.entries(rec.data||{}))if(PROJECT_KEYS.includes(k))await put(pid,k,v);
     await brain(pid,rec.brain);}
   await bodies71(b.idb,merge,failed);
+  undead73(b.data.assistantchats,...Object.values(b.others||{}).map(r=>r&&r.data&&r.data.assistantchats));
   if(store.set('projects',PROJECTS)===false)failed.push('projects');
   if(!await spill71Flush())failed.push('chats and Creations');
   return{groups:Object.keys(b.data).length,failed:[...new Set(failed)]};
@@ -73814,18 +74005,18 @@ function dropped71(e,last){
   const p=String(last&&last.content||'');if(!p.trim())return null;
   if(!netLost71(e)||e.net71){try{if(!e.partial)e.partial=p;}catch(_){}return null;}
   const x=new Error('The connection dropped after '+p.length.toLocaleString()+' characters. What had arrived is kept.');
-  x.stalled='dropped';x.partial=p;return x;
+  x.stalled='dropped';x.partial=p;if(e.cost71)x.cost71=e.cost71;return x;
 }
 /* PURE. The text a second model can carry straight on from, or '' when it has to start again. */
 function carry71(opts,err){
   const o=opts||{},p=String(err&&err.partial||'');
   return p.trim().length>40&&!o.response_format&&!(o.tools&&o.tools.length)&&!(o.extra&&o.extra.tools)?p:'';
 }
-function holdPartial71(x,err){if(err&&err.partial){x.partial=err.partial;x.stalled=err.stalled||'dropped';}return x;}
+function holdPartial71(x,err,e2){const paid=(+(err&&err.cost71)||0)+(+(e2&&e2.cost71)||0);if(paid)x.cost71=paid;if(err&&err.partial){x.partial=err.partial;x.stalled=err.stalled||'dropped';}return x;}
 /* PURE. Everything a request asks for besides its messages: two requests are the same only when this is too. */
 function same71(body){const o=Object.assign({},body);delete o.messages;delete o.input;delete o.instructions;return JSON.stringify(o);}
-/* PURE. May this answer stand in for the next identical request? Not when it was cut, went round in circles or only called a tool. */
-function keepable71(acc){return !!acc&&!acc.degenerated&&!acc.stalled&&!acc.partial&&!/^(length|loop|content_filter|error)$/.test(String(acc.finishReason||''))&&!(acc.toolCalls&&acc.toolCalls.some(Boolean));}
+/* PURE. May this answer stand in for the next identical request? Not when it was cut, stopped without saying that it was done, went round in circles or only called a tool. */
+function keepable71(acc){return !!acc&&!acc.degenerated&&!acc.stalled&&!acc.partial&&!(acc.open73&&!acc.finishReason)&&!/^(length|loop|content_filter|error)$/.test(String(acc.finishReason||''))&&!(acc.toolCalls&&acc.toolCalls.some(Boolean));}
 
 /* ── updates ── */
 /* PURE. What tells one served copy of the page from another, without reading it. */
@@ -73847,23 +74038,36 @@ const CH_LAST71=c=>{const m=c&&c.msgs&&c.msgs[c.msgs.length-1];return String((m&
 const chBusy71=c=>!!c&&CH_RUN71.has(c.id)&&!CH_RUN71.get(c.id).signal.aborted;
 function chRun71Start(c,run){
   const a=new AbortController();ASST_ABORT=a;CH_RUN71.set(c.id,a);if(run){run.c=c;run.abort=a;}
-  saveAChats();chLive71(true);return a;
+  if(c===achat())CH_CFG71.set(c,{cfg:asstCfg(),mode:ASST.mode});
+  saveAChats();chLive71(true);send40Sync();return a;                     /* Stop is there at once, not only when the first word has come */
 }
+/* A turn keeps the model and the mode it was sent with, whatever chat or mode is opened while it runs. */
+const CH_CFG71=new WeakMap();
+const chCfg71=c=>(CH_CFG71.get(c)||{}).cfg||asstCfg();
+function chSys71(c){
+  const r=CH_CFG71.get(c);if(!r)return asstSystem();const was=[ACHAT,ASST.mode];
+  ACHAT=c.id;ASST.mode=r.mode;try{return asstSystem();}finally{ACHAT=was[0];ASST.mode=was[1];}
+}
+/* Approvals and subagents started next belong to this chat, so its Stop reaches them too. */
+function chMine71(c){const a=c&&CH_RUN71.get(c.id);if(a)ASST_ABORT=a;}
+/* What a call that broke had already cost belongs to the chat as well as to the session. */
+function chPaid71(m,c,e){const x=+(e&&e.cost71)||0;if(x){m.cost=(+m.cost||0)+x;c.cost=(+c.cost||0)+x;}}
 function chStop71(c){const a=c&&CH_RUN71.get(c.id);if(a)a.abort();else if(!CH_RUN71.size&&ASST_ABORT)ASST_ABORT.abort();setTimeout(send40Sync,50);}
 /* The end of a turn, however it ended. Anything still marked as running is closed off here. */
 function chRun71End(run,err){
   const c=run&&run.c;if(!c)return;
-  const mine=CH_RUN71.get(c.id)===run.abort;if(mine)CH_RUN71.delete(c.id);
+  const mine=CH_RUN71.get(c.id)===run.abort;if(mine){CH_RUN71.delete(c.id);CH_CFG71.delete(c);}
   const left=mine?(c.msgs||[]).filter(m=>m.streaming):[];
   if(left.length){left.forEach(m=>{if(err)m.error=String(err.message||err);chCut71(m,'lost');});saveAChats();renderAsst();}
   if(mine&&!SPILL54.hold)IDB.set('asst-live71:'+c.id,null);
-  send40Sync();if(mine)chQueue71Go(c,run);
+  send40Sync();if(mine){chQueue71Go(c,run);setTimeout(()=>chOwn71().catch(e=>console.warn('[chat71] journal',e)),900);}
 }
 /* A message that was being written when everything stopped: finished as far as it got, with a way to go on. */
 function chCut71(m,why){
   delete m.wait60;m.streaming=false;if(!m.t1)m.t1=Date.now();
   (m.tools||[]).forEach(t=>{if(t&&t.status==='run'){t.status='err';t.ok=false;t.note='did not finish';}});
-  if(String(m.content||'').trim()){m.cut=m.cut||why||'closed';if(why!=='lost')delete m.error;}
+  if(m.whole71&&String(m.content||'').trim()){if(!m.error)m.error='The page closed before the last layer was done. This is the answer from layer '+m.whole71+'.';}
+  else if(String(m.content||'').trim()){m.cut=m.cut||why||'closed';if(why!=='lost')delete m.error;}
   else if(!m.error)m.error='The page closed before an answer came. Press Retry to ask again.';
   return m;
 }
@@ -73871,8 +74075,17 @@ function chCut71(m,why){
 const chNet71=e=>/load failed|failed to fetch|network ?error|network connection was lost|network request failed|connection (was )?(lost|closed|reset|interrupted|dropped)|err_network|err_internet|internet connection appears/i.test(String(e||''));
 /* The connection dropped half way: what was written stands, with Continue, instead of only Retry, which throws it away. */
 function chLost71(m){
-  if(!m||!m.error||!chNet71(m.error)||String(m.content||'').trim().length<2||fin64Why(m.content))return false;
-  m.cut='lost';delete m.error;delete m.err64;return true;
+  const e=m&&m.err64,net=!!m&&(chNet71(m.error)||!!(e&&e.stalled==='dropped')),broke=!net&&!!(e&&e.partial&&!e.stalled);
+  if(!m||!m.error||m.whole71||!(net||broke)||String(m.content||'').trim().length<2||fin64Why(m.content))return false;
+  m.cut=net?'lost':'broke';if(broke)m.why71=String(m.error).slice(0,200);delete m.error;delete m.err64;return true;
+}
+
+/* A tool-calling request that answered in one piece: counted like every other call. Returns what it cost. */
+function ntPaid71(req,m,usage,finish,ms){
+  const acc={usage,content:String(m.content||''),reasoningPlain:String(m.reasoning||m.reasoning_content||''),finishReason:finish,elapsed:ms,ctxChars:msgChars(req.messages),
+    toolCalls:(m.tool_calls||[]).map(t=>({args:typeof (t&&t.function||{}).arguments==='string'?t.function.arguments:JSON.stringify((t&&t.function||{}).arguments||{})}))};
+  const local=routeFor(req.model).local,c=usage&&usage.cost!=null?+usage.cost:local?0:cost71(acc,req.model,req.messages);
+  acc.cost=c;addSpend(c);tallyUsage(acc,req.model,'');return c;
 }
 
 /* ── the turn being written, on disk once a second ── */
@@ -73892,19 +74105,39 @@ function chPut71(c,L){
   c.msgs.splice(L.from,c.msgs.length-L.from,...L.msgs);return true;
 }
 async function chHeal71(){
-  const bad=ACHATS.filter(c=>!CH_RUN71.has(c.id)&&(c.msgs||[]).some(m=>m.streaming));if(!bad.length)return 0;
+  const bad=ACHATS.filter(c=>!CH_RUN71.has(c.id)&&(c.msgs||[]).some(m=>m.streaming));if(!bad.length||(POP71&&!navigator.locks))return 0;
   const open=await chAlive71();let n=0;
   for(const c of bad){
     let L=null;try{L=JSON.parse(await IDB.get('asst-live71:'+c.id,null)||'null');}catch(_){}
     if(CH_RUN71.has(c.id)||(L&&L.win!==CH_WIN71&&open.includes('gb71:'+L.win)))continue;
-    chPut71(c,L);c.msgs.forEach(m=>{if(m.streaming)chCut71(m,'closed');});IDB.set('asst-live71:'+c.id,null);n++;
+    if(!(c.sv71>((L&&L.at)||0)))chPut71(c,L);delete c.sv71;              /* the saved chat can be newer than the journal: it is saved after every agent step */
+    agent71Mend([c]);c.msgs.forEach(m=>{if(m.streaming)chCut71(m,'closed');});IDB.set('asst-live71:'+c.id,null);n++;
   }
   if(n){saveAChats();if(currentView()==='assistant')renderAsst();}
   return n;
 }
 
+/* An answer that was cut off used to be kept in two places: in its chat, and in Local → Interrupted work, each with a Continue,
+   and every start told of the second. The chat is where it goes on, so once the chat has every word the other copy goes. */
+const CH_HEAL71={};CH_HEAL71.p=new Promise(r=>{CH_HEAL71.done=r;});
+async function chOwn71(){
+  if(LR48.index&&!LR48.index.length)return 0;let n=0,more=0;
+  for(const r of await lr48List()){
+    if(r.state==='done'||(r.state==='running'&&CH_RUN71.size)||!/^(assistant|continue|finish)$/.test(r.label||''))continue;
+    const t=String(r.content||'').trim(),th=String(r.reasoning||'').trim().slice(0,400);if(!t&&!th)continue;
+    const own=ACHATS.some(c=>{
+      if((c.msgs||[]).some(m=>m&&m.role==='assistant'&&!m.streaming&&(t?String(m.content||'').includes(t):String(m.reasoning||'').includes(th))))return true;
+      const m=(c.msgs||[]).slice(-1)[0]||{},had=String(m.content||'').trim();          /* its last second may be only in the other copy */
+      if(!t||m.cut!=='closed'||m.streaming||had.length<20||!t.startsWith(had))return false;
+      m.content=r.content;more++;return true;});
+    if(own){await lr48Drop(r.id);n++;}
+  }
+  if(more){saveAChats();if(currentView()==='assistant')renderAsst();}
+  if(n)lr48Render();return n;
+}
+
 /* ── unsent text and attachments, per chat ── */
-const CH_DRAFT71={cur:null,map:store.get('asstDrafts71',{})||{},t:0,busy:null};
+const CH_DRAFT71={cur:null,map:store.get('asstDrafts71',{})||{},t:0,busy:null,seen:Date.now()};
 if(!HOME42.draft&&(CH_DRAFT71.map.home||{}).t)HOME42.draft=CH_DRAFT71.map.home.t;
 const chKey71=()=>ACHAT||'';
 /* PURE. What goes to localStorage: newest first, at most 30, and never more than 30,000 characters in all. */
@@ -73925,13 +74158,18 @@ function chDraft71Take(){
   const h=HOME42.draft||'';if(h.trim()){if((CH_DRAFT71.map.home||{}).t!==h)CH_DRAFT71.map.home={t:h,at:Date.now()};}else delete CH_DRAFT71.map.home;
 }
 function chDraft71Save(){
-  clearTimeout(CH_DRAFT71.t);CH_DRAFT71.t=0;if(SPILL54.hold)return;chDraft71Take();
+  clearTimeout(CH_DRAFT71.t);CH_DRAFT71.t=0;if(SPILL54.hold)return;
+  /* what another window has saved since is taken along, not written over */
+  Object.entries(store.get('asstDrafts71',{})||{}).forEach(([k,d])=>{const m=CH_DRAFT71.map[k];if(k!==CH_DRAFT71.cur&&d&&d.at>CH_DRAFT71.seen&&!(m&&m.at>=d.at))CH_DRAFT71.map[k]=d;});
+  CH_DRAFT71.seen=Date.now();chDraft71Take();
   const keep=chDrafts71Keep(CH_DRAFT71.map,Date.now());
   if(Object.keys(keep).length||store.get('asstDrafts71',null))store.set('asstDrafts71',keep);
   /* files, and text too long for localStorage, go to IndexedDB */
   const big={};Object.entries(CH_DRAFT71.map).forEach(([k,d])=>{const ctx=(d.ctx||[]).filter(a=>a.kind!=='busy');if(keep[k]&&(ctx.length||keep[k].big))big[k]={ctx,t:keep[k].big?d.t:''};});
   const sig=JSON.stringify(Object.entries(big).map(([k,b])=>[k,b.t.length,b.t.slice(-40),b.ctx.map(a=>a.id||a.name)]));
-  if(CH_DRAFT71.ready&&CH_DRAFT71.sig!==sig){CH_DRAFT71.sig=sig;IDB.set('asst-att71',Object.keys(big).length?big:null);}
+  if(CH_DRAFT71.ready&&CH_DRAFT71.sig!==sig){CH_DRAFT71.sig=sig;const put=()=>IDB.set('asst-att71',Object.keys(big).length?big:null);
+    const away=Object.keys(keep).filter(k=>!big[k]&&keep[k].n&&!(CH_DRAFT71.map[k].ctx||[]).length);   /* files this window only knows the number of */
+    if(!away.length)put();else IDB.get('asst-att71',null).then(was=>{away.forEach(k=>{if(was&&was[k])big[k]=was[k];});return put();}).catch(e=>console.warn('[chat71] drafts',e));}
 }
 function chDraft71Soon(){if(CH_DRAFT71.cur!=null&&!CH_DRAFT71.t)CH_DRAFT71.t=setTimeout(chDraft71Save,400);}
 /* The chat on screen changed: what was in the box stays with the chat it was typed in. */
@@ -74051,6 +74289,7 @@ const chSig71=c=>{const ms=c.msgs||[],m=ms[ms.length-1]||{},u=ms[ms.length-2]||{
 /* Each chat carries the time it last changed, so the newer copy of it can be told from the older one. */
 function chStamp71(){
   if(SPILL54.hold)return;const now=Date.now();
+  CH_RUN71.forEach((a,id)=>{const c=ACHATS.find(x=>x.id===id);if(c)c.sv71=now;});
   ACHATS.forEach(c=>{const s=chSig71(c),o=CH_SIG71.get(c.id);if(o===s)return;CH_SIG71.set(c.id,s);if(o!==undefined||!c.u71)c.u71=now;});
 }
 function chTold71(){if(!SPILL54.hold){CH_SYNC71.seen=CH_WIN71+':'+(++CH_SYNC71.n);store.set('asstV71',CH_SYNC71.seen);}}
@@ -74140,7 +74379,7 @@ function chSheet71HTML(q){
   const all=chatFind40(achatOrder38(ACHATS),q).filter(c=>(c.msgs||[]).length||c.id===ACHAT||chHas71Draft(c.id));let prev='';
   return all.slice(0,CH_SHEET71.n).map(c=>{const h=q?'':chHead71(c,prev);prev=chDay71(c);
     const sub=q?chSnip71(c,q):esc(chSaid71((c.msgs||[])[c.msgs.length-1]).replace(/\s+/g,' ').slice(0,90));
-    return h+`<button type="button" class="row71${c.id===ACHAT?' on':''}" data-chopen71="${esc(c.id)}"><span class="t71"><b>${c.pinned?ic40('pin','t40-pin'):''}${q?chMark71(c.title||'Chat',q):esc(c.title||'Chat')}</b><i>${esc(ago40(CH_LAST71(c)))}</i></span><small>${sub||'Nothing said yet'}</small>${chTag71(c)}</button>`;}).join('')
+    return h+`<button type="button" class="chRow71${c.id===ACHAT?' on':''}" data-chopen71="${esc(c.id)}"><span class="t71"><b>${c.pinned?ic40('pin','t40-pin'):''}${q?chMark71(c.title||'Chat',q):esc(c.title||'Chat')}</b><i>${esc(ago40(CH_LAST71(c)))}</i></span><small>${sub||'Nothing said yet'}</small>${chTag71(c)}</button>`;}).join('')
     +(all.length>CH_SHEET71.n?`<button type="button" class="btn ghost" data-all71>Show ${Math.min(60,all.length-CH_SHEET71.n)} more of ${all.length}</button>`:'')
     ||`<p class="help">${q?'No chat holds “'+esc(q)+'”. Try fewer words.':'No chats yet.'}</p>`;
 }
@@ -74216,7 +74455,7 @@ function chCell71Acts(cell,id,prompt,answer){
   r.innerHTML='<button type="button" class="btn ghost small">Copy</button><button type="button" class="btn ghost small">Continue in the Assistant</button>';
   const [a,b]=r.querySelectorAll('button');a.onclick=()=>copy40(answer);b.onclick=()=>chChat71From(id,prompt,answer);cell.appendChild(r);
 }
-function chCell71Stop(cell){const a=cell&&cell.querySelector('[data-ans]');if(a)a.textContent=(a.textContent?a.textContent+'\n\n':'')+'Stopped.';}
+function chCell71Stop(cell,e){const a=cell&&cell.querySelector('[data-ans]');if(a)a.textContent=(a.textContent?a.textContent+'\n\n':'')+(!e||e.name==='AbortError'?'Stopped.':'⚠ '+relayWhy71(e));}
 /* The brief of a council is the expensive part, so it is kept like every other run. */
 function chBrief71(task,model,acc){
   try{saveRun({id:uid(),ts:nowISO(),type:'council',model,prompt:'Master brief: '+task,acc,details:detailsArray(acc),usage:acc.usage,cost:estCost(acc,model)});}
@@ -74248,7 +74487,7 @@ function chChat71Boot(){
     const b=e.target.closest('[data-alt71]');if(b&&chPick71(achat(),+b.dataset.alt71)){saveAChats();renderAsst();}});
   const all=$('#asst-all71');if(all)all.onclick=chSheet71;
   const nx=$('#asst-next71');if(nx)nx.onclick=chQueue71;
-  chDraft71Load().catch(e=>console.warn('[chat71] drafts',e));chHeal71().catch(e=>console.warn('[chat71] heal',e));
+  chDraft71Load().catch(e=>console.warn('[chat71] drafts',e));chHeal71().catch(e=>console.warn('[chat71] heal',e)).finally(CH_HEAL71.done);
 }
 function chOpen71Note(){if(SPILL54.hold||!ACHAT)return;const n=Date.now(),o=CH_SHOW71.note||{};if(o.id===ACHAT&&n-o.at<60000)return;CH_SHOW71.note={id:ACHAT,at:n};store.set('asstOpen71',CH_SHOW71.note);}
 
@@ -74372,7 +74611,7 @@ function palList71(items,term,found){
 }
 
 /* ═══ The Brain: nothing lost on the way in, out or to storage ═══ */
-const BR71={seen:new Set(),bad:false,q:Promise.resolve(),bq:Promise.resolve(),said:0,more:60,find:'',used:'',t:0,key:''};
+const BR71={seen:new Set(),at:new Map(),more71:'',bad:false,q:Promise.resolve(),bq:Promise.resolve(),said:0,more:60,find:'',used:'',t:0,key:''};
 const brain71Max=()=>IDB.mode==='idb'?2000:500;
 /* PURE. A file name of its own for every note. Names in any alphabet are kept; the second note with a name gets part of its id. */
 function file71(name,id,taken){
@@ -74396,19 +74635,46 @@ function brain71Fix(docs){
   return docs;
 }
 /* PURE. Two windows of this app share one store. Notes the other window added come in, notes it deleted go, and the newer
-   edit of a note wins. `seen` holds the ids that both had at the last save. */
+   edit of a note wins. `seen` holds the ids that both had at the last save. A note put back or edited after it was deleted
+   stays: its time is later than the time of the deletion. */
 function brain71Merge(mine,held,seen){
   if(!held||!Array.isArray(held.docs))return mine;
   const gone=Object.assign({},held.gone71||{},mine.gone71||{}),have=new Map((mine.docs||[]).map(d=>[d.id,d])),now=Date.now();
   seen.forEach(id=>{if(!have.has(id)&&!gone[id])gone[id]=now;});
+  const dead=(d,g)=>!!(g&&g[d.id])&&!((d.upd71||0)>g[d.id]);
   const theirs=new Map(held.docs.filter(d=>d&&d.id).map(d=>[d.id,d]));
-  let docs=(mine.docs||[]).filter(d=>!(held.gone71&&held.gone71[d.id]&&seen.has(d.id)&&!theirs.has(d.id)));
-  docs=docs.map(d=>{const t=theirs.get(d.id);return t&&(t.upd71||0)>(d.upd71||0)?Object.assign(d,t):d;});
-  const add=held.docs.filter(d=>d&&d.id&&!have.has(d.id)&&!seen.has(d.id)&&!gone[d.id]);
+  let docs=(mine.docs||[]).filter(d=>!(dead(d,held.gone71)&&seen.has(d.id)&&!theirs.has(d.id)));
+  docs=docs.map(d=>{const t=theirs.get(d.id);if(!t)return d;const o=(t.on71||0)>(d.on71||0)?t:d,on=o.on,at=o.on71;   /* the on and off switch has a time of its own */
+    if((t.upd71||0)>(d.upd71||0))Object.assign(d,t);if(at){d.on=on;d.on71=at;}return d;});
+  const add=held.docs.filter(d=>d&&d.id&&!have.has(d.id)&&!seen.has(d.id)&&!dead(d,gone));
   if(add.length){docs=docs.concat(add).sort((a,b)=>String(b.ts||'').localeCompare(String(a.ts||'')));}
   docs.forEach(d=>{delete gone[d.id];});
-  mine.docs=docs;mine.gone71=Object.fromEntries(Object.entries(gone).sort((a,b)=>b[1]-a[1]).slice(0,600));
+  mine.docs=docs;mine.gone71=Object.fromEntries(Object.entries(gone).sort((a,b)=>b[1]-a[1]).slice(0,2500));
   return mine;
+}
+/* PURE. Text another window wrote that this save would replace or delete without this window ever having seen it. */
+function brain71Unseen(mine,held,at){
+  const have=new Map((mine.docs||[]).map(d=>[d.id,d]));
+  return((held&&held.docs)||[]).filter(t=>{if(!t||!at.has(t.id)||!((t.upd71||0)>at.get(t.id))||!String(t.body||'').trim())return false;
+    const m=have.get(t.id);return m?(m.upd71||0)>=(t.upd71||0)&&m.body!==t.body:!(mine.gone71&&mine.gone71[t.id]);});
+}
+const brain71Known=()=>{BR71.seen=new Set(BRAIN.docs.map(d=>d.id));BR71.at=new Map(BRAIN.docs.map(d=>[d.id,d.upd71||0]));};
+/* Pass 72 and older keep 500 notes and cut the rest off at the next new note. The rest is kept beside the Brain, so that
+   someone who goes back to an older version and forward again finds it in Recently deleted. */
+const more71Key=()=>'brainmore71::'+ACTIVE_PROJECT;
+async function brain71More(){
+  const more=BRAIN.docs.slice(500),sig=more.map(d=>d.id+':'+(d.upd71||0)).join();if(sig===BR71.more71)return;
+  if(await IDB.set(more71Key(),more.length?more:null)!==false)BR71.more71=sig;
+}
+async function brain71Cut(saved){
+  BR71.more71='';if(saved.docs.length>500){BR71.more71=null;return 0;}
+  let m=null;try{m=await IDB.getStrict(more71Key());}catch(_){BR71.more71=null;return 0;}
+  if(!Array.isArray(m)||!m.length)return 0;
+  const have=new Set(saved.docs.map(d=>d.id)),gone=saved.gone71||{},lost=m.filter(d=>d&&d.id&&!have.has(d.id)&&!gone[d.id]);
+  if(lost.length&&!await bin71Put(lost,'Left out by an older version of the app'))return 0;
+  await IDB.set(more71Key(),null);
+  if(lost.length)toast('An older version of the app keeps 500 notes. The '+(lost.length===1?'one':lost.length.toLocaleString())+' it left out '+(lost.length===1?'is':'are')+' in Recently deleted, where you can put '+(lost.length===1?'it':'them')+' back.',9000);
+  return lost.length;
 }
 /* A note that could not be stored is said so, at most once a minute. */
 function brain71Warn(t){if(Date.now()-BR71.said<60000)return;BR71.said=Date.now();try{persistFailBanner(t);}catch(_){toast(t,7000);}}
@@ -74418,10 +74684,12 @@ function brain71Save(){
     let held=null;
     try{held=await IDB.getStrict(key);}
     catch(e){if(BR71.bad){brain71Warn('Your notes could not be read, so nothing was saved over them. Reload this page to try again.');return false;}}
-    if(BR71.bad&&held){BRAIN=Object.assign({},BRAIN,held,{docs:BRAIN.docs});}
-    BR71.bad=false;brain71Merge(BRAIN,held,BR71.seen);brain71Fix(BRAIN.docs);
+    if((BR71.bad||!BR71.key)&&held){BRAIN=Object.assign({},BRAIN,held,{docs:BRAIN.docs});}
+    BR71.bad=false;
+    const lost=brain71Unseen(BRAIN,held,BR71.at);if(lost.length)await bin71Put(lost,'Changed in another window');
+    brain71Merge(BRAIN,held,BR71.seen);brain71Fix(BRAIN.docs);
     const ok=await IDB.set(key,BRAIN)!==false;
-    if(ok)BR71.seen=new Set(BRAIN.docs.map(d=>d.id));
+    if(ok){brain71Known();await brain71More();}
     else brain71Warn(IDB.mode==='memory'?'This browser is not storing anything, so your notes last until you close the page. Export them as a zip from the Brain.':'Your notes could not be stored: browser storage is full. Export them as a zip, then free some space.');
     return ok;
   });
@@ -74429,9 +74697,9 @@ function brain71Save(){
 }
 async function brain71Load(){
   try{const saved=await IDB.getStrict(brainKey());BR71.bad=false;BR71.key=brainKey();
-    if(saved&&saved.docs){brain71Fix(saved.docs);BR71.seen=new Set(saved.docs.map(d=>d.id));}
+    if(saved&&saved.docs){brain71Fix(saved.docs);BR71.seen=new Set(saved.docs.map(d=>d.id));BR71.at=new Map(saved.docs.map(d=>[d.id,d.upd71||0]));await brain71Cut(saved);}
     return saved||null;}
-  catch(e){BR71.bad=true;BR71.key=brainKey();BR71.seen=new Set();brain71Warn('Your notes could not be read just now. They are still stored. Reload this page to try again.');return null;}
+  catch(e){BR71.bad=true;BR71.key=brainKey();BR71.seen=new Set();BR71.at=new Map();brain71Warn('Your notes could not be read just now. They are still stored. Reload this page to try again.');return null;}
 }
 /* Recently deleted: what was deleted, replaced, pushed out or expired, kept until you empty it. */
 const bin71Key=()=>'brainbin71::'+ACTIVE_PROJECT;
@@ -74475,10 +74743,12 @@ async function bin71Show(){
   const all=$('#bin71-all');if(all)all.onclick=async()=>{all.disabled=true;const by=new Map();l.slice().reverse().forEach(x=>by.set(x.doc.id,x.doc));await brain71Back([...by.values()]);closeModal();};
   const em=$('#bin71-empty');if(em)em.onclick=async()=>{if(!confirm('Delete these '+l.length+' for good?'))return;await bin71Take(()=>false);bin71Show();};
 }
-/* At the limit the oldest notes move to Recently deleted, and that is said. */
+/* At the limit the oldest notes move to Recently deleted, and that is said. With no room there, they stay. */
 async function brain71Room(){
   const max=brain71Max();if(BRAIN.docs.length<=max)return 0;
-  const out=BRAIN.docs.splice(max);await bin71Put(out,'The Brain was full');
+  const out=BRAIN.docs.slice().sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).slice(0,BRAIN.docs.length-max),set=new Set(out);
+  if(!await bin71Put(out,'The Brain was full'))return 0;
+  BRAIN.docs=BRAIN.docs.filter(d=>!set.has(d));
   toast('The Brain holds '+max.toLocaleString()+' notes. '+(out.length===1?'The oldest one was':'The '+out.length+' oldest were')+' moved to Recently deleted.',6000);
   return out.length;
 }
@@ -74495,10 +74765,11 @@ async function brain71Many(list){
 /* ── import ── */
 /* PURE. What an import would do, note by note, before anything changes. */
 function brain71Plan(list,have,o){
-  const r={add:[],over:[],same:[],kept:[],empty:[]},by=new Map((have||[]).map(d=>[fold71(d.name),d])),used=new Map();
+  const r={add:[],over:[],same:[],kept:[],empty:[]},id=(n,b)=>fold71(n)+'\n'+String(b||'').trim(),here=new Set((have||[]).map(d=>id(d.name,d.body))),by=new Map((have||[]).map(d=>[fold71(d.name),d])),used=new Map();
   for(const d of list||[]){
     const body=String(d.body||'').trim();let name=d.name,k=fold71(name);
     if(!body&&!(o&&o.keepEmpty)){r.empty.push(name);continue;}
+    if(body&&here.has(id(name,body))){r.same.push(name);continue;}   /* two notes can share a name */
     if(used.has(k)){
       if(used.get(k)===body){r.same.push(name);continue;}
       const dir=String(d.folder||'').split('/').pop();let n=2,next=dir?d.name+' ('+dir+')':d.name+' 2';
@@ -74575,7 +74846,7 @@ function note71(id){
     const t=BRAIN.docs.find(x=>x.id===id);if(!t)return toast('This note was deleted somewhere else. Copy your text first.',4000);
     const b=$('#ne71-save');b.disabled=true;
     if(n.body!==t.body&&t.body.trim())await bin71Put([t],'Before an edit');
-    Object.assign(t,n,{name:n.name.trim(),upd71:Date.now()});
+    Object.assign(t,n,{name:n.name.trim(),upd71:Date.now(),on71:n.on!==(t.on!==false)?Date.now():t.on71});
     const ok=await brainSave();if(ok===false){b.disabled=false;return toast('Not stored: browser storage is full. Your text is still here.',5000);}
     draft71(id,null);const disk=await brainFlush([t]);closeModal();brain71Draw();
     toast(disk.ok?'Saved':'Saved in the app, but not to your folder: '+disk.err,disk.ok?1800:5000);
@@ -74695,7 +74966,7 @@ function calc71Val(raw){
   const x=num71(raw);return x?x.n:raw;
 }
 const calc71Round=(v,d,how)=>{
-  const a=Math.abs(v),k=Math.trunc(d||0),s=String(a);let x=/e/.test(s)?a*Math.pow(10,k):Number(s+'e'+k);
+  const a=+Math.abs(v).toPrecision(15),k=Math.trunc(d||0),s=String(a);let x=/e/.test(s)?a*Math.pow(10,k):Number(s+'e'+k);
   x=how==='up'?Math.ceil(x):how==='down'?Math.floor(x):Math.round(x);
   const r=/e/.test(String(x))?x/Math.pow(10,k):Number(x+'e'+(-k));return v<0&&r?-r:r;};
 /* PURE. The test in COUNTIF and SUMIF: a value, a comparison like ">=10", or a pattern like "north*". */
@@ -74708,6 +74979,12 @@ function crit71(c){
     if(num?typeof x!=='number':typeof v!=='string'||v==='')return false;
     const a=num?x:s,b=num?n:t.toLowerCase();return op==='>'?a>b:op==='<'?a<b:op==='>='?a>=b:a<=b;
   };
+}
+/* PURE. A sum on whole ranges, cell by cell, as in =SUMPRODUCT((A1:A9="x")*B1:B9). Undefined when neither side is a list. */
+function calc71Each(L,R,f){
+  const n=v=>Array.isArray(v)&&v.length>1?v.length:0,a=n(L),b=n(R),one=v=>Array.isArray(v)?v[0]:v;if(!a&&!b)return undefined;
+  if(a&&b&&a!==b)throw{ofcErr:OFC_ERR.VAL};
+  return Array.from({length:a||b},(_,i)=>{try{return f(a?L[i]:one(L),b?R[i]:one(R));}catch(e){if(e&&e.ofcErr)return e.ofcErr;throw e;}});
 }
 const calc71Dim=a=>{if(!a||a.k!=='range')return{r:1,c:1};const p=ofcRefParts(a.a),q=ofcRefParts(a.b);return{r:Math.abs(p.r-q.r)+1,c:Math.abs(p.c-q.c)+1};};
 /* PURE given the evaluated arguments. Functions where the place, the blank cells or the shape of a range matter.
@@ -74855,6 +75132,19 @@ function xl71Formula(src){
   return String(src).replace(/^=/,'').split(/("(?:[^"]|"")*"|'(?:[^']|'')*')/).map((p,i)=>i%2?p:p.replace(/\b([A-Za-z][A-Za-z0-9.]*)(?=\s*\()/g,n=>{const u=n.toUpperCase();
     return u==='AVG'?'AVERAGE':/^(CONCAT|IFS|SWITCH|TEXTJOIN|MAXIFS|MINIFS|XLOOKUP|XMATCH|STDEV\.[SP])$/.test(u)?'_xlfn.'+u:u;})).join('');
 }
+/* PURE. The formula with each sheet under the name it has in the file, always in quotes (Excel reads a bare Q1! as a cell).
+   '' when it names a sheet that is not there: Excel then calls the whole file damaged. */
+function xl71Sheets(src,names){
+  let ok=true;const out=String(src).split(/("(?:[^"]|"")*")/).map((p,i)=>i%2?p:p.replace(/(?:'((?:[^']|'')+)'|([A-Za-z_][\w.]*))!/g,(m,q,b)=>{
+    const n=names&&names.get((q?q.replace(/''/g,"'"):b).toLowerCase());if(n==null){ok=false;return m;}return"'"+n.replace(/'/g,"''")+"'!";})).join('');
+  return ok?out:'';
+}
+/* PURE. Does this formula work on whole ranges cell by cell, outside SUMPRODUCT? Excel then needs to be told so. */
+function xl71Array(src){
+  const list=a=>!!a&&(a.k==='range'||a.k==='bin'&&(list(a.l)||list(a.r))||a.k==='un'&&list(a.e));
+  const w=a=>{if(!a||typeof a!=='object'||a.k==='fn'&&a.name==='SUMPRODUCT')return false;if((a.k==='bin'||a.k==='un')&&list(a))return true;return Object.values(a).some(v=>Array.isArray(v)?v.some(w):w(v));};
+  try{return w(calc71Ast(String(src).replace(/^=/,'')));}catch(_){return false;}
+}
 /* PURE. Sheet names Excel accepts: 31 characters, none of : \ / ? * [ ], and no two the same. */
 function xl71Names(list){
   const seen=new Set();return list.map((n,i)=>{const base=String(n||'').replace(/[:\\/?*[\]\u0000-\u001f]/g,' ').replace(/^'+|'+$/g,'').replace(/\s+/g,' ').trim().slice(0,31)||'Sheet'+(i+1);
@@ -74862,23 +75152,25 @@ function xl71Names(list){
 }
 const XL71_Z={'':0,int:1,money:2,pct:3,dec:4};
 /* PURE. One cell. A number is a number, a formula stays a formula with its result beside it, and 00123 keeps its zeros. */
-function xl71Cell(cell,ref,bold){
+function xl71Cell(cell,ref,bold,names){
   let v=cell,f='',z='',b=bold;if(cell&&typeof cell==='object'){v=cell.v;f=cell.f||'';z=cell.z||'';b=b||cell.b;}
   if(!f&&typeof v==='string'&&v.length>1&&v[0]==='='&&xl71Ok(v)){f=v;v=null;}
+  if(f&&names){const g=xl71Sheets(f,names);if(!g&&v==null)v=OFC_ERR.REF;f=g;}
   const x=f?(typeof v==='number'&&isFinite(v)?{n:v}:null):num71(v);if(x&&!z)z=x.z||'';
   const s=(XL71_Z[z]||0)+(b?5:0),at=`<c r="${ref}"${s?` s="${s}"`:''}`;
-  if(f){const F='<f>'+X(xl71Formula(f))+'</f>';return x?at+'>'+F+'<v>'+x.n+'</v></c>':typeof v==='string'&&ofcIsErr(v)?at+' t="e">'+F+'<v>'+X(v==='#CIRC!'?'#REF!':v)+'</v></c>':typeof v==='string'?at+' t="str">'+F+'<v>'+X(v)+'</v></c>':at+'>'+F+'</c>';}
+  if(f){const F='<f'+(xl71Array(f)?` t="array" ref="${ref}"`:'')+'>'+X(xl71Formula(f))+'</f>';return x?at+'>'+F+'<v>'+x.n+'</v></c>':typeof v==='string'&&ofcIsErr(v)?at+' t="e">'+F+'<v>'+X(v==='#CIRC!'?'#REF!':v)+'</v></c>':typeof v==='string'?at+' t="str">'+F+'<v>'+X(v)+'</v></c>':at+'>'+F+'</c>';}
   if(v==null||v==='')return s?at+'/>':'';
   return x?at+'><v>'+x.n+'</v></c>':at+' t="inlineStr"><is><t xml:space="preserve">'+X(String(v).slice(0,32767))+'</t></is></c>';
 }
 function xlsx71(book){
-  const src=(book.sheets&&book.sheets.length?book.sheets:[{name:'Sheet1',rows:[]}]),names=xl71Names(src.map(s=>s.name));
+  const src=(book.sheets&&book.sheets.length?book.sheets:[{name:'Sheet1',rows:[]}]),names=xl71Names(src.map(s=>s.name)),by=new Map();
+  src.forEach((s,i)=>{const k=String(s.name||'Sheet'+(i+1)).toLowerCase();if(!by.has(k))by.set(k,names[i]);});
   const O='http://schemas.openxmlformats.org/',M=O+'spreadsheetml/2006/main',ct='application/vnd.openxmlformats-officedocument.spreadsheetml.';
   const sheetXml=sh=>{const rows=sh.rows||[],w=[];
     rows.slice(0,400).forEach(r=>(r||[]).forEach((c,i)=>{const v=c&&typeof c==='object'?c.v:c,n=Math.min(60,String(v==null?'':v).split('\n').reduce((m,l)=>Math.max(m,l.length),0));if(n>(w[i]||0))w[i]=n;}));
     const cols=[];for(let i=0;i<w.length;i++)if((w[i]||0)>8)cols.push(`<col min="${i+1}" max="${i+1}" width="${w[i]+2}" customWidth="1"/>`);
     return XMLDECL+`<worksheet xmlns="${M}">`+(cols.length?'<cols>'+cols.join('')+'</cols>':'')+'<sheetData>'+
-      rows.map((row,r)=>`<row r="${r+1}">`+(row||[]).map((c,i)=>xl71Cell(c,ofcColName(i)+(r+1),book.head&&r===0)).join('')+'</row>').join('')+'</sheetData></worksheet>';};
+      rows.map((row,r)=>`<row r="${r+1}">`+(row||[]).map((c,i)=>xl71Cell(c,ofcColName(i)+(r+1),book.head&&r===0,by)).join('')+'</row>').join('')+'</sheetData></worksheet>';};
   const xf=b=>[0,3,164,165,4].map(n=>`<xf numFmtId="${n}" fontId="${b}" fillId="0" borderId="0" xfId="0"${n?' applyNumberFormat="1"':''}${b?' applyFont="1"':''}/>`).join('');
   const files={
     '[Content_Types].xml':XMLDECL+`<Types xmlns="${O}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>`+
@@ -75113,15 +75405,19 @@ function print71(){
   const el=ofwEl();if(!el)return;const old=$('#print71');if(old)old.remove();
   const p=document.createElement('div');p.id='print71';p.className='ofw-page';p.dataset.theme='white';p.innerHTML=ofw71Html(el);
   p.style.setProperty('--pg-font',OFW.font);p.style.setProperty('--pg-size',OFW.size+'px');p.style.setProperty('--pg-lh',OFW.lh);
-  document.body.appendChild(p);addEventListener('afterprint',()=>p.remove(),{once:true});setTimeout(()=>window.print(),60);
+  document.body.appendChild(p);addEventListener('afterprint',()=>setTimeout(()=>p.remove(),matchMedia('(pointer:coarse)').matches?60000:0),{once:true});   /* a phone says it has printed while it still draws the preview */setTimeout(()=>window.print(),60);
 }
 
 /* ═══ Office Studio drafts ═══ */
-const OFFICE71={by:{},ready:false,t:0};
+const OFFICE71={by:{},sig:{},ready:false,t:0};
 const office71Pack=()=>({doc:OFFICE.doc,revs:OFFICE.revs,rev:OFFICE.rev,cost:OFFICE.cost});
 function office71Save(){
   if(!OFFICE71.ready)return;if(OFFICE.doc)OFFICE71.by[OFFICE.kind]=office71Pack();
-  clearTimeout(OFFICE71.t);OFFICE71.t=setTimeout(async()=>{const ok=await IDB.set('office-drafts71',{kind:OFFICE.kind,by:OFFICE71.by});const s=$('#of-cost');if(ok===false&&s)s.textContent='This draft is not stored: browser storage is full. Download it before you close the page.';},500);
+  clearTimeout(OFFICE71.t);OFFICE71.t=setTimeout(async()=>{
+    /* only what changed here is written: another window may hold a newer draft of the other kinds */
+    let v=null;try{v=await IDB.getStrict('office-drafts71');}catch(_){}
+    const sig={},by=Object.assign({},OFFICE71.by,v&&v.by);Object.keys(OFFICE71.by).forEach(k=>{sig[k]=JSON.stringify(OFFICE71.by[k]);if(sig[k]!==OFFICE71.sig[k])by[k]=OFFICE71.by[k];});
+    const ok=await IDB.set('office-drafts71',{kind:OFFICE.kind,by});if(ok!==false)Object.assign(OFFICE71.sig,sig);const s=$('#of-cost');if(ok===false&&s)s.textContent='This draft is not stored: browser storage is full. Download it before you close the page.';},500);
 }
 /* Each kind keeps its own draft, so changing from slides to a document and back loses nothing. */
 function office71Kind(kind){
@@ -75131,7 +75427,7 @@ function office71Kind(kind){
 }
 async function office71Boot(){
   let v=null;try{v=await IDB.getStrict('office-drafts71');}catch(_){return;}
-  const mine=OFFICE.doc;OFFICE71.by=Object.assign({},v&&v.by,OFFICE71.by);OFFICE71.ready=true;
+  const mine=OFFICE.doc;Object.keys(v&&v.by||{}).forEach(k=>{OFFICE71.sig[k]=JSON.stringify(v.by[k]);});OFFICE71.by=Object.assign({},v&&v.by,OFFICE71.by);OFFICE71.ready=true;
   if(!mine&&v&&v.by&&v.by[v.kind]&&OFFICE_KINDS[v.kind]){office71Kind(v.kind);const s=$('#of-status');if(s&&OFFICE.doc)s.insertAdjacentHTML('beforeend',' · your last draft');}
 }
 /* Editing by hand is a step of its own, so Undo gives back what the model wrote. False when nothing changed. */
@@ -75215,9 +75511,9 @@ function stopAll71(){
   const n=FLIGHT71.size,safe=f=>{try{f();}catch(e){console.warn('[stop]',e);}};
   STOP71.until=Date.now()+1500;
   safe(()=>{if(FACTORY.on||FACTORY_BUSY)factoryStop();});
-  [()=>relayAbort,()=>BOT_ABORT,()=>CALL71.ctl,()=>ASST_ABORT,()=>cnAbort,()=>cmpAbort,()=>trAbort,()=>CU_ABORT,()=>S1_ABORT,()=>EVO41_BUSY,()=>GAME53_RUN&&GAME53_RUN.ctl]
+  [()=>relayAbort,()=>BOT_ABORT,()=>CALL71.ctl,()=>ASST_ABORT,()=>cnAbort,()=>cmpAbort,()=>trAbort,()=>labAbort,()=>S1_BENCH_ABORT,()=>HR_ABORT,()=>GENUI_ABORT,()=>CU_ABORT,()=>S1_ABORT,()=>EVO41_BUSY,()=>GAME53_RUN&&GAME53_RUN.ctl]
     .forEach(f=>safe(()=>{const c=f();if(c&&c.abort)c.abort();}));
-  safe(()=>FLOW53_RUNNING.forEach(c=>c.abort()));
+  safe(()=>FLOW53_RUNNING.forEach(c=>c.abort()));safe(()=>CH_RUN71.forEach(a=>a.abort()));
   JOBS71.forEach(j=>safe(j.stop));
   FLIGHT71.forEach(f=>{f.stopped=true;f.ctl.abort();});
   return n;
@@ -75283,7 +75579,8 @@ function relayTick71(key,a,model){
 }
 function relayLost71(e){if(!e||!e.cost71||e.seen71)return;try{e.seen71=true;}catch(_){}relaySpend(e.cost71);}
 const relayCut71=(key,e)=>{RELAY71.live.delete(key);relayLost71(e);throw e;};
-const relayWhy71=e=>/load failed|failed to fetch|network|connection/i.test(String(e&&e.message||e))?'The connection dropped. On a phone this happens when the screen locks or you switch apps.':String(e&&e.message||e);
+const relayWhy71=e=>(/Could not reach [^(]*|This device is offline[^(]*/.exec(String(e&&e.message||e))||[''])[0].trim()||relayDrop71(e);   // never got there: say that, not that it dropped
+const relayDrop71=e=>/load failed|failed to fetch|network|connection/i.test(String(e&&e.message||e))?'The connection dropped. On a phone this happens when the screen locks or you switch apps.':String(e&&e.message||e);
 function relayFail71(e){
   relayLost71(e);if(!RS)return;
   RS.cut71=!!RS.capHit71;
@@ -75296,7 +75593,7 @@ function relayFail71(e){
 function relayKeep71(state){
   if(!RS||SPILL54.hold)return;
   RS.cap71=+$('#relay-cap').value;if(ACTIVE_TASK)RS.taskId71=ACTIVE_TASK.id;
-  let s=null;if(state!=='done')try{s=JSON.stringify({state,at:Date.now(),run:RS});}catch(e){console.warn('[relay] could not be kept',e);return;}
+  let s=null;if(state!=='done')try{s=JSON.stringify({state,at:Date.now(),win:CH_WIN71,run:RS});}catch(e){console.warn('[relay] could not be kept',e);return;}
   RELAY71.q=RELAY71.q.then(()=>IDB.set('relay71',s)).then(ok=>{if(ok===false&&RELAY71.warned!==(RS&&RS.id)){RELAY71.warned=RS&&RS.id;toast('This relay cannot be kept if the page closes: browser storage is full or off.',5000);}}).catch(e=>console.warn('[relay]',e));
 }
 /* PURE. Any saved shape of a relay (a running one, an exported file, a History entry) as a session that can go on. */
@@ -75553,6 +75850,12 @@ function fcShip71(it,m){
   const g=GRAPH_ACTIVE||(GRAPHS[0]&&GRAPHS[0].id);
   if(g)graphLearnFromRun(g,{task:it.title,outcome:'passed',steps:FACTORY_ORDER.filter(s=>!FACTORY_SIZES[it.size].skip.includes(s)),model:m});
 }
+/* The line runs in one window. A second one used to start it too, and every station was paid for twice. */
+async function fcBoot71(){
+  const there=async()=>!!FACTORY.win71&&FACTORY.win71!==CH_WIN71&&(await chAlive71()).includes('gb71:'+FACTORY.win71);
+  if(await there()){await sleep(2000);if(await there()){FACTORY.on=false;fcSync71();return false;}}   // asked twice: a page that is just closing still holds its name
+  if(FACTORY.on)factoryStart();return true;
+}
 function fcSync71(){const b=$('#fc-start');if(b)b.textContent=FACTORY.on?'■ Stop the line':'▶ Start the line';}
 /* Unfinished first, then the newest finished, and it says when some are not shown. */
 function fcShown71(){return FACTORY_Q.filter(x=>x.state!=='done').concat(FACTORY_Q.filter(x=>x.state==='done').slice(0,12)).slice(0,60);}
@@ -75592,21 +75895,23 @@ const CALL71={ctl:null};
 /* PURE. Calls a step may still use: the last one is kept for putting the parts together, or everything before it is wasted. */
 function uc71Left(calls,max,label){return max-calls-(/^(plan|worker|skeptic|repair)/.test(label)?1:0);}
 /* Checkpoint of an agent run after each step: its files, what it did and what it cost. */
-function agent71Save(c,slot,text,s){
-  c.vfs41=s.vfs;c.live71=carry42(s);slot.cost=s.cost;slot.agentTask={prompt:text,status:'interrupted',steps:s.trace.length,more71:true};saveAChats();
+const carry71More=(was,now)=>was&&now?(was.slice(0,2600)+'\n'+now).slice(0,5200):now||was||'';
+function agent71Save(c,slot,text,s,was){
+  c.vfs41=s.vfs;c.live71=carry71More(was,carry42(s));slot.cost=s.cost;slot.agentTask={prompt:text,status:'interrupted',steps:s.trace.length,more71:true};saveAChats();
 }
 /* How it ended. A run that broke or was stopped can go on; a plain new message still starts fresh. */
-function agent71End(c,slot,r){
+function agent71End(c,slot,r,was){
   delete c.live71;c.hold71='';
   const did=(r.trace||[]).some(s=>s.kind&&s.obs);
-  if((r.status==='error'||r.status==='aborted')&&did){c.hold71=carry42(r);slot.agentTask.more71=true;}
+  if((r.status==='error'||r.status==='aborted')&&(did||was)){c.hold71=carry71More(was,did?carry42(r):'');slot.agentTask.more71=true;}
 }
 function agent71Cont(){const c=achat();if(c&&c.hold71){c.carry42=c.hold71;c.hold71='';}}
 /* After a reload nothing is running, so an agent message still marked as working was cut off. */
 function agent71Mend(list){
   let n=0;(list||[]).forEach(c=>(c.msgs||[]).forEach(m=>{
     if(!m||!m.streaming||!m.agentTask||m.agentTask.status!=='interrupted')return;
-    m.streaming=false;const k=m.agentTask.steps;m.error='The page closed while this was running. '+(k===1?'The finished step and its files are':k+' finished steps and their files are')+' kept.';
+    m.streaming=false;const k=m.agentTask.steps;m.error='The page closed while this was running. '+(!k?'What was done before is':k===1?'The finished step and its files are':k+' finished steps and their files are')+' kept.';
+    c.cost=(c.cost||0)+(m.cost||0);   // it is added to the chat only when a run ends
     if(c.live71){c.hold71=c.live71;delete c.live71;}n++;}));
   return n;
 }
@@ -75640,7 +75945,6 @@ async function agents71Boot(){
   const pop=POP71;   // a tab opened in its own window: the work it finds is still running in the other one
   const safe=(n,f)=>{try{return f();}catch(e){console.warn('[agents71] '+n,e);}};
   safe('spend',()=>{$('#spendtext').textContent=money(SESSION_SPEND);});
-  safe('chats',()=>{if(!pop&&agent71Mend(ACHATS)&&currentView()==='assistant')renderAsst();});
   safe('tuning',()=>{const k=pop?'':rsi71Undo();if(k)toast('Autoresearch was cut off, so the setting it was trying ('+k+') is back to what it was.',6000);});
   safe('yolo',()=>{const y=store.get('yolo71',{});if(y.artifact)yolo71Show(y,'From your last YOLO run: '+String(y.objective||'').slice(0,120));});
   safe('wiring',()=>{
@@ -75654,9 +75958,14 @@ async function agents71Boot(){
   });
   if(!pop)try{
     const raw=await IDB.get('relay71',null),sv=typeof raw==='string'?JSON.parse(raw):null;
-    if(sv&&sv.run&&!RS&&!relayAbort){
-      RELAY71.saved=sv;if((sv.run.rounds||[]).length)saveRelay(relayFrom71(sv.run));
-      relayBack71();if(sv.state==='running')toast('Your last relay was cut off. Open Relay to continue it.',5000);
+    const away=!!sv&&sv.state==='running'&&!!sv.win&&sv.win!==CH_WIN71&&(await chAlive71()).includes('gb71:'+sv.win);   // another window is working on it now
+    if(sv&&sv.run&&!away&&!RS&&!relayAbort){
+      RELAY71.saved=sv;relayBack71();
+      /* filed and said once: it used to come back to History at every start, also after it was deleted there */
+      if(sv.state==='running'&&!sv.told71){
+        if((sv.run.rounds||[]).length)saveRelay(relayFrom71(sv.run));
+        toast('Your last relay was cut off. Open Relay to continue it.',5000);
+        sv.told71=1;IDB.set('relay71',JSON.stringify(sv)).catch(e=>console.warn('[relay]',e));}
     }
   }catch(e){console.warn('[relay] the unfinished relay could not be read',e);}
 }
@@ -75683,7 +75992,10 @@ function as71Blob(url){
   return new Blob([u],{type});
 }
 const as71Body=b=>b&&(b.dataUrl||b.svg)||'';
-function as71Save(rec,body){const d=as71Body(body);if(!d)return toast('That file is missing from this browser',2600);downloadBlob(as71Name(rec&&rec.name,d),as71Blob(d));}
+const as71Far=d=>/^(https?|blob):/i.test(d);   // some models answer with a picture's address instead of the picture
+function as71Save(rec,body){const d=as71Body(body);if(!d)return toast('That file is missing from this browser',2600);
+  if(as71Far(d)){const a=document.createElement('a');a.href=d;a.target='_blank';a.rel='noopener';a.download=String(rec&&rec.name||'picture');a.click();return;}
+  downloadBlob(as71Name(rec&&rec.name,d),as71Blob(d));}
 
 /* ── what was typed stays typed: changing a panel or a model used to empty the box ── */
 const DRAFT71_IDS=['gen-prompt','gen-seed','gen-vprompt','slop-in','ds-skinbrief','ds-skinmodel','ds-cfwf','ds-cfseed'];
@@ -75711,6 +76023,8 @@ function full71Off(el){
   (el?[el]:[...document.querySelectorAll('.full71')]).forEach(e=>{e.classList.remove('full71');e.querySelectorAll('.full71x').forEach(x=>x.remove());});
   document.documentElement.classList.remove('has-full71');
 }
+/* The tab bar is hidden while something fills the screen. When that something is rebuilt or left, the bar has to come back. */
+function full71Tidy(){if(document.documentElement.classList.contains('has-full71')&&!document.querySelector('.full71'))full71Off();}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.full71'))full71Off();});
 
 /* ═══ Studio's editor ═══ */
@@ -75815,13 +76129,15 @@ function se71Place(x){
 function se71Doc(h){SE71.doc=h;SE71.lines=null;SE71.seen.clear();return h;}
 const se71Tag=w=>w?` <button type="button" class="btn ghost small" data-go71="${esc(w.file)}" data-ln71="${+w.line}">Go to line ${+w.line}</button>`:'';
 
+/* PURE. A text field ends every line with \n. Steps measured on a Windows file (\r\n) took letters away when they were redone. */
+const se71Lf=t=>{const s=String(t==null?'':t);return s.includes('\r')?s.replace(/\r\n?/g,'\n'):s;};
 /* Shows the open file without disturbing it: the caret, the scroll and the steps stay with each file. */
 function se71Show(){
-  const ta=$('#st-editor');if(!ta)return;const f=WS.active,t=String(WS.files[f]==null?'':WS.files[f]),same=SE71.ws===WS.files;
+  const ta=$('#st-editor');if(!ta)return;const f=WS.active,t=se71Lf(WS.files[f]),same=SE71.ws===WS.files;
   if(SE71.ws&&SE71.hist[SE71.file])Object.assign(SE71.hist[SE71.file],{text:SE71.text,s:ta.selectionStart,e:ta.selectionEnd,top:ta.scrollTop});
-  if(!same){for(const k of Object.keys(SE71.hist))if(SE71.hist[k].text!==WS.files[k])delete SE71.hist[k];SE71.ws=WS.files;}
+  if(!same){for(const k of Object.keys(SE71.hist))if(WS.files[k]==null||SE71.hist[k].text!==se71Lf(WS.files[k]))delete SE71.hist[k];SE71.ws=WS.files;}
   const was=SE71.file;SE71.file=f;const h=se71Hist();
-  if((h.done.length||h.undone.length)&&h.text!==t){const d=ud71Diff(h.text,t);if(d){h.t=0;ud71Push(h,d,0);}}
+  if((h.done.length||h.undone.length||(same&&was===f))&&h.text!==t){const d=ud71Diff(h.text,t);if(d){h.t=0;ud71Push(h,d,0);}}
   h.text=SE71.text=t;
   if(ta.value!==t||was!==f){
     const s=Math.min(h.s,t.length),e=Math.min(h.e,t.length);
@@ -75895,7 +76211,7 @@ function se71Key(e){
   if(mod&&!e.altKey){
     if(k==='z'){e.preventDefault();se71Undo(e.shiftKey);}
     else if(k==='y'&&!e.metaKey){e.preventDefault();se71Undo(true);}
-    else if(k==='f'){e.preventDefault();se71Find(true);}
+    else if(k==='f'&&!e.shiftKey){e.preventDefault();se71Find(true);}   // with Shift it is the app's own full screen
     else if(k==='g'){e.preventDefault();se71Next(e.shiftKey?-1:1);}
     return;
   }
@@ -75922,7 +76238,7 @@ function se71Find(open){
 function se71Count(){
   const ta=$('#st-editor'),{q,cs}=se71Q(),hits=se71Finds(ta.value,q,cs),i=hits.findIndex(h=>h.s===ta.selectionStart&&h.e===ta.selectionEnd);
   text44($('#sf71-n'),!q?'':!hits.length?'Not in this file':i<0?hits.length+(hits.length===1?' match':' matches'):(i+1)+' of '+hits.length);
-  const o=!q?[]:Object.keys(WS.files).filter(f=>f!==WS.active).map(f=>[f,se71Finds(String(WS.files[f]),q,cs)]).filter(x=>x[1].length);
+  const o=!q?[]:Object.keys(WS.files).filter(f=>f!==WS.active).map(f=>[f,se71Finds(se71Lf(WS.files[f]),q,cs)]).filter(x=>x[1].length);
   $('#sf71-else').innerHTML=o.length?'<span class="mini">Also in</span> '+o.slice(0,12).map(([f,h])=>`<button type="button" class="btn ghost small" data-sf71="${esc(f)}" data-at71="${h[0].s}">${esc(f)} (${h.length})</button>`).join(' '):'';
   return hits;
 }
@@ -75955,8 +76271,12 @@ async function se71Add(list){
 }
 /* A fix may bring back only the files it changed; the others stay. An answer that was cut off changes nothing. */
 function se71Merge(now,files,entry){
+  /* an answer without file names reads as index.html; in a project whose page has another name it is that page */
+  const k=Object.keys(files);if(k.length===1&&k[0]==='index.html'&&now['index.html']==null&&/\.html?$/i.test(entry||''))files={[entry]:files[k[0]]};
   const all=Object.assign({},now,files);return{files:all,entry:all[entry]!=null?entry:pickEntry(all)};
 }
+/* PURE. Is there anything in an answer to put into the project? Words alone ("I cannot do that") read as an index.html. */
+function se71Usable(files){const k=Object.keys(files||{});return !!k.length&&!(k.length===1&&k[0]==='index.html'&&!/<[a-z!]/i.test(files[k[0]]));}
 function se71Boot(){
   const ta=$('#st-editor');if(!ta)return;const on=(id,f)=>{const b=$(id);if(b)b.onclick=f;};
   ta.addEventListener('input',se71Input);ta.addEventListener('keydown',se71Key);
@@ -76027,15 +76347,17 @@ function pt71Canvas(){
   PT71.el=at;DSP_CTX=at.getContext('2d',{willReadFrequently:true});pt71Blank();pt71Bind(at);PT71.ready=pt71Load();return at;
 }
 async function pt71Load(){
-  const v=await IDB.get(PT71_KEY,null);if(!v||!v.png)return false;
+  let v;try{v=await IDB.getStrict(PT71_KEY);}
+  catch(_){PT71.blind=true;toast('Your last painting could not be read just now, so nothing is saved over it. Reload the page to try again.',7000);return false;}
+  if(!v||!v.png)return false;
   const im=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=v.png;});if(!im)return false;
   const k=document.createElement('canvas');k.width=v.w||im.width;k.height=v.h||im.height;k.getContext('2d').drawImage(im,0,0);
-  if(PT71.touched){DSP_UNDO.unshift(k);return true;}                               // drawn on before it arrived: the old one is one undo away
+  if(PT71.touched){DSP_UNDO.unshift(k);if(DSP_DRAW)DSP_DRAW.was.undo.unshift(k);return true;}                               // drawn on before it arrived: the old one is one undo away
   pt71Put(k);clearTimeout(PT71.t);PT71.t=0;PT71.touched=false;return true;
 }
 function pt71Dirty(){PT71.touched=true;clearTimeout(PT71.t);PT71.t=setTimeout(pt71Save,700);}
 async function pt71Save(){
-  clearTimeout(PT71.t);PT71.t=0;const c=PT71.el;if(!c||DSP_DRAW){if(DSP_DRAW)pt71Dirty();return;}
+  clearTimeout(PT71.t);PT71.t=0;const c=PT71.el;if(PT71.blind)return false;if(!c||DSP_DRAW){if(DSP_DRAW)pt71Dirty();return;}
   const w=c.width,h=c.height;
   const png=c.toBlob?await new Promise(r=>c.toBlob(b=>{if(!b)return r('');const f=new FileReader();f.onload=()=>r(String(f.result));f.onerror=()=>r('');f.readAsDataURL(b);},'image/png')):c.toDataURL('image/png');
   const ok=png&&await IDB.set(PT71_KEY,{v:1,w,h,png,ts:nowISO()})!==false;
@@ -76052,8 +76374,8 @@ function pt71Size(v){
 /* ── one stroke ── A see-through line is drawn solid on its own sheet and laid over the picture once. Drawing it straight
    onto the picture made it darker wherever it was redrawn, so 30% opacity came out nearly solid. */
 function pt71Begin(ev,p){
-  const c=PT71.el,free=DSP.tool==='brush'||DSP.tool==='eraser';dspSnapshot();
-  DSP_DRAW={id:ev.pointerId,type:ev.pointerType||'mouse',at:Date.now(),len:0,free,from:p,last:p,mid:p,w:pt71Width(DSP.size,ev.pointerType,ev.pressure),base:DSP_UNDO[DSP_UNDO.length-1],alpha:DSP.alpha,ctx:DSP_CTX};
+  const c=PT71.el,free=DSP.tool==='brush'||DSP.tool==='eraser',was={undo:DSP_UNDO.slice(),redo:DSP_REDO.slice()};dspSnapshot();
+  DSP_DRAW={id:ev.pointerId,type:ev.pointerType||'mouse',at:Date.now(),len:0,free,from:p,last:p,mid:p,w:pt71Width(DSP.size,ev.pointerType,ev.pressure),base:DSP_UNDO[DSP_UNDO.length-1],alpha:DSP.alpha,ctx:DSP_CTX,was};
   const s=DSP_DRAW;
   if(free&&s.alpha<1){const b=PT71.buf||(PT71.buf=document.createElement('canvas'));b.width=c.width;b.height=c.height;s.ctx=b.getContext('2d');s.sheet=b;}
   if(!free)return;
@@ -76082,9 +76404,11 @@ function pt71Lay(){
 function pt71End(){
   const s=DSP_DRAW;if(!s)return;
   if(s.free&&s.len){const g=s.ctx;g.lineWidth=s.w;g.beginPath();g.moveTo(s.mid.x,s.mid.y);g.lineTo(s.last.x,s.last.y);g.stroke();}
-  pt71Lay();DSP_DRAW=null;if(!s.free&&!s.to)DSP_UNDO.pop();pt71Dirty();
+  pt71Lay();DSP_DRAW=null;if(!s.free&&!s.to)pt71Steps(s);pt71Dirty();
 }
-function pt71Drop(){const s=DSP_DRAW;if(!s)return;DSP_DRAW=null;DSP_UNDO.pop();pt71Put(s.base);}
+/* A touch that drew nothing leaves Undo and Redo as they were. The first finger of a two-finger tap used to empty Redo. */
+function pt71Steps(s){DSP_UNDO.splice(0,DSP_UNDO.length,...s.was.undo);DSP_REDO.splice(0,DSP_REDO.length,...s.was.redo);}
+function pt71Drop(){const s=DSP_DRAW;if(!s)return;DSP_DRAW=null;pt71Steps(s);pt71Put(s.base);}
 function pt71Down(ev){
   if(ev.pointerType==='mouse'&&ev.button>0)return;
   const now=Date.now(),act=pt71Take(DSP_DRAW,ev.pointerType,PT71.pen,now);if(ev.pointerType==='pen')PT71.pen=now;
@@ -76257,7 +76581,7 @@ function as71Fresh(area){(AS71.urls[area]||[]).forEach(u=>{try{URL.revokeObjectU
 async function as71Load(el){
   if(!el||el._l71)return;el._l71=true;const area=el.dataset.area71,b=await (area==='gen'?genAssetBody:assetBody)(el.dataset.th71),d=as71Body(b);
   if(!d){el.textContent='Missing';el.classList.add('gone71');return;}
-  const u=URL.createObjectURL(as71Blob(d));(AS71.urls[area]=AS71.urls[area]||[]).push(u);
+  const far=as71Far(d),u=far?d:URL.createObjectURL(as71Blob(d));if(!far)(AS71.urls[area]=AS71.urls[area]||[]).push(u);
   const v=/^data:video/i.test(d),m=document.createElement(v?'video':'img');if(v){m.controls=true;m.playsInline=true;m.preload='metadata';}else m.alt=el.dataset.name71||'';
   if(/^data:(audio|model|application)/i.test(d)){el.textContent='No preview';return;}
   m.src=u;el.textContent='';el.appendChild(m);
@@ -76377,6 +76701,8 @@ async function gen71Check(j){
   genJobUpdate(j.id,{state:'ready',ended:Date.now(),urls:s.urls.filter(u=>!/^data:/.test(u)),miss:0,note:''});
   if(via==='gemini')await gen71Keep(j);else toast('Your film is ready. Open Create Studio, Video, to save it.',4600);
 }
+/* PURE. An order that was being sent when the page closed: nothing will ever answer it, and it had no Remove button. */
+const gen71Lost=j=>!j.op&&/^(submitting|queued|running)$/.test(j.state||'')&&Date.now()-(j.started||0)>600000;
 const gen71Open=()=>GEN_JOBS.filter(j=>j.op&&j.state==='running');
 /* Looks every ten seconds while a film is being made and the page is in view, less often when the provider does not answer. */
 function gen71Tick(){
@@ -76474,7 +76800,8 @@ function lx71Assets(assets){
 }
 
 document.addEventListener('input',e=>{const id=e.target&&e.target.id;if(id&&DRAFT71_IDS.includes(id))draft71Set(id,e.target.value);});
-addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{if(GEN_JOBS.some(j=>j.state==='saving'))GEN_JOBS.forEach(j=>{if(j.state==='saving')j.state=(j.urls||[]).length?'ready':'failed';});gen71Tick();},6000);});
+addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{GEN_JOBS.forEach(j=>{if(/^(saving|ready)$/.test(j.state)&&!GEN71.here[j.id])j.state=(j.urls||[]).length?'ready':j.op?'running':'failed';});   /* a film that came back as bytes is asked for again: it is paid for, and the provider keeps it two days */
+  GEN_JOBS.filter(gen71Lost).forEach(j=>genJobUpdate(j.id,{state:'failed',ended:Date.now(),error:'the page was closed before the provider confirmed it. Look on its own site before you ask again'}));gen71Jobs();gen71Tick();},6000);});
 
 /* ═══════════════════ PASS 71: the 3D tab ═══════════════════ */
 /* Runs INSIDE the editor frame: ed3Doc() pastes this function's own text there, so nothing in it may use the page.
@@ -76518,6 +76845,11 @@ function ed3Kit71(THREE,E){
     const put=[];
     if(wire)E.top().forEach(r=>r.traverse(o=>[].concat(o.isMesh&&o.material||[]).forEach(m=>{if(m.wireframe===false){m.wireframe=true;put.push(m);}})));
     try{E.renderer.render(scene,camera);}finally{put.forEach(m=>{m.wireframe=false;});}
+  }
+  /* Up to pass 72 the Wireframe switch was written into every material and saved. Switching it off still takes that away. */
+  function unwire(){
+    const all=new Set();E.top().forEach(r=>r.traverse(o=>[].concat(o.isMesh&&o.material||[]).forEach(m=>{if(typeof m.wireframe==='boolean')all.add(m);})));
+    const l=[...all];if(l.length&&l.every(m=>m.wireframe))E.exec({do(){l.forEach(m=>{m.wireframe=false;});},undo(){l.forEach(m=>{m.wireframe=true;});}});
   }
   /* a picture of the scene without the editor's handles on it */
   function shot(){
@@ -76633,9 +76965,10 @@ function ed3Kit71(THREE,E){
   }
   function ungroup(o){
     const kids=[...o.children],par=o.parent;if(!kids.length||o.geometry||!par)return E.post('err','only a group can be taken apart');
-    const was=kids.map(pose);
-    E.exec({do(){kids.forEach(k=>par.attach(k));par.remove(o);E.select(kids[0]);},
-      undo(){par.add(o);kids.forEach((k,i)=>{o.add(k);posed(k,was[i]);});E.select(o);}});
+    /* a name that starts with "__" is the editor's own: out of its group such a part was in no list and in no export */
+    const was=kids.map(pose),names=kids.map(k=>k.name);
+    E.exec({do(){kids.forEach(k=>{par.attach(k);if(/^__/.test(k.name))k.name=k.name.replace(/^[_\s]+/,'')||'Part';});par.remove(o);E.select(kids[0]);},
+      undo(){par.add(o);kids.forEach((k,i)=>{o.add(k);posed(k,was[i]);k.name=names[i];});E.select(o);}});
   }
   function view(a){
     const b=new THREE.Box3();E.top().forEach(o=>{if(o.visible)b.expandByObject(o);});
@@ -76704,7 +77037,7 @@ function ed3Kit71(THREE,E){
     wake();const o=E.sel();
     if(c==='bg')look({b:a.color?new THREE.Color(a.color):null,f:scene.fog},a);
     else if(c==='fog')look({b:scene.background,f:a.on?new THREE.Fog(a.color||0x11151f,a.near||5,a.far||40):null},a);
-    else if(c==='wire')wire=!!a.on;
+    else if(c==='wire'){wire=!!a.on;if(!wire)unwire();}
     else if(c==='p3dMesh'){const r=tris();
       if(a.id)E.post('tris69',Object.assign({id:a.id},r));else E.post('p3dmesh',r.tris||r);}
     else if(c==='exportGLTF')gltf(false);
@@ -76881,14 +77214,16 @@ function a3dFatal71(m){return /HTTP (400|401|403|404|410|422)\b/.test(String(m||
 const a3dStopped71=()=>Object.assign(new Error('stopped waiting. The model is still being made; collect it below when you like'),{stop71:true});
 /* The surface pass. If it fails, the shape that is already paid for is kept. */
 async function a3dTexture71(P,spec,id1,geo,seen){
+  let id2='';
   try{
     a3dStatus('The shape is done. Starting the surface pass…',58);
     const s2=P.submit(spec,'refine',id1),r2=await a3dCall(P.id,s2.path,{method:'POST',body:JSON.stringify(s2.body)});
-    const id2=(r2&&(r2.result||r2.id||r2.task_id))||'';if(!id2)throw new Error('the provider gave no task for it');
+    id2=(r2&&(r2.result||r2.id||r2.task_id))||'';if(!id2)throw new Error('the provider gave no task for it');
     seen(id2);a3dJob71({id:id2,shape:id1,stage:'texture',provider:P.id,spec,ts:nowISO()});
     return await a3dPoll(P,id2,'texture',60,95);
   }catch(e){
-    if(e.stop71)throw e;
+    /* the surface may still be on its way (an hour went by, the key was changed): the order is kept, so it can be collected */
+    if(e.stop71||(id2&&!e.final71))throw e;
     toast('The surface pass did not work ('+String(e.message||e).slice(0,120)+'). The plain shape was kept.',7000);return geo;
   }
 }
@@ -77037,7 +77372,7 @@ function wos71Tag(data){
 /* PURE. A document with its storage put in first, before any script of the app's own. */
 function wos71Doc(html,data){
   const s=play56Doc(html);if(!s||s.indexOf('<script data-gb-ls71>')>=0)return s;const tag=wos71Tag(data);
-  return /<head[^>]*>/i.test(s)?s.replace(/<head[^>]*>/i,m=>m+tag):tag+s;
+  return /<head(?:\s[^>]*)?>/i.test(s)?s.replace(/<head(?:\s[^>]*)?>/i,m=>m+tag):tag+s;   /* not <header>: the app's first script came before its storage */
 }
 /* PURE. One change from an app, applied. Returns the new data, or null when it is refused. */
 function wos71Apply(data,m){
@@ -77048,8 +77383,10 @@ function wos71Apply(data,m){
   return d;
 }
 async function wos71Data(id){if(!WOS71.data[id]){const v=await IDB.get('wosData71:'+id,null);if(!WOS71.data[id])WOS71.data[id]=v&&typeof v==='object'?v:{};}return WOS71.data[id];}
+/* For an app that opens: what is stored now, because another GlassBox window may have run it since. */
+async function wos71Fresh(id){if(!WOS71.saveT[id]&&!WOS71.full[id])delete WOS71.data[id];return wos71Data(id);}
 async function wos71Take(id,m){
-  await wos71Data(id);const d=wos71Apply(WOS71.data[id],m);if(!d)return;WOS71.data[id]=d;
+  const was=await wos71Data(id),d=wos71Apply(WOS71.data[id]||was,m);if(!d)return;WOS71.data[id]=d;
   clearTimeout(WOS71.saveT[id]);WOS71.saveT[id]=setTimeout(()=>wos71Put(id),150);
 }
 /* a change from an app running in its own window. Every open GlassBox hears it, so each starts from what is stored. */
@@ -77125,7 +77462,7 @@ function wos71Touch(src,id){
   const tag='<script data-pad71>('+WOS71_PADJS+')('+JSON.stringify(P)+','+JSON.stringify(id)+');<\/script>';
   return /<\/body>/i.test(src)?src.replace(/<\/body>/i,m=>tag+m):src+tag;
 }
-async function wos71Game(f){const d=await wos71Data('arcade');f.srcdoc=wos71Doc(wos71Touch(wosGameSrc(f.dataset.wgame),f.dataset.wgame),d);}
+async function wos71Game(f){const d=await wos71Fresh('arcade');f.srcdoc=wos71Doc(wos71Touch(wosGameSrc(f.dataset.wgame),f.dataset.wgame),d);}
 
 /* ── calculator ── */
 /* PURE. A sum with brackets and the usual order of operations. NaN when it is not finished. */
@@ -77539,7 +77876,7 @@ async function botTurn(b,history,signal,opts){
   const o=opts||{};
   const chain=botModelChain(b);
   const tried=[];
-  const t0=Date.now();
+  const t0=Date.now();let paid71=0;
   for(let i=0;i<chain.length;i++){
     const model=chain[i];
     tried.push(model);
@@ -77551,23 +77888,25 @@ async function botTurn(b,history,signal,opts){
         messages:[{role:'system',content:(o.sys||botSysFor(b))+skillBlockFor('bots')},...history]},
         null,signal,o.label||('bot-'+b.name));
       const content=String(acc.content||'').trim();
-      if(!content)throw new Error('empty answer');
+      if(!content){const e=new Error('empty answer');e.cost71=acc.cost||0;throw e;}
+      acc.cost=(acc.cost||0)+paid71;
       const run=botAudit({botId:b.id,botName:b.name,model,tried,fellBack:i>0,
         ms:Date.now()-t0,cost:acc.cost||0,inChars:history.reduce((a,m)=>a+String(m.content||'').length,0),
         outChars:content.length,ok:true});
       return{ok:true,content,model,fellBack:i>0,cost:acc.cost||0,ms:Date.now()-t0,runId:run.id,
         reasoning:acc.reasoning||''};
     }catch(e){
+      paid71+=(e&&e.cost71)||0;
       if(signal&&signal.aborted){
-        botAudit({botId:b.id,botName:b.name,model,tried,ms:Date.now()-t0,ok:false,error:'stopped'});
-        return{ok:false,error:'stopped'};
+        botAudit({botId:b.id,botName:b.name,model,tried,ms:Date.now()-t0,cost:paid71,ok:false,error:'stopped'});
+        return{ok:false,error:'stopped',cost:paid71};
       }
       /* Keep going down the chain; only the LAST failure is reported, because "gpt-x failed"
          is noise when the fallback answered fine. */
       if(i===chain.length-1){
-        const run=botAudit({botId:b.id,botName:b.name,model,tried,ms:Date.now()-t0,ok:false,
+        const run=botAudit({botId:b.id,botName:b.name,model,tried,ms:Date.now()-t0,cost:paid71,ok:false,
           error:String(e.message||e)});
-        return{ok:false,error:String(e.message||e),runId:run.id,tried};
+        return{ok:false,error:String(e.message||e),runId:run.id,tried,cost:paid71};
       }
     }
   }
@@ -77600,18 +77939,18 @@ async function botGroupRun(text,c,signal){
       /* Each bot speaks in the voice assigned to it. Capped, because a model that returns nine
          paragraphs should not hold the room hostage while it reads them all out. */
       if(TTS.on)ttsSayAs(b.id,String(r.content).slice(0,400));
-    }else{Object.assign(slot,{error:r.error,runId:r.runId,model:(r.tried||[]).slice(-1)[0]||''});}
+    }else{if(r.cost){slot.cost=r.cost;c.cost=(c.cost||0)+r.cost;}Object.assign(slot,{error:r.error,runId:r.runId,model:(r.tried||[]).slice(-1)[0]||''});}
     saveAChats();renderAsst();
   }
 }
 async function asstSend0(text,run71){
-  const pend59=att59Take();   /* pass 59: what was attached; the chat shows what was typed */
+  const pend59=att59Take(),was71=achat();   /* pass 59: what was attached; the chat shows what was typed */
   {const pp=await plug53Prompt(text);
     if(pp.deny){T40.pend59=null;chBack71();toast('A plugin stopped this message: '+pp.deny,4000);return;}
     if(pp.answered!=null){const c0=achat()||achatNew(text.slice(0,48));if(c0.title==='New chat')c0.title=text.slice(0,48);
       c0.msgs.push({role:'user',content:text,ts:nowISO()},{role:'assistant',content:pp.answered,reasoning:'',tools:[],ts:nowISO(),mode:'🧩 '+(pp.by||'plugin')});saveAChats();renderAsst();return;}
     text=pp.text;}
-  const c=achat()||achatNew(text.slice(0,48));
+  const c=(was71&&ACHATS.includes(was71)?was71:achat())||achatNew(text.slice(0,48));   /* pass 71: the chat it was typed in, also when a plugin took its time */
   if(c.title==='New chat')c.title=(pend59.shown||text).slice(0,48);
   c.msgs.push(Object.assign({role:'user',content:text,ts:nowISO()},pend59));
   const slot={role:'assistant',content:'',reasoning:'',tools:[],ts:nowISO(),streaming:true,t0:Date.now(),mode:asstMode().label||ASST.mode};
@@ -77619,10 +77958,10 @@ async function asstSend0(text,run71){
   c.msgs.push(slot);
   renderAsst();
   Object.defineProperty(slot,'ask64',{value:String(text||''),writable:true});
-  const cfg=asstCfg();
+  const cfg=asstCfg(),mode71=asstMode();
   const ASST_ABORT=chRun71Start(c,run71);   /* pass 71: this turn's own, so Stop in one chat never stops another */
   if((pend59.ids59||[]).length||c.msgs.some(m=>(m.ids59||[]).length))try{text=await att59Ready(c,text,cfg,slot);}catch(e){console.warn('[att59]',e);}
-  if(asstMode().group){
+  if(mode71.group){
     /* The empty assistant slot pushed above belongs to a single answer; a group turn writes one
        message per bot instead, so it is removed rather than left hanging as a blank bubble. */
     c.msgs.pop();
@@ -77632,11 +77971,11 @@ async function asstSend0(text,run71){
   }
   /* MoA is a different control flow, not a different prompt, so it branches here rather than
      pretending to be one call. Each layer's progress is shown as it lands. */
-  if(asstMode().agent41){
+  if(mode71.agent41){
     await swe41Turn(text,c,slot,ASST_ABORT.signal);
     slot.streaming=false;slot.t1=Date.now();saveAChats();renderAsst();return slot;
   }
-  if(asstMode().playbook){
+  if(mode71.playbook){
     /* Routed: a matching routine runs directly; otherwise Jev picks a playbook, a checker confirms it, and the
        arena's ratings choose the model. The route is shown on the message, so the choice is inspectable. */
     try{
@@ -77646,14 +77985,14 @@ async function asstSend0(text,run71){
         renderAsstStream();
         const res=await pbRun(r.item,r.model,text,{signal:ASST_ABORT.signal});
         slot.content=res.content;slot.cost=res.cost;c.cost=(c.cost||0)+(res.cost||0);slot.model=res.model;}
-    }catch(e){slot.error=e.message;}
+    }catch(e){slot.error=e.message;chPaid71(slot,c,e);}
     slot.streaming=false;saveAChats();renderAsst();
     return slot;
   }
-  if(asstMode().harness){
+  if(mode71.harness){
     /* An applied harness answers the turn. The conversation so far is its input, most recent last,
        so a harness written for single questions still sees the thread it is in. */
-    const s=hlSpec(asstMode().harness);
+    const s=hlSpec(mode71.harness);
     if(!s){slot.error='that harness no longer exists — pick another mode';slot.streaming=false;saveAChats();renderAsst();return slot;}
     const convo=c.msgs.filter(m=>m!==slot&&(m.content||'').trim()).slice(-8)
       .map(m=>(m.role==='user'?'User: ':'Assistant: ')+String(m.content).slice(0,1500)).join('\n\n');
@@ -77662,29 +78001,29 @@ async function asstSend0(text,run71){
         onStep:st=>{slot.tools.push({name:st.id+' · '+st.kind,ok:st.kind!=='stop',note:st.note||(st.calls+' call(s)')});renderAsstStream();}});
       slot.content=r.output||'';slot.cost=r.cost;c.cost=(c.cost||0)+(r.cost||0);
       if(!r.ok)slot.error=r.error;
-    }catch(e){slot.error=e.message;}
+    }catch(e){slot.error=e.message;chPaid71(slot,c,e);}
     slot.streaming=false;saveAChats();renderAsst();
     return slot;
   }
   /* pass 55: Ultracode — the message is planned, worked by a small team, checked and combined (uc55Run) */
-  if(uc55On('assistant')&&!asstMode().moa){
-    const hist=[{role:'system',content:asstSystem()}].concat(c.msgs.filter(m=>m!==slot&&(m.role!=='assistant'||m.content))
+  if(uc55On('assistant')&&!mode71.moa){
+    const hist=[{role:'system',content:chSys71(c)}].concat(c.msgs.filter(m=>m!==slot&&(m.role!=='assistant'||m.content))
       .map(att63).slice(-cfg.history));
     try{const r=await uc55Run(hist,{model:cfg.model,maxTokens:cfg.maxTokens,view:'assistant',signal:ASST_ABORT.signal,
         reasoning:cfg.effort?{effort:cfg.effort}:null,
         onUpdate:a=>{slot.content=a.content||'';renderAsstStream();},onStep:(ph,d)=>{slot.tools.push(uc55Tool(ph,d));renderAsstStream();}});
       slot.content=r.answer;slot.cost=r.cost;c.cost=(c.cost||0)+(r.cost||0);slot.mode='ultracode · '+r.calls+' calls';
-    }catch(e){slot.error=(ASST_ABORT&&ASST_ABORT.signal.aborted)?'stopped':e.message;}
+    }catch(e){slot.error=(ASST_ABORT&&ASST_ABORT.signal.aborted)?'stopped':e.message;chPaid71(slot,c,e);}
     slot.streaming=false;slot.t1=Date.now();saveAChats();renderAsst();
     return slot;
   }
-  if(asstMode().cascade||asstMode().scouts){
+  if(mode71.cascade||mode71.scouts){
     const cc=Object.assign({cheap:'google/gemini-3.7-flash',strong:settings.archModel,n:3,threshold:1},ASST.cascade||{});
     const sc=Object.assign({model:settings.archModel,writer:settings.archModel},ASST.scouts||{});
-    const hist=[{role:'system',content:asstSystem()}].concat(c.msgs.filter(m=>m.role!=='assistant'||m.content)
+    const hist=[{role:'system',content:chSys71(c)}].concat(c.msgs.filter(m=>m.role!=='assistant'||m.content)
       .map(att63).slice(-cfg.history));
     try{
-      if(asstMode().cascade){
+      if(mode71.cascade){
         const r=await cascadeRun(hist,{cheap:cc.cheap,strong:cc.strong||settings.archModel,n:cc.n,threshold:cc.threshold,
           maxTokens:cfg.maxTokens,signal:ASST_ABORT.signal,onUpdate:a=>{slot.content=a.content||'';renderAsstStream();}});
         slot.content=r.answer;slot.cost=r.cost;c.cost=(c.cost||0)+(r.cost||0);slot.routeId=r.routeId;
@@ -77699,16 +78038,16 @@ async function asstSend0(text,run71){
         slot.content=r.answer;slot.cost=r.cost;c.cost=(c.cost||0)+(r.cost||0);
         if(!r.fannedOut)slot.tools.push({name:'no fan-out',ok:true,note:r.why});
       }
-    }catch(e){slot.error=e.message;}
+    }catch(e){slot.error=e.message;chPaid71(slot,c,e);}
     slot.streaming=false;saveAChats();renderAsst();
     return slot;
   }
-  if(asstMode().moa){
+  if(mode71.moa){
     /* Reasoning collected from the members is shown in the same place a single model's thinking
        appears, so "collect reasoning from this one" has somewhere to land. */
     const think=[];
     const r=await moaRun(text,step=>{
-      if(step.phase==='aggregate'){slot.content=step.text;
+      if(step.phase==='aggregate'){slot.content=step.text;slot.whole71=step.layer;
         slot.tools.push({name:`layer ${step.layer}`,ok:true,
           note:step.judge?'decided from the shortlist':'aggregated'});}
       else if(step.phase==='judge'){
@@ -77725,7 +78064,7 @@ async function asstSend0(text,run71){
       renderAsstStream();
     },ASST_ABORT.signal,att63([...c.msgs].reverse().find(m=>m.role==='user')||{}));
     slot.cost=r.cost;c.cost=(c.cost||0)+(r.cost||0);
-    if(r.ok){slot.content=r.answer;if(r.partial)slot.error='This is the answer from layer '+r.history.length+' of '+r.layers+'. The next layer did not finish: '+r.error;}
+    if(r.ok){slot.content=r.answer;if(r.partial){slot.whole71=r.history.length;slot.error='This is the answer from layer '+r.history.length+' of '+r.layers+'. The next layer did not finish. '+(r.error==='stopped'?'You stopped it.':relayWhy71(r.error));}else delete slot.whole71;}
     else slot.error=r.error;
     slot.streaming=false;saveAChats();renderAsst();
     return slot;
@@ -77733,7 +78072,7 @@ async function asstSend0(text,run71){
   const span=spanStart('assistant:'+ASST.mode,'llm',{model:cfg.model});
   paneEvent('agent','assistant',{label:ASST.mode,note:text.slice(0,60)});
   const opts={model:cfg.model,maxTokens:cfg.maxTokens,
-    messages:[{role:'system',content:asstSystem()}]
+    messages:[{role:'system',content:chSys71(c)}]
       .concat(att59Msgs(c.msgs.filter(m=>m.role!=='assistant'||m.content),cfg.model).slice(cx59On()?-400:-cfg.history))};   /* pass 59: turns past "Turns kept" go as notes */
   opts._keep=cfg.history;
   if(cfg.temp!=null&&supports(cfg.model,'temperature'))opts.temperature=cfg.temp;
@@ -77745,8 +78084,9 @@ async function asstSend0(text,run71){
   if(nt41Eligible(cfg)){
     try{await nt41Turn(opts,cfg,slot,c);spanEnd(span,{content:slot.content,cost:slot.cost,usage:{}});
       slot.streaming=false;slot.t1=Date.now();saveAChats();renderAsst();return slot;}
-    catch(e){if(ASST_ABORT&&ASST_ABORT.signal.aborted){slot.error='stopped';slot.streaming=false;slot.t1=Date.now();saveAChats();renderAsst();return slot;}
-      if(slot.tools.some(t=>t.args!==undefined)){slot.err64=e;slot.error=String(e.message||e);slot.streaming=false;slot.t1=Date.now();return slot;}   /* pass 64: the tools already ran — finish, do not run them again */
+    catch(e){if(e&&e.stopped71&&!ASST_ABORT.signal.aborted){slot.error=String(e.message||e);c.cost=(c.cost||0)+(slot.cost||0);slot.streaming=false;slot.t1=Date.now();return slot;}   /* pass 71: a reached limit is not a refusal of tools */
+      if(ASST_ABORT&&ASST_ABORT.signal.aborted){slot.error='stopped';c.cost=(c.cost||0)+(slot.cost||0);slot.streaming=false;slot.t1=Date.now();saveAChats();renderAsst();return slot;}
+      if(slot.tools.some(t=>t.args!==undefined)){slot.err64=e;slot.error=String(e.message||e);c.cost=(c.cost||0)+(slot.cost||0);chPaid71(slot,c,e);slot.streaming=false;slot.t1=Date.now();return slot;}   /* pass 64: the tools already ran — finish, do not run them again */
       slot.tools.push({name:'native tool calls',ok:false,status:'err',note:'refused ('+String(e.message||e).slice(0,120)+') — used the text protocol'});}
   }
   opts._fin64=true;   /* pass 64: this turn is finished by asstSend itself */
@@ -77788,7 +78128,7 @@ async function asstSend0(text,run71){
       }
       let r=null;
       const run40={name:'running tools',ok:true,status:'run',note:'calling…'};slot.tools.push(run40);renderAsstStream();
-      const tt0=Date.now();
+      const tt0=Date.now();chMine71(c);
       try{r=await handleToolCalls(slot.content);}
       catch(e){slot.tools.splice(slot.tools.indexOf(run40),1);slot.tools.push({name:'tools',ok:false,status:'err',note:e.message});break;}
       slot.tools.splice(slot.tools.indexOf(run40),1);
@@ -77815,7 +78155,7 @@ async function asstSend0(text,run71){
       slot.meta=turn40Merge(slot.meta,turn40Estimate(turn40Meta(acc2,cfg.model),acc2));
     }
   }catch(e){
-    slot.error=e.message;slot.err64=e;spanEnd(span,null,e);
+    slot.error=e.message;slot.err64=e;chPaid71(slot,c,e);spanEnd(span,null,e);
     paneEvent('agent','assistant',{label:ASST.mode,ok:false,note:e.message});
   }
   slot.streaming=false;slot.t1=Date.now();saveAChats();renderAsst();
@@ -79060,9 +79400,10 @@ function initOffice(){
     OFFICE.busy=true;
     const btn=$('#of-go');btn.disabled=true;btn.textContent='Building…';
     const st=$('#of-status');if(st)st.textContent='Generating…';
-    const r=await officeGenerate(OFFICE.kind,brief,$('#of-model').value.trim()||null);
+    const k71=OFFICE.kind,r=await officeGenerate(k71,brief,$('#of-model').value.trim()||null);
     OFFICE.busy=false;btn.disabled=false;btn.textContent='✦ Generate';
     if(!r.ok){if(st)st.innerHTML=`<span style="color:var(--bad)">✗ ${esc(r.error)}</span>`;return;}
+    if(OFFICE.kind!==k71)office71Kind(k71);
     OFFICE.cost=(OFFICE.cost||0)+(r.cost||0);
     officePush(r.doc,'generated');   /* pass 71: Undo still reaches the draft before */
     officeRender();
@@ -79076,9 +79417,10 @@ function initOffice(){
     OFFICE.busy=true;
     const btn=$('#of-refine-go');btn.disabled=true;btn.textContent='Refining…';
     const st=$('#of-status');if(st)st.textContent='Refining…';
-    const r=await officeRefineDoc(OFFICE.kind,OFFICE.doc,ins,$('#of-model').value.trim()||null);
+    const k71=OFFICE.kind,r=await officeRefineDoc(k71,OFFICE.doc,ins,$('#of-model').value.trim()||null);
     OFFICE.busy=false;btn.disabled=false;btn.textContent='↻ Refine this draft';
     if(!r.ok){if(st)st.innerHTML=`<span style="color:var(--bad)">✗ ${esc(r.error)}</span>`;return;}
+    if(OFFICE.kind!==k71)office71Kind(k71);
     OFFICE.cost=(OFFICE.cost||0)+(r.cost||0);
     officePush(r.doc,ins.slice(0,60));
     $('#of-refine').value='';
@@ -79695,7 +80037,7 @@ function initFactory(){
   };
   /* Resume a line that was running when the tab closed. The factory is explicitly scoped to the
      life of the tab, so this is a resume, not a claim of background execution. */
-  if(FACTORY.on)factoryStart();
+  if(FACTORY.on)fcBoot71().catch(e=>console.warn('[factory]',e));
   renderFactory();
 }
 
@@ -81931,7 +82273,7 @@ function renderBrainList(){
   /* pass 71: by id. The list moves while it is on screen, and a position then meant another note. */
   el.querySelectorAll('[data-bon]').forEach(c=>c.onchange=async()=>{
     const d=BRAIN.docs.find(x=>x.id===c.dataset.bon);if(!d)return renderBrainList();
-    d.on=c.checked;d.upd71=Date.now();await brainSave();renderBrainList();renderBrainStatus();});
+    d.on=c.checked;d.on71=Date.now();await brainSave();renderBrainList();renderBrainStatus();});
   el.querySelectorAll('[data-bview]').forEach(b=>b.onclick=()=>note71(b.dataset.bview));
   el.querySelectorAll('[data-bdel]').forEach(b=>b.onclick=()=>brain71Drop([b.dataset.bdel]));
 }
@@ -84587,14 +84929,16 @@ async function stateImport(obj,opts){
   if(mode==='replace'){
     stateKeys().forEach(k=>{if(!(k in obj.data)){try{localStorage.removeItem('gb.'+k);}catch(_){}}});
   }
+  if(typeof obj.data.activeProject==='string'&&Array.isArray(obj.data.projects)&&obj.data.projects.some(p=>p&&p.id===obj.data.activeProject)){ACTIVE_PROJECT=obj.data.activeProject;localStorage.setItem('gb.activeProject',JSON.stringify(ACTIVE_PROJECT));}
   Object.keys(obj.data).forEach(k=>{
-    if(STATE_SKIP.has(k))return;
+    if(STATE_SKIP.has(k)||k==='spill54')return;
     const ok=store.set(k,obj.data[k]);
     if(ok===false)failed.push(k);else wrote++;
   });
   for(const k of Object.keys(obj.idb||{})){
     try{if(await IDB.set(k,obj.idb[k])===false)failed.push(k);}catch(_){failed.push(k);}
   }
+  undead73(obj.data.assistantchats);
   if(!await spill71Flush())failed.push('chats and Creations');
   return{ok:failed.length===0,wrote,failed,mode,
     rollback:rollbackSaved,
@@ -85779,7 +86123,7 @@ function renderCkpts(){
     if(!confirm(`Restore “${c.label}”?\n\nEverything since then is replaced. The current state is checkpointed first, so this itself can be undone.`))return;
     b.disabled=true;b.textContent='Restoring…';
     const r=await ckptRestore(b.dataset.ckres);
-    if(r.ok){toast('Restored — reloading',2200);setTimeout(()=>location.reload(),900);}
+    if(r.ok){SPILL54.moving=true;toast('Restored — reloading',2200);setTimeout(()=>location.reload(),900);}
     else{b.disabled=false;b.textContent='Restore';toast('Could not restore: '+r.why,4000);}
   });
   $$('[data-ckdrop]',host).forEach(b=>b.onclick=async()=>{
@@ -91290,7 +91634,7 @@ async function wosFillFrames(){
     let html;
     if(a&&a.kind==='project'){const files=await wosFiles(id);html=wosCompose(files||{});}
     else html=await wosBody(id);
-    f.srcdoc=wos71Doc(html,await wos71Data(id))||'<!doctype html><body style="font-family:system-ui;padding:24px">This app has no content yet.</body>';
+    f.srcdoc=wos71Doc(html,await wos71Fresh(id))||'<!doctype html><body style="font-family:system-ui;padding:24px">This app has no content yet.</body>';
   }
 }
 
@@ -93814,6 +94158,7 @@ async function ckptRestore(id){
      they are back where they were. Count the failures and report them. */
   let failed=[];
   Object.entries(body.data).forEach(([k,v])=>{
+    if(k==='projects'&&Array.isArray(v))v=spill54Merge(v,PROJECTS);
     try{if(store.set(k,v)===false)failed.push(k);}catch(_){failed.push(k);}
   });
   /* The brain is the user's accumulated knowledge, and this write sat BELOW the report with an
@@ -93823,8 +94168,9 @@ async function ckptRestore(id){
     let bok=true;
     try{bok=(await IDB.set(typeof brainKey==='function'?brainKey():'brain',body.brain))!==false;}
     catch(_){bok=false;}
-    if(!bok)failed.push('brain');
+    if(!bok)failed.push('brain');else await brainLoad();
   }
+  undead73(body.data.assistantchats);
   await bodies71(body.idb,false,failed);                                  /* pass 71: the apps and files behind the lists come back too */
   if(!await spill71Flush())failed.push('chats and Creations');
   if(failed.length)toast(`Restored, but ${failed.length} item(s) could not be written — storage is full`+
@@ -94053,7 +94399,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='257d523c41d27f28';
+const APP_BUILD='c50021cc025557a3';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -97057,7 +97403,7 @@ function dsVector(host){
   </div>`;
   const send=$('#dsv-send');
   if(send)send.innerHTML=connMenu(connLive69('image',()=>dsvSvg(),'Vector drawing','design'));
-  const rerender=()=>{saveDsv();dsVector(host);};
+  const rerender=()=>{saveDsv();vx71Pick(DSV.sel);vx71Live();};   /* pass 73: rebuilding the panel closed the full screen and left the tab bar hidden */
   $$('[data-dsvadd]').forEach(b=>b.onclick=()=>{
     const t=b.dataset.dsvadd;vx71Snap();VX71.tool='select';
     const cx=DSV.w/2,cy=DSV.h/2;
@@ -97697,7 +98043,7 @@ document.addEventListener('click',e=>{
 /* pass 57: navigations so far (var: hoisted, so early boot calls are counted too) */
 var GO57=0;
 function go(view){
-  GO57++;
+  GO57++;full71Off();   /* pass 73: a full screen canvas or preview closes when you go elsewhere; the tab bar used to stay hidden */
   setTimeout(()=>{try{fav58Sync();}catch(_){}},0);
   /* Chrome follows the tab. applyUI resolves the per-tab preset from the CURRENT view, so it
      has to run after the switch — scheduled rather than called inline because the active
@@ -98443,11 +98789,11 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     skinSuspended,skinRestoreSuspended,
     SKIN_PRESETS,SKIN_SCHEMA,renderDesign,initDesign,dsHeroArt,
     inline71,sv71Change,sv71Trim,sv71List,sv71Back,sv71Note,SV71,keepMax71,spill71Swap,backup71,BACKUP71,media71,pal71,connToGen,connToDesign,studioTake71,
-    idbLost71,idb71,spillId71,spillAt71,spill71Flush,ls71,projectMove71,projectTidy71,scrub71,SKIP71,merge71,off71,restore71,restoreRead71,restoreSays71,restoreAsk71,dlArgs71,nap71,netSays71,again71,httpSays71,dropped71,carry71,same71,keepable71,mark71,wipe71,
-    chPut71,chCut71,chLost71,chMerge71,chTrim71,chAlts71,chPick71,chAtt71Back,chDrafts71Keep,chHit71,chSnip71,chDay71,chFrom71,chSkip71,chText71,chJoin71,chBusy71,CH_RUN71,chRun71Start,chRun71End,
-    undo71,fold71,words71,stem71,score71,find71Notes,mix71,omni71,open71,palList71,file71,brain71Fix,brain71Merge,brain71Save,brain71Load,brain71Drop,brain71Back,brain71Many,brain71Plan,import71Says,import71Read,bin71List,bin71Show,note71,asked71,notes71Mark,notes71HTML,brain71Used,piece71,bm71More,skill71Keep,skill71Put,BR71,num71,calc71Val,calc71Round,crit71,calc71Fn,calc71Sheet,rows71,delim71,ofc71Commit,ofc71Tap,ofc71Paste,ofc71Manage,ofc71Rows,OFC71,xl71Ok,xl71Formula,xl71Names,xl71Cell,xlsx71,docx71,pptx71,office71Doc,office71Kind,office71Edit,office71Boot,OFFICE71,blocks71,md71Out,clean71,ofw71Keep,ofw71List,ofw71Back,ofw71Show,print71,
-    relayShare71,relayFrom71,relayTrim71,cost71,price71,limit71,fcMerge71,fcFiles71,fcNext71,fcPick71,uc71Left,hub71Keep,agent71Mend,hist71Text,relayWhy71,
-    as71Name,as71Blob,ud71Diff,ud71Put,ud71Push,se71Unit,se71Indent,se71Enter,se71Straight,se71Line,se71Finds,se71Where,se71Mod,se71Merge,dv71Fit,pt71Width,pt71Take,pt71Deep,vx71D,vx71Thin,vx71Box,vx71Drag,vx71Hit,gen71Ask,gen71Read,art71Kind,art71Name,lx71Assets,draft71Put,draft71Take,DRAFT71,
+    idbLost71,idb71,spillId71,spillAt71,spill71Flush,ls71,projectMove71,projectTidy71,scrub71,SKIP71,merge71,off71,restore71,restoreRead71,restoreSays71,restoreAsk71,dlArgs71,nap71,netSays71,again71,httpSays71,dropped71,carry71,same71,keepable71,mark71,wipe71,also73,back73,setting73,lsKey73,pull73,undead73,return73,lost73,
+    chPut71,chCut71,chLost71,chMerge71,chTrim71,chAlts71,chPick71,chAtt71Back,chDrafts71Keep,chHit71,chSnip71,chDay71,chFrom71,chSkip71,chText71,chJoin71,chBusy71,CH_RUN71,chRun71Start,chRun71End,chCfg71,
+    undo71,fold71,words71,stem71,score71,find71Notes,mix71,omni71,open71,palList71,file71,brain71Fix,brain71Merge,brain71Save,brain71Load,brain71Drop,brain71Back,brain71Many,brain71Plan,import71Says,import71Read,bin71List,bin71Show,note71,asked71,notes71Mark,notes71HTML,brain71Used,piece71,bm71More,skill71Keep,skill71Put,BR71,num71,calc71Val,calc71Round,crit71,calc71Fn,calc71Each,xl71Sheets,xl71Array,brain71Unseen,calc71Sheet,rows71,delim71,ofc71Commit,ofc71Tap,ofc71Paste,ofc71Manage,ofc71Rows,OFC71,xl71Ok,xl71Formula,xl71Names,xl71Cell,xlsx71,docx71,pptx71,office71Doc,office71Kind,office71Edit,office71Boot,OFFICE71,blocks71,md71Out,clean71,ofw71Keep,ofw71List,ofw71Back,ofw71Show,print71,
+    relayShare71,relayFrom71,relayTrim71,cost71,price71,limit71,fcMerge71,fcFiles71,fcNext71,fcPick71,uc71Left,hub71Keep,agent71Mend,hist71Text,relayWhy71,agent71End,
+    as71Name,as71Blob,ud71Diff,ud71Put,ud71Push,se71Unit,se71Indent,se71Enter,se71Straight,se71Line,se71Finds,se71Where,se71Mod,se71Merge,dv71Fit,pt71Width,pt71Take,pt71Deep,vx71D,vx71Thin,vx71Box,vx71Drag,vx71Hit,gen71Ask,gen71Read,art71Kind,art71Name,lx71Assets,draft71Put,draft71Take,DRAFT71,se71Usable,se71Lf,gen71Lost,
     ed3Kit71,ed3Why71,ed3Patch71,ed3Value71,ed3Others71,ed3Plate71,ed3Scene71,a3dRead71,a3dFatal71,i3Code71,p3ParseGLTF,ed3Fill71,A3D71,a3dCollect71,splRun71,
     wos71Fit,wos71OnDesk,wos71Park,wos71Doc,wos71Apply,wos71Key,wos71Eval,wos71Left,wos71Touch,wos71Url,wos71Tile,wos71Read,wos71Name,
     tk71Dark,tk71Twin,tk71Now,tk71On,tk71Hex,tk71Css,tk71Mode,tk71Edit,tk71Auto,TK71,keep71,LOOK71,CT60_TEXT,CT71_TINT,read71Scan,read71Tokens,read71Show,

@@ -12,3 +12,6 @@
   {id:'picture-shape-ignored',export:'gen71Ask',why:'the size menu does nothing',broken:()=>p=>p},
   {id:'one-file-is-a-page',export:'art71Kind',why:'a stylesheet is shown and exported as a web page',broken:()=>f=>Object.keys(f).length>1?'app':'html'},
   {id:'zip-without-pictures',export:'lx71Assets',why:'an exported project opens with broken pictures',broken:()=>()=>({files:{},linked:0})},
+  {id:'windows-redo-eats-letters',export:'se71Lf',why:'redo in a Windows file deletes part of it',broken:()=>t=>String(t)},
+  {id:'apology-becomes-the-page',export:'se71Usable',why:'an answer that says no replaces your page with that sentence',broken:()=>f=>Object.keys(f).length>0},
+  {id:'film-order-hangs',export:'gen71Lost',why:'an order from a closed page says sending for ever and cannot be removed',broken:()=>()=>false},

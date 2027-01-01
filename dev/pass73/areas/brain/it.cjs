@@ -52,6 +52,43 @@ const T=async(n,fn)=>{try{await fn();}catch(e){ok(n,false,String(e).slice(0,200)
     /* a window whose first read failed */
     await w3.eval(`(async()=>{const g=IDB.getStrict,h=IDB.get;IDB.getStrict=async()=>{throw new Error('x')};IDB.get=async(k,d)=>d;BRAIN.docs=[];await brainLoad();await brainAdd({name:'after',body:'x'});IDB.getStrict=g;IDB.get=h;await brainAdd({name:'after2',body:'y'});})()`);
     const m=(await w3.eval(`IDB.getStrict(brainKey())`)).docs;ok('a failed read never wipes the notes',m.length>=n+1&&m.some(d=>d.name==='from A'),[n,m.length]);w3.close();});
+  await T('two windows, more',async()=>{
+    const ls=dumpLs(w),w2=shim(await boot(f,{idb,ls})),B=c=>w2.eval(c),held=async()=>(await E(`IDB.getStrict(brainKey())`)).docs;
+    await E(`(async()=>{await brainAdd({name:'come back',body:'precious'});await brainAdd({name:'shared',body:'old'});})()`);await B(`brainLoad()`);
+    await E(`(async()=>{window.__cb=BRAIN.docs.find(d=>d.name==='come back');await brain71Drop([__cb.id]);})()`);await B(`brainSave()`);await E(`brain71Back([__cb])`);await B(`brainSave()`);await E(`brainSave()`);
+    ok('a note put back is not deleted again by another window',(await held()).some(d=>d.name==='come back')&&E(`BRAIN.docs.some(d=>d.name==='come back')`));
+    await B(`brainLoad()`);await E(`(async()=>{const d=BRAIN.docs.find(d=>d.name==='shared');d.body='edited in A';d.upd71=Date.now();await brainSave();})()`);await sleep(5);
+    await B(`(async()=>{go('forge');renderBrainList();const d=BRAIN.docs.find(x=>x.name==='shared'),c=document.querySelector('[data-bon="'+d.id+'"]');c.checked=false;await c.onchange();})()`);
+    const d=(await held()).find(d=>d.name==='shared');ok('switching a note off elsewhere keeps the newer text',d.body==='edited in A'&&d.on===false,d);
+    await B(`brainLoad()`);await E(`(async()=>{await brainLoad();const d=BRAIN.docs.find(d=>d.name==='shared');d.body='A text';d.upd71=Date.now();await brainSave();})()`);await sleep(5);
+    await B(`(async()=>{const d=BRAIN.docs.find(d=>d.name==='shared');d.body='B text';d.upd71=Date.now();await brainSave();})()`);
+    ok('when both edit a note, the text that lost is kept',(await held()).find(d=>d.name==='shared').body==='B text'&&(await E('bin71List()')).some(x=>x.doc.body==='A text'));
+    await B(`(async()=>{BRAIN={on:false,tier:'none',docs:[],dirName:'',autoWrite:true,writerModel:'',injectLimit:14000};BR71.key='';BR71.seen=new Set();})()`);await E(`(async()=>{BRAIN.on=true;BRAIN.injectLimit=9000;await brainSave();})()`);await B(`brainAdd({name:'early',body:'x'})`);
+    const h=await E(`IDB.getStrict(brainKey())`);ok('a note saved before the Brain was read does not reset its settings',h.on===true&&h.injectLimit===9000,[h.on,h.injectLimit]);w2.close();await E('brainLoad()');});
+  await T('full',async()=>{
+    await E(`(async()=>{window.__was=BRAIN.docs.slice();BRAIN.docs=Array.from({length:2000},(_,i)=>({id:'i'+i,name:'k'+i,body:'b',ts:new Date(2e12-i*1000).toISOString(),on:true,tags:[],kind:'insight',file:'k'+i+'.md'}));BRAIN.docs[3].ts='2001-01-01T00:00:00.000Z';
+      const s=IDB.set;IDB.set=async function(k,v){return /^brainbin/.test(k)?false:s.call(IDB,k,v)};await brainAdd({name:'over',body:'x'});IDB.set=s;})()`);
+    ok('with no room to keep a copy, no note is dropped at the limit',E('BRAIN.docs.length')===2001,E('BRAIN.docs.length'));
+    await E(`brainAdd({name:'over2',body:'x'})`);ok('at the limit the oldest notes go, by date',E('BRAIN.docs.length')===2000&&!E(`BRAIN.docs.some(d=>d.id==='i3')`)&&E(`BRAIN.docs.some(d=>d.id==='i1998')`));
+    /* an older version keeps 500 and cuts the rest off */
+    await E(`(async()=>{const h=await IDB.getStrict(brainKey());h.docs.length=500;await IDB.set(brainKey(),h);})()`);const w4=shim(await boot(f,{idb,ls:dumpLs(w)}));
+    ok('notes an older version cut off are in Recently deleted',(await w4.eval('bin71List()')).filter(x=>/older version/.test(x.why)).length===1500);w4.close();
+    await E(`(async()=>{BRAIN.docs=__was;BR71.seen=new Set();BR71.at=new Map();await IDB.set(brainKey(),null);await brainSave();await bin71Take(()=>false);})()`);});
+  await T('same names',async()=>{
+    const r=await E(`(async()=>{await brainAdd({name:'Twin',body:'one'});await brainAdd({name:'Twin',body:'two'});return await brainImportDocs(brainScan(BRAIN.docs.filter(d=>d.name==='Twin').map(d=>({path:d.file,text:brainDocText(d)}))),{});})()`);ok('your own export adds nothing twice',r.added===0&&r.same===2,r);});
+  await T('many lines',async()=>{ok('a very large Brain still answers',E(`(()=>{const k=BRAIN.docs;BRAIN.on=true;BRAIN.docs=Array.from({length:10},(_,i)=>({id:'z'+i,name:'z'+i,body:'a line about gliders\\n'.repeat(14000),on:true,kind:'insight',tags:[]}));try{return brainBlock(8000,'gliders').length>100;}finally{BRAIN.docs=k;}})()`)===true);});
+  await T('restore',async()=>{
+    await E(`(async()=>{const k=await IDB.getStrict(brainKey());window.__n=BRAIN.docs.length;const v=JSON.parse(JSON.stringify(k));v.docs=v.docs.slice(0,1);const c={id:'ckx',label:'t',ts:nowISO()};CKPTS.unshift(c);await IDB.set(ckptKey('ckx'),{data:{},brain:v});await ckptRestore('ckx');await brainSave();})()`);
+    ok('a restored Brain is not mixed with the one before it',(await E(`IDB.getStrict(brainKey())`)).docs.length===1);});
+  await T('calc sheets',async()=>{
+    E(`(()=>{go('office');window.__ofc=JSON.parse(JSON.stringify(OFC));ofcNewBook();const b=ofcBook();b.sheets=[{name:'Alpha',cells:{}},{name:'Beta',cells:{A1:'beta data'}}];b.active=0;OFC.sel='A1';ofcSet('A1','alpha data');ofc71Manage();document.querySelector('#om71-dels').click();ofcUndo();})()`);
+    ok('Undo after a sheet is deleted leaves the other sheets alone',E(`ofcBook().sheets.length`)===1&&E(`ofcBook().sheets[0].cells.A1`)==='beta data',E('ofcBook().sheets'));
+    await E(`(async()=>{officeModeSwitch('generate');office71Kind('xlsx');OFFICE.doc=null;OFFICE.revs=[];OFFICE.rev=-1;const g=officeGenerate;$('#of-brief').value='x';officeGenerate=async()=>{office71Kind('docx');return{ok:true,doc:{title:'Sheet',sheets:[{name:'a',rows:[['1']]}]},cost:0};};await $('#of-go').onclick();officeGenerate=g;})()`);
+    ok('a file made while you looked at another kind goes to its own kind',E('OFFICE.kind')==='xlsx'&&!!E('OFFICE.doc.sheets'),E('OFFICE.kind'));
+    E(`OFC=__ofc;OFC_UNDO=[];OFC_REDO=[];ofcSaveState();`);});
+  await T('preset undo',async()=>{
+    E(`(()=>{store.set('lib',[{id:'l1',name:'one'}]);go('library');renderLibrary();document.querySelector('[data-dl="l1"]').click();store.set('lib',[{id:'l2',name:'made since'}]);})()`);q('#undo71 button').click();await sleep(40);
+    ok('undoing a deleted preset keeps one made since',E(`store.get('lib',[]).map(x=>x.id).sort().join()`)==='l1,l2',E(`store.get('lib',[])`));});
   await T('assistant',async()=>{
     await E(`(async()=>{BRAIN.docs=[];for(const [n,b] of [['Parking','The visitor parking code changes each Monday morning'],['Launch date','We launch the glider on the ninth of March'],['Lunch','Soup is served at noon in the east hall']])await brainAdd({name:n,body:b});BRAIN.on=true;ASST.useBrain=true;ACHATS=[];ACHAT=null;window.__sys='';
       streamComplete=async(o)=>{window.__sys=JSON.stringify(o.messages);return Object.assign(accInit(),{content:'On the ninth.',finishReason:'stop'});};nt41Eligible=()=>false;go('assistant');await asstSend('when is the glider launch date?');})()`);
@@ -109,6 +146,9 @@ const T=async(n,fn)=>{try{await fn();}catch(e){ok(n,false,String(e).slice(0,200)
     E(`$('#of-kind').value='xlsx';$('#of-kind').onchange();$('#of-kind').value='docx';$('#of-kind').onchange()`);ok('changing the kind and back keeps the draft',!!E('OFFICE.doc')&&E('OFFICE.doc.title')==='Kept');
     await E(`brain71Drop([BRAIN.docs[0].id])`);await sleep(800);const ls=dumpLs(w);const errs=w.errs.slice();ok('no page errors',!errs.length,errs);w.close();
     w=shim(await boot(f,{idb,ls}));await sleep(300);ok('the draft is there after a reload',!!w.eval('OFFICE.doc')&&w.eval('OFFICE.doc.title')==='Kept');
+    const w5=shim(await boot(f,{idb,ls}));await sleep(300);
+    await w.eval(`(async()=>{officePush({title:'Newer, from A',blocks:[{type:'para',text:'y'}]},'generated');officeRender();})()`);await sleep(900);await w5.eval(`(async()=>{go('office');officeRender();})()`);await sleep(900);
+    ok('opening Office in another window does not write an older draft over a newer one',(await w.eval(`IDB.getStrict('office-drafts71')`)).by.docx.doc.title==='Newer, from A');w5.close();
     ok('the deleted list too',(await w.eval('bin71List()')).length>0);});
   if(process.argv[3]==='sab'){const S=w.eval('GAUNTLET_SABOTAGE').filter(s=>/-71$/.test(s.id));for(const s of S){const r=w.eval('sabotageOne')(s);ok('sabotage '+s.id,r.caught&&r.failedCases.some(c=>w.eval('0')===0&&!/^(layout|phone)/.test(c)),r);console.log(s.id,r.failedCases.filter(c=>!SKIP.has(c)).join());}}
   console.log(bad?bad+' FAILED':'all ok');process.exit(bad?1:0);

@@ -20,6 +20,11 @@ before(CASES, r"""  add({id:'search-any-order-any-alphabet',sub:'search',uses:['
     what:'a note added in another window is kept when this window saves',
     run:()=>g.brain71Merge({docs:[{id:'a',ts:'2'}]},{docs:[{id:'a',ts:'2'},{id:'b',ts:'1'}]},new Set(['a'])).docs.map(d=>d.id).join(),expect:v=>v==='a,b',
     antiWhat:'and a note deleted here does not come back from there',anti:()=>g.brain71Merge({docs:[{id:'a'}]},{docs:[{id:'a'},{id:'b'}]},new Set(['a','b'])).docs.length,antiExpect:v=>v===1});
+  add({id:'brain-put-back-stays-back',sub:'brain',uses:['brain71Merge','brain71Unseen'],
+    what:'a note deleted and put back in one window is not deleted again by the next save of another window, and an edit made elsewhere is kept aside before it is replaced',
+    run:()=>{const m=g.brain71Merge({docs:[],gone71:{a:5}},{docs:[{id:'a',upd71:9}]},new Set());
+      const u=g.brain71Unseen({docs:[{id:'n',body:'mine',upd71:8}]},{docs:[{id:'n',body:'theirs',upd71:7}]},new Map([['n',1]]));return m.docs.length+'|'+u.map(d=>d.body).join();},expect:v=>v==='1|theirs',
+    antiWhat:'and a note that was deleted and not put back stays deleted',anti:()=>g.brain71Merge({docs:[],gone71:{a:5}},{docs:[{id:'a',upd71:3}]},new Set()).docs.length,antiExpect:v=>v===0});
   add({id:'brain-import-loses-nothing',sub:'brain',uses:['brain71Plan'],
     what:'two different files with one name both come in, and a note of yours is never replaced without asking',
     run:()=>{const p=g.brain71Plan([{name:'README',body:'one',folder:'x/a'},{name:'README',body:'two',folder:'x/b'},{name:'Mine',body:'theirs'},{name:'Gone',body:''}],[{name:'mine',body:'my text'}],{});
@@ -47,6 +52,14 @@ before(CASES, r"""  add({id:'search-any-order-any-alphabet',sub:'search',uses:['
       return ['=ROUND(A1,2)','=MOD(-3,2)','=ROUND(B1,0)','=ROUNDDOWN(B1,0)','=ROUND(1.005,2)','=SUM(C1:D1)','=COUNTIF(B1:E1,">2")','=SUMIF(D1:E1,">=10")','=VLOOKUP("fig",A3:B4,2,0)','=COUNTIF(A3:A4,"p*")'].map(f).join();},
     expect:v=>v==='0,1,-3,-2,1.01,1203,3,10,7,1',
     antiWhat:'and a total over a failed cell fails too instead of leaving it out',anti:()=>g.ofcDisplay({name:'S',cells:{A1:'=1/0',A2:'5',A3:'=SUM(A1:A2)'}},0,2),antiExpect:v=>v==='#DIV/0!'});
+  add({id:'calc-whole-ranges',sub:'office',uses:['calc71Each','ofcDisplay'],
+    what:'a formula that works on whole ranges counts every row, not the first one only',
+    run:()=>(g.calc71Each([1,2,3],2,(a,b)=>a*b)||[]).join('+')+'|'+['=SUMPRODUCT((A1:A3="x")*B1:B3)','=SUMPRODUCT(--(A1:A3="x"),B1:B3)','=SUM(B1:B3*2)','=ROUNDUP(3*1.1,2)','=2^3^2'].map(x=>g.ofcDisplay({name:'S',cells:{A1:'x',A2:'y',A3:'x',B1:'10',B2:'20',B3:'30',Z9:x}},25,8)).join(),expect:v=>v==='2+4+6|40,40,120,3.3,64',
+    antiWhat:'and ranges of two lengths are an error, not a number',anti:()=>g.ofcDisplay({name:'S',cells:{A1:'1',A2:'2',B1:'3',B2:'4',B3:'5',Z9:'=SUM(A1:A2*B1:B3)'}},25,8),antiExpect:v=>v==='#VALUE!'});
+  add({id:'excel-sheet-names-match',sub:'office',uses:['xlsx71','xl71Sheets'],
+    what:'a formula in an Excel file names each sheet as the file does, in quotes, so Excel opens it without a repair',
+    run:()=>g.xlsx71({sheets:[{name:'Q1',rows:[[5]]},{name:'a/b',rows:[['=Q1!A1']]},{name:'c',rows:[["='a/b'!A1"]]}]}),expect:v=>String(v['xl/worksheets/sheet2.xml']).includes('<f>&apos;Q1&apos;!A1</f>')&&String(v['xl/worksheets/sheet3.xml']).includes('<f>&apos;a b&apos;!A1</f>')&&g.xl71Sheets('=Q1!A1&"Q1!A1"',new Map([['q1','Q1']]))==="='Q1'!A1&\"Q1!A1\"",
+    antiWhat:'and a formula that names a sheet that is not there is not written as one',anti:()=>g.xlsx71({sheets:[{name:'a',rows:[['=Gone!A1']]}]})['xl/worksheets/sheet1.xml'].includes('<f>'),antiExpect:v=>v===false});
   add({id:'calc-long-chain-finishes',sub:'office',uses:['ofcCellValue'],
     what:'a loan table, where each row uses the row above twice, is worked out at once (it used to freeze the page)',
     run:()=>{const c={A1:'1'};for(let i=2;i<=60;i++)c['A'+i]=`=A${i-1}+A${i-1}*0`;return g.ofcCellValue({name:'S',cells:c},0,59,new Set());},expect:v=>v===1,
@@ -90,6 +103,9 @@ after(SAB, r"""  {id:'search-substring-71',export:'find71Notes',why:'searching t
   {id:'long-paragraph-71',export:'piece71',why:'one long paragraph takes the whole prompt',broken:()=>t=>[t]},
   {id:'skill-edit-drops-71',export:'skill71Keep',why:'an edited skill loses its description and files',broken:()=>(o,n,r)=>({name:n,desc:'Head',body:r,on:true})},
   {id:'calc-wrong-71',export:'ofcDisplay',why:'Calc shows wrong numbers',broken:()=>()=>'0'},
+  {id:'calc-first-row-only-71',export:'calc71Each',why:'a total over rows that match counts the first row only',broken:()=>()=>undefined},
+  {id:'excel-bare-sheet-71',export:'xl71Sheets',why:'Excel says the file is damaged',broken:()=>s=>String(s)},
+  {id:'brain-replaced-unseen-71',export:'brain71Unseen',why:'an edit made in another window is gone without a copy',broken:()=>()=>[]},
   {id:'calc-value-wrong-71',export:'ofcCellValue',why:'long tables and other sheets do not work out',broken:()=>()=>0},
   {id:'excel-values-only-71',export:'xlsx71',why:'formulas reach Excel as text',broken:real=>()=>({'xl/workbook.xml':'','xl/worksheets/sheet1.xml':''})},
   {id:'word-no-lists-71',export:'docx71',why:'the title and the bullets are missing in Word',broken:()=>()=>({'word/document.xml':''})},

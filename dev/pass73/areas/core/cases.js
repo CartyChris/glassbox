@@ -38,7 +38,7 @@
     antiWhat:'and the messages are compared on their own',anti:()=>g.same71({model:'m',messages:[1]})===g.same71({model:'m',messages:[2]}),antiExpect:v=>v===true});
   add({id:'cut-answer-not-reused',sub:'model calls',uses:['keepable71'],
     what:'an answer that was cut off or went round in circles is never handed back as the answer next time',
-    run:()=>[{finishReason:'length'},{finishReason:'loop',degenerated:{}},{stalled:{}},{partial:true}].some(g.keepable71),expect:v=>v===false,
+    run:()=>[{finishReason:'length'},{finishReason:'loop',degenerated:{}},{stalled:{}},{partial:true},{finishReason:null,open73:true}].some(g.keepable71),expect:v=>v===false,
     antiWhat:'and a finished one is',anti:()=>g.keepable71({finishReason:'stop'}),antiExpect:v=>v===true});
   add({id:'busy-server-asked-again',sub:'model calls',uses:['again71'],
     what:'a busy server is asked once more and a rate limit waits as long as it was told to',
@@ -56,3 +56,16 @@
     what:'the update check can tell two builds apart from the reply\'s headers alone',
     run:()=>{const h=o=>({get:k=>o[k]||null});return [g.mark71(h({etag:'W/"a1"'})),g.mark71(h({'last-modified':'Mon','content-length':'7'}))].join(',');},expect:v=>v==='"a1",Mon|7',
     antiWhat:'and a server that sends neither is asked for the page as before',anti:()=>g.mark71({get:()=>null}),antiExpect:v=>v===''});
+  add({id:'older-build-cannot-cut',sub:'storage',uses:['also73','back73'],
+    what:'what an older build of this app would cut from your chats and notes is kept a second time and comes back',
+    run:()=>{const l=Array.from({length:90},(_,i)=>({id:'c'+i})),a=g.also73('spill54:assistantchats','[1]'),b=g.also73('brain::default',{docs:Array.from({length:600},(_,i)=>i)});
+      return [a[0][0],a[0][1],b[0][0],b[0][1].includes(599),g.back73(l.slice(0,60),l,[]).length].join('|');},expect:v=>v==='keep73:assistantchats|[1]|over73:brain::default|true|90',
+    antiWhat:'and a chat you deleted does not',anti:()=>g.back73([{id:'a'}],[{id:'a'},{id:'b',u71:5}],[['b',9]]).length,antiExpect:v=>v===1});
+  add({id:'update-puts-back-settings-only',sub:'updates',uses:['setting73','lost73'],
+    what:'putting settings back after an update leaves your chats, Creations and Studio files as they are now',
+    run:()=>['assistantchats','creations','runs','ws','spill54','p.p1.ws','projects'].some(k=>g.setting73('gb.'+k,'default','default')),expect:v=>v===false,
+    antiWhat:'and settings do go back, while nothing crosses from one project to another',anti:()=>[g.setting73('gb.ui','default','p1'),g.lost73('gb.goldens','default','default'),g.lost73('gb.goldens','default','p1'),g.lost73('gb.skills','default','p1')].join(),antiExpect:v=>v==='true,true,false,true'});
+  add({id:'chats-not-cut-while-loading',sub:'storage',uses:['keepMax71','SPILL54'],
+    what:'the small limit never cuts chats that were already here, even when the database is refused',
+    run:()=>{const S=g.SPILL54,was=S.off;try{S.off={assistantchats:110,creations:300};return [g.keepMax71('assistantchats'),g.keepMax71('creations')].join();}finally{S.off=was;}},expect:v=>v==='110,300',
+    antiWhat:'and it is still there for someone who starts without one',anti:()=>{const S=g.SPILL54,was=S.off;try{S.off={assistantchats:3,creations:0};return [g.keepMax71('assistantchats'),g.keepMax71('creations')].join();}finally{S.off=was;}},antiExpect:v=>v==='60,200'});

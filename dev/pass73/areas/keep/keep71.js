@@ -39,11 +39,13 @@ function inline71(html,files,entry){
   }).replace(/(<(?:img|source|image)\b[^>]*?\b(?:src|href)\s*=\s*["'])([^"']+\.svg)(["'])/gi,(m,a,ref,z)=>{const f=find(ref,entry);return f?a+b64('image/svg+xml',F[f])+z:m;});
   if(late){const i=out.toLowerCase().lastIndexOf('</body>');out=i<0?out+late:out.slice(0,i)+late+out.slice(i);}
   if(Object.keys(mods).length){
-    const add=Object.fromEntries(Object.entries(mods).map(([n,c])=>['gb71/'+n,b64('text/javascript',c)]));
-    let had=false;
-    out=out.replace(/(<script\b[^>]*\btype\s*=\s*["']?importmap["']?[^>]*>)([\s\S]*?)(<\/script\s*>)/i,(m,a,body,z)=>{
-      try{const j=JSON.parse(body);j.imports=Object.assign({},j.imports,add);had=true;return a+js(JSON.stringify(j))+z;}catch(_){return m;}});
-    if(!had)out=lxInjectHead(out,'<script type="importmap">'+JSON.stringify({imports:add})+'<\/script>');
+    /* The addresses are made inside the page: the site's security policy allows blob: scripts and not data: ones, and a
+       sandboxed page cannot read an address made outside it. A map the page brought along is joined, not replaced. */
+    let own={};
+    out=out.replace(/<script\b[^>]*\btype\s*=\s*["']?importmap["']?[^>]*>([\s\S]*?)<\/script\s*>/i,(m,body)=>{try{own=JSON.parse(body);return '';}catch(_){return m;}});
+    const lit=v=>JSON.stringify(v).replace(/</g,'\\u003c');
+    out=lxInjectHead(out,'<script>(function(){var s='+lit(mods)+',j='+lit(own)+',i=j.imports=j.imports||{};for(var n in s)i["gb71/"+n]=URL.createObjectURL(new Blob([s[n]],{type:"text/javascript"}));'+
+      'var e=document.createElement("script");e.type="importmap";e.textContent=JSON.stringify(j);document.currentScript.after(e);})();<\/script>');
   }
   return out;
 }
@@ -131,7 +133,9 @@ async function spill71Swap(from,to){
   spill54SetMeta(meta);
 }
 /* How many are kept. Without IndexedDB the small old limits stand, because localStorage could not hold more. */
-function keepMax71(k){const big=SPILL54.ok&&!SPILL54.hold;return k==='creations'?big?600:200:big?250:60;}
+/* Until the database has answered, and during the self-test, the large limit holds: cutting to the small one then threw chats away
+   that were only waiting to be read. When it did refuse (SPILL54.off holds how many were here), no more than that is cut. */
+function keepMax71(k){const c=k==='creations',off=SPILL54.off;return off?Math.max(c?200:60,+off[k]||0):c?600:250;}
 
 /* ── a backup that holds everything it says it holds ── */
 const BACKUP71=['assistantchats','runs','lib','prompts','design','dsvector','tasks','goldens','researchsessions','artifacts','artlib','assetIndex','genAssets'];

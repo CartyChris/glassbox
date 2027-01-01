@@ -12,23 +12,36 @@ const CH_LAST71=c=>{const m=c&&c.msgs&&c.msgs[c.msgs.length-1];return String((m&
 const chBusy71=c=>!!c&&CH_RUN71.has(c.id)&&!CH_RUN71.get(c.id).signal.aborted;
 function chRun71Start(c,run){
   const a=new AbortController();ASST_ABORT=a;CH_RUN71.set(c.id,a);if(run){run.c=c;run.abort=a;}
-  saveAChats();chLive71(true);return a;
+  if(c===achat())CH_CFG71.set(c,{cfg:asstCfg(),mode:ASST.mode});
+  saveAChats();chLive71(true);send40Sync();return a;                     /* Stop is there at once, not only when the first word has come */
 }
+/* A turn keeps the model and the mode it was sent with, whatever chat or mode is opened while it runs. */
+const CH_CFG71=new WeakMap();
+const chCfg71=c=>(CH_CFG71.get(c)||{}).cfg||asstCfg();
+function chSys71(c){
+  const r=CH_CFG71.get(c);if(!r)return asstSystem();const was=[ACHAT,ASST.mode];
+  ACHAT=c.id;ASST.mode=r.mode;try{return asstSystem();}finally{ACHAT=was[0];ASST.mode=was[1];}
+}
+/* Approvals and subagents started next belong to this chat, so its Stop reaches them too. */
+function chMine71(c){const a=c&&CH_RUN71.get(c.id);if(a)ASST_ABORT=a;}
+/* What a call that broke had already cost belongs to the chat as well as to the session. */
+function chPaid71(m,c,e){const x=+(e&&e.cost71)||0;if(x){m.cost=(+m.cost||0)+x;c.cost=(+c.cost||0)+x;}}
 function chStop71(c){const a=c&&CH_RUN71.get(c.id);if(a)a.abort();else if(!CH_RUN71.size&&ASST_ABORT)ASST_ABORT.abort();setTimeout(send40Sync,50);}
 /* The end of a turn, however it ended. Anything still marked as running is closed off here. */
 function chRun71End(run,err){
   const c=run&&run.c;if(!c)return;
-  const mine=CH_RUN71.get(c.id)===run.abort;if(mine)CH_RUN71.delete(c.id);
+  const mine=CH_RUN71.get(c.id)===run.abort;if(mine){CH_RUN71.delete(c.id);CH_CFG71.delete(c);}
   const left=mine?(c.msgs||[]).filter(m=>m.streaming):[];
   if(left.length){left.forEach(m=>{if(err)m.error=String(err.message||err);chCut71(m,'lost');});saveAChats();renderAsst();}
   if(mine&&!SPILL54.hold)IDB.set('asst-live71:'+c.id,null);
-  send40Sync();if(mine)chQueue71Go(c,run);
+  send40Sync();if(mine){chQueue71Go(c,run);setTimeout(()=>chOwn71().catch(e=>console.warn('[chat71] journal',e)),900);}
 }
 /* A message that was being written when everything stopped: finished as far as it got, with a way to go on. */
 function chCut71(m,why){
   delete m.wait60;m.streaming=false;if(!m.t1)m.t1=Date.now();
   (m.tools||[]).forEach(t=>{if(t&&t.status==='run'){t.status='err';t.ok=false;t.note='did not finish';}});
-  if(String(m.content||'').trim()){m.cut=m.cut||why||'closed';if(why!=='lost')delete m.error;}
+  if(m.whole71&&String(m.content||'').trim()){if(!m.error)m.error='The page closed before the last layer was done. This is the answer from layer '+m.whole71+'.';}
+  else if(String(m.content||'').trim()){m.cut=m.cut||why||'closed';if(why!=='lost')delete m.error;}
   else if(!m.error)m.error='The page closed before an answer came. Press Retry to ask again.';
   return m;
 }
@@ -36,8 +49,17 @@ function chCut71(m,why){
 const chNet71=e=>/load failed|failed to fetch|network ?error|network connection was lost|network request failed|connection (was )?(lost|closed|reset|interrupted|dropped)|err_network|err_internet|internet connection appears/i.test(String(e||''));
 /* The connection dropped half way: what was written stands, with Continue, instead of only Retry, which throws it away. */
 function chLost71(m){
-  if(!m||!m.error||!chNet71(m.error)||String(m.content||'').trim().length<2||fin64Why(m.content))return false;
-  m.cut='lost';delete m.error;delete m.err64;return true;
+  const e=m&&m.err64,net=!!m&&(chNet71(m.error)||!!(e&&e.stalled==='dropped')),broke=!net&&!!(e&&e.partial&&!e.stalled);
+  if(!m||!m.error||m.whole71||!(net||broke)||String(m.content||'').trim().length<2||fin64Why(m.content))return false;
+  m.cut=net?'lost':'broke';if(broke)m.why71=String(m.error).slice(0,200);delete m.error;delete m.err64;return true;
+}
+
+/* A tool-calling request that answered in one piece: counted like every other call. Returns what it cost. */
+function ntPaid71(req,m,usage,finish,ms){
+  const acc={usage,content:String(m.content||''),reasoningPlain:String(m.reasoning||m.reasoning_content||''),finishReason:finish,elapsed:ms,ctxChars:msgChars(req.messages),
+    toolCalls:(m.tool_calls||[]).map(t=>({args:typeof (t&&t.function||{}).arguments==='string'?t.function.arguments:JSON.stringify((t&&t.function||{}).arguments||{})}))};
+  const local=routeFor(req.model).local,c=usage&&usage.cost!=null?+usage.cost:local?0:cost71(acc,req.model,req.messages);
+  acc.cost=c;addSpend(c);tallyUsage(acc,req.model,'');return c;
 }
 
 /* ── the turn being written, on disk once a second ── */
@@ -57,19 +79,39 @@ function chPut71(c,L){
   c.msgs.splice(L.from,c.msgs.length-L.from,...L.msgs);return true;
 }
 async function chHeal71(){
-  const bad=ACHATS.filter(c=>!CH_RUN71.has(c.id)&&(c.msgs||[]).some(m=>m.streaming));if(!bad.length)return 0;
+  const bad=ACHATS.filter(c=>!CH_RUN71.has(c.id)&&(c.msgs||[]).some(m=>m.streaming));if(!bad.length||(POP71&&!navigator.locks))return 0;
   const open=await chAlive71();let n=0;
   for(const c of bad){
     let L=null;try{L=JSON.parse(await IDB.get('asst-live71:'+c.id,null)||'null');}catch(_){}
     if(CH_RUN71.has(c.id)||(L&&L.win!==CH_WIN71&&open.includes('gb71:'+L.win)))continue;
-    chPut71(c,L);c.msgs.forEach(m=>{if(m.streaming)chCut71(m,'closed');});IDB.set('asst-live71:'+c.id,null);n++;
+    if(!(c.sv71>((L&&L.at)||0)))chPut71(c,L);delete c.sv71;              /* the saved chat can be newer than the journal: it is saved after every agent step */
+    agent71Mend([c]);c.msgs.forEach(m=>{if(m.streaming)chCut71(m,'closed');});IDB.set('asst-live71:'+c.id,null);n++;
   }
   if(n){saveAChats();if(currentView()==='assistant')renderAsst();}
   return n;
 }
 
+/* An answer that was cut off used to be kept in two places: in its chat, and in Local → Interrupted work, each with a Continue,
+   and every start told of the second. The chat is where it goes on, so once the chat has every word the other copy goes. */
+const CH_HEAL71={};CH_HEAL71.p=new Promise(r=>{CH_HEAL71.done=r;});
+async function chOwn71(){
+  if(LR48.index&&!LR48.index.length)return 0;let n=0,more=0;
+  for(const r of await lr48List()){
+    if(r.state==='done'||(r.state==='running'&&CH_RUN71.size)||!/^(assistant|continue|finish)$/.test(r.label||''))continue;
+    const t=String(r.content||'').trim(),th=String(r.reasoning||'').trim().slice(0,400);if(!t&&!th)continue;
+    const own=ACHATS.some(c=>{
+      if((c.msgs||[]).some(m=>m&&m.role==='assistant'&&!m.streaming&&(t?String(m.content||'').includes(t):String(m.reasoning||'').includes(th))))return true;
+      const m=(c.msgs||[]).slice(-1)[0]||{},had=String(m.content||'').trim();          /* its last second may be only in the other copy */
+      if(!t||m.cut!=='closed'||m.streaming||had.length<20||!t.startsWith(had))return false;
+      m.content=r.content;more++;return true;});
+    if(own){await lr48Drop(r.id);n++;}
+  }
+  if(more){saveAChats();if(currentView()==='assistant')renderAsst();}
+  if(n)lr48Render();return n;
+}
+
 /* ── unsent text and attachments, per chat ── */
-const CH_DRAFT71={cur:null,map:store.get('asstDrafts71',{})||{},t:0,busy:null};
+const CH_DRAFT71={cur:null,map:store.get('asstDrafts71',{})||{},t:0,busy:null,seen:Date.now()};
 if(!HOME42.draft&&(CH_DRAFT71.map.home||{}).t)HOME42.draft=CH_DRAFT71.map.home.t;
 const chKey71=()=>ACHAT||'';
 /* PURE. What goes to localStorage: newest first, at most 30, and never more than 30,000 characters in all. */
@@ -90,13 +132,18 @@ function chDraft71Take(){
   const h=HOME42.draft||'';if(h.trim()){if((CH_DRAFT71.map.home||{}).t!==h)CH_DRAFT71.map.home={t:h,at:Date.now()};}else delete CH_DRAFT71.map.home;
 }
 function chDraft71Save(){
-  clearTimeout(CH_DRAFT71.t);CH_DRAFT71.t=0;if(SPILL54.hold)return;chDraft71Take();
+  clearTimeout(CH_DRAFT71.t);CH_DRAFT71.t=0;if(SPILL54.hold)return;
+  /* what another window has saved since is taken along, not written over */
+  Object.entries(store.get('asstDrafts71',{})||{}).forEach(([k,d])=>{const m=CH_DRAFT71.map[k];if(k!==CH_DRAFT71.cur&&d&&d.at>CH_DRAFT71.seen&&!(m&&m.at>=d.at))CH_DRAFT71.map[k]=d;});
+  CH_DRAFT71.seen=Date.now();chDraft71Take();
   const keep=chDrafts71Keep(CH_DRAFT71.map,Date.now());
   if(Object.keys(keep).length||store.get('asstDrafts71',null))store.set('asstDrafts71',keep);
   /* files, and text too long for localStorage, go to IndexedDB */
   const big={};Object.entries(CH_DRAFT71.map).forEach(([k,d])=>{const ctx=(d.ctx||[]).filter(a=>a.kind!=='busy');if(keep[k]&&(ctx.length||keep[k].big))big[k]={ctx,t:keep[k].big?d.t:''};});
   const sig=JSON.stringify(Object.entries(big).map(([k,b])=>[k,b.t.length,b.t.slice(-40),b.ctx.map(a=>a.id||a.name)]));
-  if(CH_DRAFT71.ready&&CH_DRAFT71.sig!==sig){CH_DRAFT71.sig=sig;IDB.set('asst-att71',Object.keys(big).length?big:null);}
+  if(CH_DRAFT71.ready&&CH_DRAFT71.sig!==sig){CH_DRAFT71.sig=sig;const put=()=>IDB.set('asst-att71',Object.keys(big).length?big:null);
+    const away=Object.keys(keep).filter(k=>!big[k]&&keep[k].n&&!(CH_DRAFT71.map[k].ctx||[]).length);   /* files this window only knows the number of */
+    if(!away.length)put();else IDB.get('asst-att71',null).then(was=>{away.forEach(k=>{if(was&&was[k])big[k]=was[k];});return put();}).catch(e=>console.warn('[chat71] drafts',e));}
 }
 function chDraft71Soon(){if(CH_DRAFT71.cur!=null&&!CH_DRAFT71.t)CH_DRAFT71.t=setTimeout(chDraft71Save,400);}
 /* The chat on screen changed: what was in the box stays with the chat it was typed in. */
@@ -216,6 +263,7 @@ const chSig71=c=>{const ms=c.msgs||[],m=ms[ms.length-1]||{},u=ms[ms.length-2]||{
 /* Each chat carries the time it last changed, so the newer copy of it can be told from the older one. */
 function chStamp71(){
   if(SPILL54.hold)return;const now=Date.now();
+  CH_RUN71.forEach((a,id)=>{const c=ACHATS.find(x=>x.id===id);if(c)c.sv71=now;});
   ACHATS.forEach(c=>{const s=chSig71(c),o=CH_SIG71.get(c.id);if(o===s)return;CH_SIG71.set(c.id,s);if(o!==undefined||!c.u71)c.u71=now;});
 }
 function chTold71(){if(!SPILL54.hold){CH_SYNC71.seen=CH_WIN71+':'+(++CH_SYNC71.n);store.set('asstV71',CH_SYNC71.seen);}}
@@ -305,7 +353,7 @@ function chSheet71HTML(q){
   const all=chatFind40(achatOrder38(ACHATS),q).filter(c=>(c.msgs||[]).length||c.id===ACHAT||chHas71Draft(c.id));let prev='';
   return all.slice(0,CH_SHEET71.n).map(c=>{const h=q?'':chHead71(c,prev);prev=chDay71(c);
     const sub=q?chSnip71(c,q):esc(chSaid71((c.msgs||[])[c.msgs.length-1]).replace(/\s+/g,' ').slice(0,90));
-    return h+`<button type="button" class="row71${c.id===ACHAT?' on':''}" data-chopen71="${esc(c.id)}"><span class="t71"><b>${c.pinned?ic40('pin','t40-pin'):''}${q?chMark71(c.title||'Chat',q):esc(c.title||'Chat')}</b><i>${esc(ago40(CH_LAST71(c)))}</i></span><small>${sub||'Nothing said yet'}</small>${chTag71(c)}</button>`;}).join('')
+    return h+`<button type="button" class="chRow71${c.id===ACHAT?' on':''}" data-chopen71="${esc(c.id)}"><span class="t71"><b>${c.pinned?ic40('pin','t40-pin'):''}${q?chMark71(c.title||'Chat',q):esc(c.title||'Chat')}</b><i>${esc(ago40(CH_LAST71(c)))}</i></span><small>${sub||'Nothing said yet'}</small>${chTag71(c)}</button>`;}).join('')
     +(all.length>CH_SHEET71.n?`<button type="button" class="btn ghost" data-all71>Show ${Math.min(60,all.length-CH_SHEET71.n)} more of ${all.length}</button>`:'')
     ||`<p class="help">${q?'No chat holds “'+esc(q)+'”. Try fewer words.':'No chats yet.'}</p>`;
 }
@@ -381,7 +429,7 @@ function chCell71Acts(cell,id,prompt,answer){
   r.innerHTML='<button type="button" class="btn ghost small">Copy</button><button type="button" class="btn ghost small">Continue in the Assistant</button>';
   const [a,b]=r.querySelectorAll('button');a.onclick=()=>copy40(answer);b.onclick=()=>chChat71From(id,prompt,answer);cell.appendChild(r);
 }
-function chCell71Stop(cell){const a=cell&&cell.querySelector('[data-ans]');if(a)a.textContent=(a.textContent?a.textContent+'\n\n':'')+'Stopped.';}
+function chCell71Stop(cell,e){const a=cell&&cell.querySelector('[data-ans]');if(a)a.textContent=(a.textContent?a.textContent+'\n\n':'')+(!e||e.name==='AbortError'?'Stopped.':'⚠ '+relayWhy71(e));}
 /* The brief of a council is the expensive part, so it is kept like every other run. */
 function chBrief71(task,model,acc){
   try{saveRun({id:uid(),ts:nowISO(),type:'council',model,prompt:'Master brief: '+task,acc,details:detailsArray(acc),usage:acc.usage,cost:estCost(acc,model)});}
@@ -413,7 +461,7 @@ function chChat71Boot(){
     const b=e.target.closest('[data-alt71]');if(b&&chPick71(achat(),+b.dataset.alt71)){saveAChats();renderAsst();}});
   const all=$('#asst-all71');if(all)all.onclick=chSheet71;
   const nx=$('#asst-next71');if(nx)nx.onclick=chQueue71;
-  chDraft71Load().catch(e=>console.warn('[chat71] drafts',e));chHeal71().catch(e=>console.warn('[chat71] heal',e));
+  chDraft71Load().catch(e=>console.warn('[chat71] drafts',e));chHeal71().catch(e=>console.warn('[chat71] heal',e)).finally(CH_HEAL71.done);
 }
 function chOpen71Note(){if(SPILL54.hold||!ACHAT)return;const n=Date.now(),o=CH_SHOW71.note||{};if(o.id===ACHAT&&n-o.at<60000)return;CH_SHOW71.note={id:ACHAT,at:n};store.set('asstOpen71',CH_SHOW71.note);}
 

@@ -12,4 +12,12 @@ button,a,label,summary,[role="button"],input,select{touch-action:manipulation}
 @media(hover:none) and (pointer:coarse){.view :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea),.modal :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea){font-size:max(16px,1em)}}
 /* the block above the sidebar's list was a lighter box that stopped short of the edges */
 :root[data-shell="side"] #side42{background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);margin-inline:-10px;padding-inline:12px}
+/* the buttons of a section's own row were as wide as each other, so a long name ("Skin Glassbox Jet") ran over the next one */
+@media(min-width:721px){.subnav:not(.of-modebar) .subtab{flex:1 0 auto}}
+/* words that could not be read: headings on the white paper of a draft took the dark theme's white, and small lines were faded */
+.of-sheet :is(h1,h2,h3,h4,h5,h6){color:inherit}
+.asst-chat small{opacity:1;color:var(--ink2)}
+.gu-explain{opacity:1}.gu-explain :is(.help,.oui-mini){color:var(--ink2)}
+.of-oitem .n,.of-oitem.lvl2{opacity:1}.of-oitem:not(.on) .n{color:var(--ink2)}
+.ds-arow.fail .btn.ghost{color:var(--ink)}
 </style>

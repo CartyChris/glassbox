@@ -18,7 +18,7 @@ function calc71Val(raw){
   const x=num71(raw);return x?x.n:raw;
 }
 const calc71Round=(v,d,how)=>{
-  const a=Math.abs(v),k=Math.trunc(d||0),s=String(a);let x=/e/.test(s)?a*Math.pow(10,k):Number(s+'e'+k);
+  const a=+Math.abs(v).toPrecision(15),k=Math.trunc(d||0),s=String(a);let x=/e/.test(s)?a*Math.pow(10,k):Number(s+'e'+k);
   x=how==='up'?Math.ceil(x):how==='down'?Math.floor(x):Math.round(x);
   const r=/e/.test(String(x))?x/Math.pow(10,k):Number(x+'e'+(-k));return v<0&&r?-r:r;};
 /* PURE. The test in COUNTIF and SUMIF: a value, a comparison like ">=10", or a pattern like "north*". */
@@ -31,6 +31,12 @@ function crit71(c){
     if(num?typeof x!=='number':typeof v!=='string'||v==='')return false;
     const a=num?x:s,b=num?n:t.toLowerCase();return op==='>'?a>b:op==='<'?a<b:op==='>='?a>=b:a<=b;
   };
+}
+/* PURE. A sum on whole ranges, cell by cell, as in =SUMPRODUCT((A1:A9="x")*B1:B9). Undefined when neither side is a list. */
+function calc71Each(L,R,f){
+  const n=v=>Array.isArray(v)&&v.length>1?v.length:0,a=n(L),b=n(R),one=v=>Array.isArray(v)?v[0]:v;if(!a&&!b)return undefined;
+  if(a&&b&&a!==b)throw{ofcErr:OFC_ERR.VAL};
+  return Array.from({length:a||b},(_,i)=>{try{return f(a?L[i]:one(L),b?R[i]:one(R));}catch(e){if(e&&e.ofcErr)return e.ofcErr;throw e;}});
 }
 const calc71Dim=a=>{if(!a||a.k!=='range')return{r:1,c:1};const p=ofcRefParts(a.a),q=ofcRefParts(a.b);return{r:Math.abs(p.r-q.r)+1,c:Math.abs(p.c-q.c)+1};};
 /* PURE given the evaluated arguments. Functions where the place, the blank cells or the shape of a range matter.
@@ -178,6 +184,19 @@ function xl71Formula(src){
   return String(src).replace(/^=/,'').split(/("(?:[^"]|"")*"|'(?:[^']|'')*')/).map((p,i)=>i%2?p:p.replace(/\b([A-Za-z][A-Za-z0-9.]*)(?=\s*\()/g,n=>{const u=n.toUpperCase();
     return u==='AVG'?'AVERAGE':/^(CONCAT|IFS|SWITCH|TEXTJOIN|MAXIFS|MINIFS|XLOOKUP|XMATCH|STDEV\.[SP])$/.test(u)?'_xlfn.'+u:u;})).join('');
 }
+/* PURE. The formula with each sheet under the name it has in the file, always in quotes (Excel reads a bare Q1! as a cell).
+   '' when it names a sheet that is not there: Excel then calls the whole file damaged. */
+function xl71Sheets(src,names){
+  let ok=true;const out=String(src).split(/("(?:[^"]|"")*")/).map((p,i)=>i%2?p:p.replace(/(?:'((?:[^']|'')+)'|([A-Za-z_][\w.]*))!/g,(m,q,b)=>{
+    const n=names&&names.get((q?q.replace(/''/g,"'"):b).toLowerCase());if(n==null){ok=false;return m;}return"'"+n.replace(/'/g,"''")+"'!";})).join('');
+  return ok?out:'';
+}
+/* PURE. Does this formula work on whole ranges cell by cell, outside SUMPRODUCT? Excel then needs to be told so. */
+function xl71Array(src){
+  const list=a=>!!a&&(a.k==='range'||a.k==='bin'&&(list(a.l)||list(a.r))||a.k==='un'&&list(a.e));
+  const w=a=>{if(!a||typeof a!=='object'||a.k==='fn'&&a.name==='SUMPRODUCT')return false;if((a.k==='bin'||a.k==='un')&&list(a))return true;return Object.values(a).some(v=>Array.isArray(v)?v.some(w):w(v));};
+  try{return w(calc71Ast(String(src).replace(/^=/,'')));}catch(_){return false;}
+}
 /* PURE. Sheet names Excel accepts: 31 characters, none of : \ / ? * [ ], and no two the same. */
 function xl71Names(list){
   const seen=new Set();return list.map((n,i)=>{const base=String(n||'').replace(/[:\\/?*[\]\u0000-\u001f]/g,' ').replace(/^'+|'+$/g,'').replace(/\s+/g,' ').trim().slice(0,31)||'Sheet'+(i+1);
@@ -185,23 +204,25 @@ function xl71Names(list){
 }
 const XL71_Z={'':0,int:1,money:2,pct:3,dec:4};
 /* PURE. One cell. A number is a number, a formula stays a formula with its result beside it, and 00123 keeps its zeros. */
-function xl71Cell(cell,ref,bold){
+function xl71Cell(cell,ref,bold,names){
   let v=cell,f='',z='',b=bold;if(cell&&typeof cell==='object'){v=cell.v;f=cell.f||'';z=cell.z||'';b=b||cell.b;}
   if(!f&&typeof v==='string'&&v.length>1&&v[0]==='='&&xl71Ok(v)){f=v;v=null;}
+  if(f&&names){const g=xl71Sheets(f,names);if(!g&&v==null)v=OFC_ERR.REF;f=g;}
   const x=f?(typeof v==='number'&&isFinite(v)?{n:v}:null):num71(v);if(x&&!z)z=x.z||'';
   const s=(XL71_Z[z]||0)+(b?5:0),at=`<c r="${ref}"${s?` s="${s}"`:''}`;
-  if(f){const F='<f>'+X(xl71Formula(f))+'</f>';return x?at+'>'+F+'<v>'+x.n+'</v></c>':typeof v==='string'&&ofcIsErr(v)?at+' t="e">'+F+'<v>'+X(v==='#CIRC!'?'#REF!':v)+'</v></c>':typeof v==='string'?at+' t="str">'+F+'<v>'+X(v)+'</v></c>':at+'>'+F+'</c>';}
+  if(f){const F='<f'+(xl71Array(f)?` t="array" ref="${ref}"`:'')+'>'+X(xl71Formula(f))+'</f>';return x?at+'>'+F+'<v>'+x.n+'</v></c>':typeof v==='string'&&ofcIsErr(v)?at+' t="e">'+F+'<v>'+X(v==='#CIRC!'?'#REF!':v)+'</v></c>':typeof v==='string'?at+' t="str">'+F+'<v>'+X(v)+'</v></c>':at+'>'+F+'</c>';}
   if(v==null||v==='')return s?at+'/>':'';
   return x?at+'><v>'+x.n+'</v></c>':at+' t="inlineStr"><is><t xml:space="preserve">'+X(String(v).slice(0,32767))+'</t></is></c>';
 }
 function xlsx71(book){
-  const src=(book.sheets&&book.sheets.length?book.sheets:[{name:'Sheet1',rows:[]}]),names=xl71Names(src.map(s=>s.name));
+  const src=(book.sheets&&book.sheets.length?book.sheets:[{name:'Sheet1',rows:[]}]),names=xl71Names(src.map(s=>s.name)),by=new Map();
+  src.forEach((s,i)=>{const k=String(s.name||'Sheet'+(i+1)).toLowerCase();if(!by.has(k))by.set(k,names[i]);});
   const O='http://schemas.openxmlformats.org/',M=O+'spreadsheetml/2006/main',ct='application/vnd.openxmlformats-officedocument.spreadsheetml.';
   const sheetXml=sh=>{const rows=sh.rows||[],w=[];
     rows.slice(0,400).forEach(r=>(r||[]).forEach((c,i)=>{const v=c&&typeof c==='object'?c.v:c,n=Math.min(60,String(v==null?'':v).split('\n').reduce((m,l)=>Math.max(m,l.length),0));if(n>(w[i]||0))w[i]=n;}));
     const cols=[];for(let i=0;i<w.length;i++)if((w[i]||0)>8)cols.push(`<col min="${i+1}" max="${i+1}" width="${w[i]+2}" customWidth="1"/>`);
     return XMLDECL+`<worksheet xmlns="${M}">`+(cols.length?'<cols>'+cols.join('')+'</cols>':'')+'<sheetData>'+
-      rows.map((row,r)=>`<row r="${r+1}">`+(row||[]).map((c,i)=>xl71Cell(c,ofcColName(i)+(r+1),book.head&&r===0)).join('')+'</row>').join('')+'</sheetData></worksheet>';};
+      rows.map((row,r)=>`<row r="${r+1}">`+(row||[]).map((c,i)=>xl71Cell(c,ofcColName(i)+(r+1),book.head&&r===0,by)).join('')+'</row>').join('')+'</sheetData></worksheet>';};
   const xf=b=>[0,3,164,165,4].map(n=>`<xf numFmtId="${n}" fontId="${b}" fillId="0" borderId="0" xfId="0"${n?' applyNumberFormat="1"':''}${b?' applyFont="1"':''}/>`).join('');
   const files={
     '[Content_Types].xml':XMLDECL+`<Types xmlns="${O}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>`+
@@ -436,15 +457,19 @@ function print71(){
   const el=ofwEl();if(!el)return;const old=$('#print71');if(old)old.remove();
   const p=document.createElement('div');p.id='print71';p.className='ofw-page';p.dataset.theme='white';p.innerHTML=ofw71Html(el);
   p.style.setProperty('--pg-font',OFW.font);p.style.setProperty('--pg-size',OFW.size+'px');p.style.setProperty('--pg-lh',OFW.lh);
-  document.body.appendChild(p);addEventListener('afterprint',()=>p.remove(),{once:true});setTimeout(()=>window.print(),60);
+  document.body.appendChild(p);addEventListener('afterprint',()=>setTimeout(()=>p.remove(),matchMedia('(pointer:coarse)').matches?60000:0),{once:true});   /* a phone says it has printed while it still draws the preview */setTimeout(()=>window.print(),60);
 }
 
 /* ═══ Office Studio drafts ═══ */
-const OFFICE71={by:{},ready:false,t:0};
+const OFFICE71={by:{},sig:{},ready:false,t:0};
 const office71Pack=()=>({doc:OFFICE.doc,revs:OFFICE.revs,rev:OFFICE.rev,cost:OFFICE.cost});
 function office71Save(){
   if(!OFFICE71.ready)return;if(OFFICE.doc)OFFICE71.by[OFFICE.kind]=office71Pack();
-  clearTimeout(OFFICE71.t);OFFICE71.t=setTimeout(async()=>{const ok=await IDB.set('office-drafts71',{kind:OFFICE.kind,by:OFFICE71.by});const s=$('#of-cost');if(ok===false&&s)s.textContent='This draft is not stored: browser storage is full. Download it before you close the page.';},500);
+  clearTimeout(OFFICE71.t);OFFICE71.t=setTimeout(async()=>{
+    /* only what changed here is written: another window may hold a newer draft of the other kinds */
+    let v=null;try{v=await IDB.getStrict('office-drafts71');}catch(_){}
+    const sig={},by=Object.assign({},OFFICE71.by,v&&v.by);Object.keys(OFFICE71.by).forEach(k=>{sig[k]=JSON.stringify(OFFICE71.by[k]);if(sig[k]!==OFFICE71.sig[k])by[k]=OFFICE71.by[k];});
+    const ok=await IDB.set('office-drafts71',{kind:OFFICE.kind,by});if(ok!==false)Object.assign(OFFICE71.sig,sig);const s=$('#of-cost');if(ok===false&&s)s.textContent='This draft is not stored: browser storage is full. Download it before you close the page.';},500);
 }
 /* Each kind keeps its own draft, so changing from slides to a document and back loses nothing. */
 function office71Kind(kind){
@@ -454,7 +479,7 @@ function office71Kind(kind){
 }
 async function office71Boot(){
   let v=null;try{v=await IDB.getStrict('office-drafts71');}catch(_){return;}
-  const mine=OFFICE.doc;OFFICE71.by=Object.assign({},v&&v.by,OFFICE71.by);OFFICE71.ready=true;
+  const mine=OFFICE.doc;Object.keys(v&&v.by||{}).forEach(k=>{OFFICE71.sig[k]=JSON.stringify(v.by[k]);});OFFICE71.by=Object.assign({},v&&v.by,OFFICE71.by);OFFICE71.ready=true;
   if(!mine&&v&&v.by&&v.by[v.kind]&&OFFICE_KINDS[v.kind]){office71Kind(v.kind);const s=$('#of-status');if(s&&OFFICE.doc)s.insertAdjacentHTML('beforeend',' · your last draft');}
 }
 /* Editing by hand is a step of its own, so Undo gives back what the model wrote. False when nothing changed. */

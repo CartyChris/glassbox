@@ -18,6 +18,8 @@ const start=async o=>{const w=await boot(f,o);w.calls=[];w.reply=()=>({text:'ok'
     const b=JSON.parse(a.body),c={body:b,signal:a.signal,all:JSON.stringify(b.messages||b.input)};w.calls.push(c);
     if(a.signal&&a.signal.aborted)return Promise.reject(new w.DOMException('aborted','AbortError'));
     const r=w.reply(c,w.calls.length);if(r.fail)return Promise.reject(new w.TypeError('Load failed'));if(r.http)return Promise.resolve({ok:false,status:r.http,headers:{get:()=>null},text:async()=>'{"error":{"message":"bad key"}}'});
+    if(b.stream===false){const j={choices:[{message:{role:'assistant',content:r.text},finish_reason:'stop'}],usage:{prompt_tokens:1000,completion_tokens:1000}};   // tool calls the provider's own way come in one piece
+      return new Promise((res,rej)=>{if(a.signal)a.signal.addEventListener('abort',()=>rej(new w.DOMException('aborted','AbortError')));if(!r.hang)setTimeout(()=>res({ok:true,status:200,headers:{get:()=>null},text:async()=>JSON.stringify(j),json:async()=>j}),3);});}
     return Promise.resolve(sse(w,r.text,r,a.signal));};
   w.eval(MODELS);return w;};
 const PLAN='## 1. OBJECTIVES\n1. a page\n\n## 5. SPRINT PROMPT\nBuild the page now.';
@@ -35,6 +37,12 @@ async relay(){
   ok('relay: a reload offers to go on',/not finished/.test(E2(`(document.querySelector('#relay-back71')||{}).textContent||''`)),E2(`(document.querySelector('#relay-back71')||{}).textContent`));
   ok('relay: the cut-off relay is in History',E2('getRelays().length')===1,E2('getRelays().length'));
   E2(`OPS.mobileQA.on=false;OPS.stageChecks=false;OPS.passes=1;OPS.vision.on=false;OPS.perfGate.on=false;OPS.regressionGate=false`);
+  {await E2(`IDB.set('relay71',JSON.stringify({state:'running',at:1,win:'other',run:RS||RELAY71.saved.run}))`);E2(`window.__rl=RELAY71.saved;RELAY71.saved=null;relayBack71();Object.defineProperty(navigator,'locks',{value:{query:async()=>({held:[{name:'gb71:other'}]})},configurable:true})`);await E2(`agents71Boot()`);
+    ok('relay: one that is running in another window is not offered here',!E2('RELAY71.saved')&&!E2(`document.querySelector('#relay-back71').textContent`),E2(`document.querySelector('#relay-back71').textContent`));
+    E2(`FACTORY.win71='other';FACTORY.on=true;window.__fs=0;const f0=factoryStart;factoryStart=()=>{__fs++;}`);await E2(`(typeof fcBoot71==='function'?fcBoot71():Promise.resolve(factoryStart()))`);ok('factory: a second window does not run the line as well',E2('__fs')===0,E2('__fs'));
+    E2(`FACTORY.win71='gone';FACTORY.on=true`);await E2(`(typeof fcBoot71==='function'?fcBoot71():Promise.resolve(factoryStart()))`);ok('factory: after a reload it goes on as before',E2('__fs')>=1,E2('__fs'));
+    E2(`FACTORY.on=false;delete navigator.locks;RELAY71.saved=__rl;IDB.set('relay71',JSON.stringify(Object.assign({},__rl,{state:'running'})));relayBack71()`);await sleep(50);}
+  {const s2=dumpLs(w);s2['gb.relays']='[]';const v=await boot(f,{idb,ls:s2});ok('relay: once deleted from History it does not come back at the next start',v.eval('getRelays().length')===0&&/not finished/.test(v.eval(`document.querySelector('#relay-back71').textContent`)),v.eval('getRelays().length'));v.close();}
   try{E2(`document.querySelector('#b71-go').click()`);}catch(e){}
   ok('relay: Continue runs the rounds that were left',await until(()=>E2('RS.rounds.length===4&&!relayAbort')),[E2('RS&&RS.rounds.length'),w.calls.length]);
   ok('relay: and does not plan again',w.calls.length>0&&!w.calls.some(c=>/You are the ARCHITECT/.test(c.all)),w.calls.length);
@@ -48,7 +56,7 @@ async relay(){
 async relaystop(){
   const w=await start({idb:newIdb()}),E=c=>w.eval(c);E(relaySet);
   // reset while running
-  w.reply=relayReply(w,{build:()=>({text:page(1),hang:true})});E(`startRelay();0`);await until(()=>w.calls.length===2);await sleep(60);
+  w.reply=relayReply(w,{build:()=>({text:page(1),hang:true})});E(`startRelay();0`);await until(()=>w.calls.length===2);await until(()=>E('RELAY71.live.size')>0,3000);await sleep(60);   // its first words have to be here before it is stopped
   E(`document.querySelector('#relay-reset').click()`);await sleep(200);
   ok('reset stops the run',w.calls[1].signal.aborted&&!E('relayAbort'),[w.calls[1].signal.aborted,E('!!relayAbort')]);
   ok('reset clears the page',!E('RS'));
@@ -108,6 +116,8 @@ async factory(){
   w=await start({idb,ls});E=c=>w.eval(c);try{E(`fcRun71=async()=>[]`);}catch(e){}E(`go('factory');FACTORY.reviewModel='t/rev';FACTORY.crossFamily=false`);w.reply=reply({pass:true});await E(`(async()=>{FACTORY.on=true;await factoryTick();FACTORY.on=false;})()`);
   ok('factory: a reload in the middle of a build builds again',/version 1/.test(E(`FACTORY_Q[0].artifacts.code||''`)),E(`[FACTORY_Q[0].station,FACTORY_Q[0].artifacts]`));
   // failures
+  E(`FACTORY_Q=[];factoryAdd('planned',{size:'medium'});FACTORY.spent=0;FACTORY_Q[0].artifacts={product:'p',arch:'a'};FACTORY_Q[0].redo71='program';0`);w.reply=()=>({text:'no plan in here'});await E(`(async()=>{FACTORY.on=true;await factoryTick();FACTORY.on=false;})()`);
+  ok('factory: a plan that could not be read counts towards the cap',E('FACTORY.spent')>0.01&&E(`FACTORY_Q[0].state`)==='awaiting',[E('FACTORY.spent'),E(`FACTORY_Q[0].state`)]);
   E(`FACTORY_Q=[];factoryAdd('third',{size:'small'});0`);w.reply=()=>({http:401});await E(`(async()=>{FACTORY.on=true;await factoryTick();FACTORY.on=false;})()`);
   const st=E(`FACTORY_Q[0].state`);E(`renderFactory();(document.querySelector('[data-fc71="retry"]')||document.querySelector('.fc-approve')).click()`);w.reply=reply({pass:true});await E(`(async()=>{FACTORY.on=true;await factoryTick();FACTORY.on=false;})()`);
   ok('factory: trying again repeats the failed station',st==='awaiting'&&/version 1/.test(E(`FACTORY_Q[0].artifacts.code||''`)),[st,E(`FACTORY_Q[0].station`)]);
@@ -146,7 +156,53 @@ async agent(){
   const ls=dumpLs(w);w.close();w=await start({idb,ls});E=c=>w.eval(c);const L=JSON.parse(ls['gb.assistantchats']||'[]');
   const mm=L[0]&&L[0].msgs.slice(-1)[0];w.eval(`ACHATS=store.get('assistantchats',[]);`);
   w.close();w=await boot(f,{idb,ls});const a=w.eval(`(ACHATS[0]||{msgs:[]}).msgs.slice(-1)[0]||{}`);
+  await sleep(200);w.eval(`go('assistant');ACHAT=ACHATS[0].id;renderAsst()`);const th=w.eval(`document.querySelector('#asst-thread')`);
+  ok('agent: after a reload its steps are on the page with one Continue',a.tools&&w.eval(`ACHATS[0].msgs.slice(-1)[0].tools.length`)===2&&th.querySelectorAll('[data-t40cont],[data-t64cont]').length===1&&!/Press Retry to ask/.test(th.textContent)&&w.eval('ACHATS[0].cost')>0,[w.eval(`JSON.stringify([ACHATS[0].msgs.slice(-1)[0].error,ACHATS[0].cost])`),th.textContent.slice(0,200)]);
   ok('agent: a reload keeps the finished steps and can go on',a.role==='assistant'&&!a.streaming&&/page closed/.test(a.error||'')&&w.eval(`/step 2/.test(ACHATS[0].hold71||'')&&ACHATS[0].vfs41['notes.txt']==='kept'`),[a.role,a.error,mm&&mm.agentTask]);w.close();
+},
+async broken(){   // one broken answer, in every mode of the Assistant: one state, at most one Continue, counted once, really stopped
+  const w=await start({idb:newIdb()}),E=c=>w.eval(c);const mode=k=>E(`Object.keys(ASST_MODES).find(m=>m==='${k}'||ASST_MODES[m]['${k}'])`);
+  E(`go('assistant');ASST.native='text';ASST.model='t/build';MOA.proposers=[{model:'t/build'},{model:'t/rev'}];MOA.aggregator='t/arch';MOA.layers=2;MOA.decider='synth';ASST.cascade={cheap:'t/build',strong:'t/arch',n:3,threshold:1};ASST.scouts={model:'t/build',writer:'t/arch'};BOTS=[];botAdd('Ana','Reviewer','t/build','');
+    swe41Exec=async(a,v)=>({ok:true,stdout:'printed',error:'',vfs:Object.assign({},v,{'notes.txt':'kept'}),submitted:false,ms:1});`);
+  const send=t=>E(`{const i=document.querySelector('#asst-input');i.value=${JSON.stringify(t)};i.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#asst-send').click();0}`);
+  const idle=()=>until(()=>E(`!CH_RUN71.size&&!achat().msgs.some(m=>m.streaming)`),20000),last=()=>JSON.parse(E(`JSON.stringify(achat().msgs.slice(-1)[0])`));
+  const conts=()=>E(`document.querySelectorAll('#asst-thread [data-t40cont],#asst-thread [data-t64cont]').length`),fresh=m=>{E(`ASST.mode='${mode(m)}';document.querySelector('#asst-new').click();SESSION_SPEND=0;0`);w.calls.length=0;};
+  const same=()=>Math.abs(E('achat().cost')-E('SESSION_SPEND'))<1e-6&&E('SESSION_SPEND')>0;
+  // Stop is there before the first word, and reaches every call
+  for(const m of ['chat','group','moa','cascade','scouts','agent41']){
+    fresh(m);w.reply=()=>({text:'',hang:true});send('hello '+m);await until(()=>w.calls.length>0);await sleep(20);
+    const on=E(`(b=>b.classList.contains('stop')&&!b.disabled)(document.querySelector('#asst-send'))`);if(on)E(`document.querySelector('#asst-send').click()`);else E(`CH_RUN71.forEach(a=>a.abort())`);
+    await idle();const n=w.calls.length;await sleep(150);ok(m+': Stop is offered before the first word',on);
+    ok(m+': Stop ends every call and starts none',w.calls.every(c=>c.signal.aborted)&&w.calls.length===n,w.calls.map(c=>c.signal.aborted));
+    ok(m+': a stop with nothing written is one plain state',last().error==='stopped'&&!last().cut&&!conts(),[last().error,last().cut,last().content]);}
+  fresh('scouts');w.reply=(c,n)=>n===1?{text:JSON.stringify({independent:true,why:'x',areas:['price of corn in Iowa','history of the trombone']})}:{text:'Thought: hm',hang:true};send('two things');await until(()=>w.calls.length===3);await sleep(40);
+  E(`document.querySelector('#asst-send').click()`);await idle();await sleep(100);ok('scouts: Stop reaches the scouts that use tools',w.calls.slice(1).every(c=>c.signal.aborted),w.calls.map(c=>c.signal.aborted));ok('scouts: what they wrote is counted once',same(),[E('achat().cost'),E('SESSION_SPEND')]);
+  // stopped or dropped half way
+  fresh('chat');w.reply=()=>({text:'Half of it is here now and more was coming',hang:true});send('q');await until(()=>/coming/.test(last().content));E(`document.querySelector('#asst-send').click()`);await idle();
+  ok('chat: a stopped half shows one line and one Continue',!last().error&&last().cut==='stop'&&conts()===1,[last().error,last().cut,conts()]);ok('chat: a stopped half is counted once',same(),[E('achat().cost'),E('SESSION_SPEND')]);
+  E(`settings.buildModel='t/rev';OPS.fallback={on:true}`);fresh('chat');w.reply=()=>({text:'This is the first half of a long answer that goes on. '.repeat(3),break:true});send('q');await until(()=>w.calls.length===2);await idle();
+  ok('chat: two models that broke are both counted',same()&&last().cut==='lost'&&conts()===1&&w.calls.length===2,[E('achat().cost'),E('SESSION_SPEND'),last().cut,w.calls.length]);
+  const e=await E(`streamComplete({model:'t/build',messages:[{role:'user',content:'z'}]},null,null,'x').catch(e=>e)`);ok('a dropped call says what it cost',e.cost71>0,e.cost71);E(`settings.buildModel='t/build';OPS.fallback={on:false}`);
+  // Mixture of Agents: layer two breaks
+  for(const how of ['break','hang']){fresh('moa');w.reply=(c,n)=>n<=3?{text:'A whole draft answer number '+n+' which is complete.'}:{text:'x',[how]:true};send('q');await until(()=>w.calls.length===5);await sleep(40);if(how==='hang')E(`document.querySelector('#asst-send').click()`);await idle();
+    ok('mixture ('+how+'): the finished layer is shown as an answer, with no Continue',/^A whole draft answer number 3/.test(last().content)&&/layer 1 of 2/.test(last().error||'')&&!last().cut&&!conts(),[last().error,last().cut,conts()]);ok('mixture ('+how+'): counted once',same(),[E('achat().cost'),E('SESSION_SPEND')]);}
+  // Cascade with no connection
+  fresh('cascade');w.reply=()=>({fail:1});send('q');await sleep(100);await idle();ok('cascade: no connection is an error, not an answer',!last().content&&/Could not reach/.test(last().error||''),[last().content,last().error]);
+  // agent mode
+  let n=0;const step=()=>({text:'THOUGHT: step '+(++n)+'\n```js\nprint('+n+')\n```'});
+  fresh('agent41');w.reply=()=>n<2?step():{fail:1};send('count');await until(()=>n===2);await idle();const k=w.calls.length;
+  ok('agent: a dropped run has one Continue and no paid summary beside it',conts()===1&&!last().fin64&&!last().content&&k===4,[conts(),last().fin64,k]);
+  E(`document.querySelector('[data-t40cont]').click()`);await sleep(60);await idle();ok('agent: Continue while still offline can be pressed again',conts()===1&&/step 2/.test(E(`achat().hold71||''`)),[conts(),E(`achat().hold71`)]);
+  w.reply=()=>({text:'FINAL: 42'});const b=E(`document.querySelector('[data-t40cont]')`);if(b)b.click();await sleep(60);await idle();ok('agent: and then it goes on with its steps',/step 2/.test(w.calls[w.calls.length-1].all)&&last().content==='42',last().content);
+  // tool calls the provider's own way
+  E(`REMOTE.push({id:'t/tool',name:'t/tool',context_length:200000,pricing:{prompt:'0.000001',completion:'0.00001'},supported_parameters:['temperature','max_tokens','tools','tool_choice']});mergeCatalog();ASST.native='auto';ASST.model='t/tool'`);
+  fresh('chat');w.reply=()=>({text:'A native answer that is complete.'});send('q');await until(()=>w.calls.length>0);await idle();ok('tool calls: the answer is in the spend and in the chat, once',w.calls.length===1&&w.calls[0].body.stream===false&&same()&&last().cost>0.01,[last().cost,E('SESSION_SPEND')]);
+  fresh('chat');w.reply=()=>({text:'x',hang:true});send('q');await until(()=>w.calls.length>0);ok('tool calls: are in the list of what runs',E('FLIGHT71.size')===1,E('FLIGHT71.size'));E(`stopAll71()`);await idle();ok('tool calls: Stop everything reaches them',w.calls.every(c=>c.signal.aborted)&&w.calls.length===1);E('STOP71.until=0');
+  fresh('chat');E(`OPS.guard=Object.assign({},OPS.guard,{on:true,hardStop:5});SESSION_SPEND=6`);send('q');await sleep(60);await idle();ok('tool calls: the spending limit holds',w.calls.length===0&&/spending limit/.test(last().error||'')&&!last().tools.length,[w.calls.length,last().error]);E(`OPS.guard.hardStop=0;ASST.native='text';ASST.model='t/build'`);
+  // Reason Lab, Compare and Council call the model directly
+  w.calls.length=0;w.reply=()=>({text:'half a view',hang:true});E(`cmpModels=['t/build'];go('compare');document.querySelector('#cmp-prompt').value='why';document.querySelector('#cmp-run').click()`);await until(()=>w.calls.length===1);ok('compare: is in the list of what runs, so the screen stays on',E('FLIGHT71.size')===1,E(`JSON.stringify([...FLIGHT71.values()].map(f=>[f.label,f.model]))`));E(`document.querySelector('#cmp-stop').click()`);await until(()=>!E('cmpAbort'));
+  w.reply=()=>({text:'half a view',break:true});E(`document.querySelector('#cmp-run').click()`);await until(()=>!E('cmpAbort'));ok('compare: a dropped answer keeps its half',/half a view[\s\S]*connection dropped/i.test(E(`document.querySelector('#cmp-grid [data-ans]').textContent`)),E(`document.querySelector('#cmp-grid [data-ans]').textContent`));
+  w.close();
 },
 async runs(){
   const idb=newIdb();let w=await start({idb}),E=c=>w.eval(c);

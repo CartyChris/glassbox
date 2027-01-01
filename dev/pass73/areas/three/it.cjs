@@ -52,6 +52,9 @@ function join(w,{start=true}={}){
   // wireframe is a view, not a change to the model
   C('wire',{on:true});let wired=null;P().renderer.onDraw=()=>{wired=box.material.wireframe;};L.E.tick(20);P().renderer.onDraw=null;
   ok('wireframe shows',wired===true,wired);ok('and is not written into the model',box.material.wireframe===false&&!JSON.stringify(P().json69()).includes('"wireframe":true'));C('wire',{on:false});
+  // a scene saved by pass 72 with the Wireframe switch on
+  box.material.wireframe=true;C('wire',{on:true});C('wire',{on:false});ok('switching Wireframe off clears what pass 72 wrote into the model',box.material.wireframe===false);C('undo');ok('and that can be undone',box.material.wireframe===true);box.material.wireframe=false;
+  C('add',{kind:'mesh',sub:'sphere'});box.material.wireframe=true;C('wire',{on:true});C('wire',{on:false});ok('one object made of wire on purpose stays so',box.material.wireframe===true);box.material.wireframe=false;C('undo');
   // drawing only when something changed
   const d0=P().renderer.draws;for(let i=0;i<120;i++)L.E.tick(50);const idle=P().renderer.draws-d0;ok('a still scene is hardly drawn (6 s)',idle<40,idle);
   const d1=P().renderer.draws;C('ground');for(let i=0;i<10;i++)L.E.tick(16);ok('a change is drawn at once',P().renderer.draws-d1>=9,P().renderer.draws-d1);
@@ -83,6 +86,9 @@ function join(w,{start=true}={}){
     press('turn71');ok('turned a quarter',near(Math.abs(two.rotation.y),Math.PI/2)||near(two.quaternion.y,Math.SQRT1_2),two.quaternion);
     C('group');const gp=P().sel;ok('ungroup is offered for a group',!q('[data-a71="ungroup71"]').disabled);press('ungroup71');ok('a group comes apart',!top().includes(gp)&&top().includes(two));C('undo');ok('and back together',top().includes(gp)&&gp.children[0]===two);
   }
+  // a part named like the editor's own things (many exporters call the root "__root__")
+  C('clear');{const g9=new M.THREE.Group(),r9=new M.THREE.Group();g9.name='Robot';r9.name='__root__';r9.add(new M.THREE.Mesh(new M.THREE.BoxGeometry(),new M.THREE.MeshStandardMaterial({color:1})));g9.add(r9);P().scene.add(g9);C('select',{uuid:g9.uuid});C('ungroup71');
+    ok('a part called __root__ is still in the list after Ungroup',X('ED3.tree.length')===1,X('ED3.tree'));C('undo');ok('and has its name back after undo',r9.name==='__root__'&&g9.children[0]===r9,r9.name);}
   // exports
   C('clear');const R=new M.THREE.Group();R.name='</script><b>';const bone=new M.THREE.Bone(),sk=new M.THREE.SkinnedMesh(new M.THREE.BoxGeometry(),new M.THREE.MeshStandardMaterial({color:0x123456}));R.add(bone);R.add(sk);sk.bind(new M.THREE.Skeleton([bone]),new M.THREE.Matrix4());R.animations=[{name:'Walk'}];P().scene.add(R);
   const html=P().standalone();ok('a name cannot break the exported page',(html.match(/<\/script>/g)||[]).length===2,(html.match(/<\/script>/g)||[]).length);
@@ -126,6 +132,8 @@ function join(w,{start=true}={}){
     fake('ok');X('window.__n.length=0');X(`document.querySelector('#a3d-get71').click()`);await until(()=>X('A3D_BUSY')===null);await sleep(30);ok('collecting it later costs nothing and lands in the library',X('A3D.items[0].name')==='lamp'&&!X('A3D.job')&&X('window.__n').every(x=>/^GET/.test(x)),X('window.__n'));
     X(`A3D.job={id:'t2',shape:'t1',stage:'texture',provider:'meshy',spec:{subject:'vase',preset:'gameprop'}}`);X(`a3dCall=async(p,path)=>/t2/.test(path)?{status:'FAILED'}:{status:'SUCCEEDED',model_urls:{glb:'x'}}`);await X('a3dCollect71()');
     ok('a surface pass that failed while you were away still leaves the shape',X('A3D.items[0].name')==='vase'&&!X('A3D.job'),X('window.__t'));
+    X(`A3D.job=null;a3dRenderPanel()`);fake('ok');X(`window.__c=a3dCall;a3dCall=async(p,path,init)=>{if(!(init&&init.method==='POST')&&/t2/.test(path))throw new Error('HTTP 401');return window.__c(p,path,init);}`);const n9=X('A3D.items.length');await X(`a3dGenerate({provider:'meshy',preset:'gameprop',subject:'sword',form:'x'})`);
+    ok('a surface pass that is still being made stays to be collected',X('A3D.items.length')===n9&&X('A3D.job&&A3D.job.id')==='t2'&&X('A3D.job.shape')==='t1',[X('JSON.stringify(A3D.job)'),X('A3D.items.length')-n9]);X('A3D.job=null');
     fake('gone');const c0=Date.now();await X(`a3dGenerate({provider:'meshy',preset:'lowpoly',subject:'cup',form:'x'})`);ok('an order the provider does not know ends the wait',X('A3D_BUSY')===null&&X('window.__n').length===2,X('window.__n'));
     fake('ok');X(`window.__set=IDB.set;IDB.set=async(k,v)=>/^a3dAsset/.test(k)?false:window.__set.call(IDB,k,v);window.__dl=[];downloadBlob=(n,b)=>window.__dl.push(n)`);await X(`a3dGenerate({provider:'meshy',preset:'lowpoly',subject:'big',form:'x'})`);X('IDB.set=window.__set');
     ok('no room: the model is downloaded, not listed with nothing behind it',X('window.__dl.join()')==='big.glb'&&!X(`A3D.items.some(x=>x.name==='big')`),[X('window.__dl'),X('A3D.items.map(x=>x.name)')]);

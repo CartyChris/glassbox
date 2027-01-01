@@ -52,7 +52,7 @@ before("/* Stops saving and says why; the button beside it", "addEventListener('
 # creations and chats: kept in IndexedDB once they are long, and many more of them
 sub("const SPILL54={keys:{assistantchats:1,runs:1},", "const SPILL54={keys:{assistantchats:1,runs:1,creations:1},")
 sub("const saveCreations=()=>{if(CREATIONS.length>200)CREATIONS.length=200;store.set('creations',CREATIONS);};",
-    "const saveCreations=()=>{if(CREATIONS.length>600)CREATIONS.length=600;if(keepMax71('creations')<600&&CREATIONS.length>200)CREATIONS.length=200;store.set('creations',CREATIONS);};")
+    "const saveCreations=()=>{if(CREATIONS.length>600)CREATIONS.length=600;const max=keepMax71('creations');if(CREATIONS.length>max)CREATIONS.length=max;store.set('creations',CREATIONS);};")
 sub("const saveAChats=()=>{if(ACHATS.length>60)ACHATS.length=60;store.set(", "const saveAChats=()=>{const max=keepMax71('assistantchats');if(ACHATS.length>max)ACHATS.length=max;store.set(")
 sub("/* PURE. saveCreations keeps 200 and drops the oldest; is there room for this many more? */\nfunction crFits69(n,more){return n+more<=200;}",
     "/* PURE. saveCreations keeps 200 (600 with IndexedDB) and drops the oldest; is there room for this many more? */\nfunction crFits69(n,more,max){return n+more<=(max||200);}")

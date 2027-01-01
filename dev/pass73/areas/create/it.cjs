@@ -34,7 +34,7 @@ const text=async(w,b)=>new Promise(r=>{const x=new w.FileReader();x.onload=()=>r
     key('z',{ctrlKey:true,shiftKey:true});ok('redo',/!$/.test(ta.value),ta.value);key('z',{metaKey:true});
     ta.setSelectionRange(3,3);E('renderStudio()');ok('a redraw leaves the caret alone',ta.selectionStart===3,ta.selectionStart);
     ta.setSelectionRange(0,12);ok('Tab stays in the editor',key('Tab'));ok('Tab moves the lines in',/^  let x=1;\n  x\.go/.test(ta.value),ta.value);key('Tab',{shiftKey:true});ok('Shift Tab moves them back',/^let x=1;\nx\.go/.test(ta.value),ta.value);
-    key('Escape');ok('Esc then Tab leaves the editor',!key('Tab'));
+    E(`se71Find(false)`);key('f',{metaKey:true,shiftKey:true});ok('the app\'s own Shift shortcut does not open Find as well',q('#st-find71').hidden);key('Escape');ok('Esc then Tab leaves the editor',!key('Tab'));
     const v=ta.value;ta.setSelectionRange(v.length+1,v.length+1);type(v+'\u201c');ok('a curly quote becomes straight in code',E(`WS.files['a.js']`).endsWith('"'),E(`WS.files['a.js']`));type(v);
     /* an error */
     E('runPreview()');const line=E(`composePreview(true).split('\\n').indexOf('x.go();')+1`),fr=q('#st-frame');
@@ -53,11 +53,23 @@ const text=async(w,b)=>new Promise(r=>{const x=new w.FileReader();x.onload=()=>r
     E(`WS.files={'index.html':'<p>x</p>','game.js':'bad','s.css':'p{}'};WS.entry=WS.active='index.html';wsSave();renderStudio();previewErrors=['boom'];window._sc=streamChat;streamChat=async()=>({content:'===FILE: game.js===\\ngood()',finishReason:'stop'});`);await E('fixErrorsWithAI()');
     ok('a fix for one file keeps the others',E(`Object.keys(WS.files).sort().join()`)==='game.js,index.html,s.css'&&E(`WS.files['game.js']`).includes('good'),E('WS.files'));
     E(`previewErrors=['boom'];streamChat=async()=>({content:'===FILE: game.js===\\nhal',finishReason:'length'});`);await E('fixErrorsWithAI()');ok('an answer that was cut off changes nothing',E(`WS.files['game.js']`).includes('good'),E(`WS.files['game.js']`));E('streamChat=window._sc');
+    E(`WS.files={'game.html':'<p>bad</p>'};WS.entry=WS.active='game.html';wsSave();renderStudio();previewErrors=['boom'];streamChat=async()=>({content:'\`\`\`html\\n<p>good</p>\\n\`\`\`',finishReason:'stop'});`);await E('fixErrorsWithAI()');ok('a fix without a file name goes into the page you have',E(`WS.files['game.html']`).includes('good')&&E(`Object.keys(WS.files).length`)===1,E('WS.files'));
+    E(`WS.files={'index.html':'<p>mine</p>'};WS.entry=WS.active='index.html';wsSave();renderStudio();previewErrors=['boom'];streamChat=async()=>({content:'I am sorry, I cannot help with that.',finishReason:'stop'});`);await E('fixErrorsWithAI()');ok('an answer in words does not replace the page',E(`WS.files['index.html']`)==='<p>mine</p>',E('WS.files'));E('streamChat=window._sc');
+    /* a file with Windows line ends */
+    E(`WS.files={'index.html':'a\\r\\nb\\r\\ncdefgh','z.js':'1\\r\\n2\\r\\nfindme'};WS.entry=WS.active='index.html';wsSave();renderStudio();`);type('a\nbX\ncdefgh');key('z',{ctrlKey:true});const w1=ta.value;key('z',{ctrlKey:true,shiftKey:true});
+    ok('redo in a Windows file loses nothing',w1==='a\nb\ncdefgh'&&ta.value==='a\nbX\ncdefgh'&&E(`WS.files['index.html']`)===ta.value,[w1,ta.value]);
+    q('#st-findbtn71').click();q('#sf71-q').value='findme';q('#sf71-q').dispatchEvent(new w.Event('input'));const fz=q('#sf71-else [data-sf71="z.js"]');if(fz)fz.click();ok('a find in another Windows file lands on the word',ta.value.slice(ta.selectionStart,ta.selectionEnd)==='findme',ta.value.slice(ta.selectionStart,ta.selectionEnd));
+    /* Tidy as the first thing you do */
+    E(`WS.files={'index.html':'x  \\ny'};WS.entry=WS.active='index.html';wsSave();renderStudio();`);q('#st-format').click();const td=ta.value;q('#st-undo71').click();ok('Tidy can be undone',td==='x\ny'&&ta.value==='x  \ny',[td,ta.value]);
+    E(`WS.files={'index.html':'<p>x</p>','game.js':'good()'};WS.entry=WS.active='index.html';wsSave();renderStudio();`);
     /* a saved copy is a copy */
     E(`creationSave({title:'mine',type:'other',files:WS.files,entry:'index.html'});WS.files['game.js']='edited later';saveCreations();`);ok('editing in Studio does not change what was saved',E(`CREATIONS[0].files['game.js']`).includes('good'),E(`CREATIONS[0].files['game.js']`));
   });
   await T('full screen',async()=>{
     const b=q('#view-studio .st-stage71');E(`STX.device='auto';renderStudioX()`);q('#stx-fs').click();ok('full screen works where the browser has none, and a button closes it',b&&b.classList.contains('full71')&&!!q('.full71x'));if(q('.full71x'))q('.full71x').click();ok('closed',!q('.full71')&&!q('.full71x')&&!w.document.documentElement.classList.contains('has-full71'));
+    const bar=()=>!w.document.documentElement.classList.contains('has-full71');q('#stx-fs').click();E(`go('home')`);ok('leaving a full screen brings the tab bar back',bar()&&!q('.full71'));
+    E(`DSV.shapes=[];DSV.sel=-1;DESIGN.panel='vector';go('design');renderDesign()`);q('#dsv-big71').click();q('[data-dsvadd="rect"]').click();ok('adding a shape in full screen stays in full screen',!!q('#ds-panel .full71')&&!!q('#ds-panel .full71x')&&E('DSV.shapes.length')===1,[bar(),!!q('.full71')]);
+    E(`DESIGN.panel='palette';renderDesign()`);ok('a panel that is rebuilt does not hide the tab bar for good',bar());
   });
   /* ── saving ── */
   await T('exports',async()=>{
@@ -87,7 +99,11 @@ const text=async(w,b)=>new Promise(r=>{const x=new w.FileReader();x.onload=()=>r
     ptr(c,'pointerdown',10,70,{pointerId:5,pointerType:'pen'});ptr(c,'pointerdown',100,10,{pointerId:6,pointerType:'touch'});ptr(c,'pointermove',100,12,{pointerId:6,pointerType:'touch'});ptr(c,'pointermove',16,70,{pointerId:5,pointerType:'pen'});ptr(c,'pointerup',16,70,{pointerId:5,pointerType:'pen'});ptr(c,'pointerup',100,12,{pointerId:6,pointerType:'touch'});
     ok('a palm beside the Pencil draws nothing',red(60,40)[1]===255&&red(100,12)[1]===255,[red(60,40),red(100,12)]);
     E(`DESIGN.panel='palette';renderDesign();DESIGN.panel='paint';renderDesign()`);ok('the painting is there after another panel',red(20,20)[1]===0,red(20,20));
-    q('#dsp-undo').click();await sleep(20);ok('undo still works',red(13,70)[1]===255&&red(20,20)[1]===0,[red(13,70),red(20,20)]);await until(()=>E(`IDB.get('paint71',null)`),3000);await sleep(900);
+    q('#dsp-undo').click();await sleep(20);ok('undo still works',red(13,70)[1]===255&&red(20,20)[1]===0,[red(13,70),red(20,20)]);
+    const two=()=>{ptr(c,'pointerdown',60,60,{pointerId:11,pointerType:'touch'});ptr(c,'pointerdown',70,60,{pointerId:12,pointerType:'touch'});ptr(c,'pointerup',60,60,{pointerId:11,pointerType:'touch'});ptr(c,'pointerup',70,60,{pointerId:12,pointerType:'touch'});};
+    E('PT71.pen=0');[1,2].forEach(i=>{ptr(c,'pointerdown',100,20*i);ptr(c,'pointerup',100,20*i);});two();two();ok('two-finger taps undo',red(100,20)[1]===255&&red(100,40)[1]===255,[red(100,20),red(100,40)]);
+    q('#dsp-redo').click();q('#dsp-redo').click();ok('and Redo brings back every one of them',red(100,20)[1]===0&&red(100,40)[1]===0,[red(100,20),red(100,40)]);q('#dsp-undo').click();q('#dsp-undo').click();
+    await until(()=>E(`IDB.get('paint71',null)`),3000);await sleep(900);
   });
   /* ── Design: drafts, sites, colours ── */
   await T('design',async()=>{
@@ -103,6 +119,9 @@ const text=async(w,b)=>new Promise(r=>{const x=new w.FileReader();x.onload=()=>r
     q('#gen-run').disabled=false;q('#gen-run').click();await until(()=>E('GEN_ASSETS.length'));await until(()=>q('#gen-results img'),600);ok('the picture is shown where it was made',!!q('#gen-results img'),q('#gen-results').innerHTML.slice(0,120));ok('and the prompt is still there',q('#gen-prompt').value==='a red boat');ok('the shape is asked for',/3:2/.test(JSON.stringify(w._ask.messages)),w._ask.messages);
     E(`GENTAB='assets';renderGenStudio()`);w.DL=[];const b=q('#gen-body [data-save71],#gen-body [data-dl]');b.click();await until(()=>w.DL[0]);ok('it downloads as a .png',w.DL[0]&&w.DL[0].name==='a red boat.png',w.DL[0]&&w.DL[0].name);
     const id=E('GEN_ASSETS[0].id');q('#gen-body [data-drop71],#gen-body [data-del]').click();await sleep(60);ok('deleting removes the picture itself',(await E(`IDB.get('genasset.${id}',null)`))===null&&E('GEN_ASSETS.length')===0);
+    /* a model that answers with an address */
+    E(`GEN_ASSETS=[{id:'far',kind:'image',name:'boat',ts:'2026-12-01T00:00:00Z',meta:{}}];GENTAB='assets'`);await E(`IDB.set('genasset.far',{dataUrl:'https://pics.example/boat.png'})`);E('renderGenStudio()');E(`document.querySelectorAll('#gen-body [data-th71]').forEach(as71Load)`);await until(()=>q('#gen-body .as71-pic img'),800);ok('a picture kept as an address is still shown',(q('#gen-body .as71-pic img')||{}).src==='https://pics.example/boat.png',(q('#gen-body .as71-pic img')||{}).src);
+    w.DL=[];q('#gen-body [data-save71]').click();await until(()=>w.DL[0]);ok('and still downloads',w.DL[0]&&w.DL[0].href==='https://pics.example/boat.png',w.DL[0]&&[w.DL[0].name,w.DL[0].href]);E('GEN_ASSETS=[];saveGenAssets()');
     /* Photopea keeps its frame */
     E(`GENTAB='photopea';renderGenStudio()`);q('#ppea-mount').click();const fr=q('#ppea-frame');E(`GENTAB='image';renderGenStudio();GENTAB='photopea';renderGenStudio()`);ok('an open Photopea picture survives another tab',q('#ppea-frame')===fr&&fr.isConnected);
     /* a film is fetched */
@@ -113,8 +132,13 @@ const text=async(w,b)=>new Promise(r=>{const x=new w.FileReader();x.onload=()=>r
     w.DL=[];await E(`(async()=>{for(const x of artCollect().filter(a=>a.id==='cr_t1'))await artExport(x)})()`);ok('a stylesheet is exported as one',w.DL[0]&&w.DL[0].name==='Tokens.css',w.DL[0]&&w.DL[0].name);
     const h=await E(`artPreviewHtml(artCollect().find(a=>a.id==='cr_t2'))`);ok('a script with $& in it is shown as written',/const s=&quot;\$&amp;&quot;/.test(h.html),h.html.slice(0,200));
   });
+  E(`GEN_JOBS=[{id:'lost',kind:'video',model:'google/veo-3.1',prompt:'gone',state:'submitting',started:Date.now()-7200e3},{id:'half',kind:'video',model:'google/veo-3.1',prompt:'half',state:'saving',op:'models/veo/operations/2',urls:[],started:Date.now()-600e3}];GENCFG.geminiKey='';saveGenJobs()`);
   const ls=dumpLs(w);w.close();w=await boot(f,{idb,ls});paper(w);w.Element.prototype.getBoundingClientRect=function(){return{left:0,top:0,width:120,height:80,right:120,bottom:80};};
   await T('reload',async()=>{w.eval(`DESIGN.panel='paint';go('design');renderDesign()`);const dot=()=>w.eval(`(()=>{const d=$('#dsp-canvas').getContext('2d').getImageData(20,20,1,1).data;return [d[0],d[1]]})()`);await until(()=>dot()[1]===0,3000);const d=dot();ok('the painting is there after a reload',d[1]===0&&d[0]===255,d);
     w.eval(`DESIGN.panel='sites';renderDesign()`);ok('and so is the site',!!w.document.querySelector('#dss-dl'));});
+  await T('lost order',async()=>{w.eval(`GENTAB='video';go('gen');renderGenStudio()`);await until(()=>w.eval('GEN_JOBS[0].state')==='failed',8000);ok('an order from a closed page is not "sending" for ever',w.eval('GEN_JOBS[0].state')==='failed'&&!!w.document.querySelector('[data-vdrop71="lost"]'),w.eval('GEN_JOBS[0]'));ok('a film that was being saved when the page closed is asked for again',w.eval('GEN_JOBS[1].state')==='running',w.eval('GEN_JOBS[1]'));});
+  const ls3=dumpLs(w);w.close();w=await boot(f,{idb,ls:ls3});paper(w);
+  await T('unreadable painting',async()=>{w.eval(`window._gs=IDB.getStrict;window._gg=IDB.get;IDB.getStrict=async k=>{if(k==='paint71')throw new Error('read failed');return window._gs.call(IDB,k);};IDB.get=async(k,d)=>k==='paint71'?d:window._gg.call(IDB,k,d);DESIGN.panel='paint';go('design');renderDesign()`);await sleep(100);
+    const was=JSON.stringify(await w.eval(`window._gg.call(IDB,'paint71',null)`));w.eval('dspSnapshot()');await w.eval('pt71Save()');ok('a painting that could not be read is not painted over',was.length>20&&JSON.stringify(await w.eval(`window._gg.call(IDB,'paint71',null)`))===was);});
   ok('no page errors',!w.errs.length,w.errs.slice(0,3));console.log(bad?bad+' FAILED':'all ok');process.exit(bad?1:0);
 })();

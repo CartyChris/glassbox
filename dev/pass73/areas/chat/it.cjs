@@ -54,6 +54,14 @@ const ok=(n,c,x)=>{if(!c){bad++;console.log('FAIL',n,JSON.stringify(x===undefine
     ok('and it can be sent at once',!E(`document.querySelector('#asst-send').disabled`),n);
     E(`document.querySelector('#asst-input').value='';T40.ctx=[];ctx40Render();grow40()`);
   });
+  await T('drafts of two windows',async()=>{
+    await sleep(500);E(`window.__two=ACHATS.filter(c=>c.id!==ACHAT)[0].id;{const d=store.get('asstDrafts71',{});d[__two]={t:'typed in the other window',at:Date.now()+5,n:1};store.set('asstDrafts71',d);}`);
+    await E(`IDB.get('asst-att71',null).then(b=>IDB.set('asst-att71',Object.assign(b||{},{[__two]:{t:'',ctx:[{id:'o1',name:'other.txt',kind:'text',text:'from there'}]}})))`);await sleep(20);
+    E(`T40.ctx.push({id:'m1',name:'mine.txt',kind:'text',text:'x'});ctx40Render()`);await type('typed here');await sleep(600);
+    ok('a draft typed in another window is not written over',E(`(store.get('asstDrafts71',{})[__two]||{}).t`)==='typed in the other window',E(`JSON.stringify(store.get('asstDrafts71',{}))`).slice(0,300));
+    ok('nor are its files',await E(`IDB.get('asst-att71',null).then(b=>!!b&&!!b[__two]&&b[__two].ctx[0].name==='other.txt'&&!!b[ACHAT])`));
+    E(`T40.ctx=[];delete CH_DRAFT71.map[__two];ctx40Render()`);await type('');await sleep(500);
+  });
   await T('home',async()=>{
     E(`document.querySelector('.asst-chat').click()`);await type('unsent here');E(`go('home');homeRender42();T40.ctx.push({id:'h1',name:'h.txt',kind:'text',text:'home file'});__calls.length=0`);const was=E('ACHAT');
     E(`{const i=document.querySelector('#home-input');i.value='from home';i.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#home-send').click()}`);await sleep(100);
@@ -71,6 +79,24 @@ const ok=(n,c,x)=>{if(!c){bad++;console.log('FAIL',n,JSON.stringify(x===undefine
     ok('Stop stops the chat on screen and not the other',E('__calls[0].sg.aborted')===true&&E('__calls[1].sg.aborted')===false,[E('__calls[0].sg.aborted'),E('__calls[1].sg.aborted')]);
     await fin(1,'Second answer.');ok('the other finishes',E(`ACHATS.find(c=>c.id==='${b}').msgs[1].content`)==='Second answer.');
   });
+  await T('a turn belongs to its chat',async()=>{
+    E(`document.querySelector('#asst-new').click();achat().model='gguf/on-this-device';ASST.model='some/cloud';renderAsst();__calls.length=0`);await send('private words');
+    E(`document.querySelector('#asst-new').click()`);await fin(0,'I will look that up now.');await sleep(60);
+    ok('what is asked again goes to the model of that chat, not of the one on screen',E('__calls.length')===2&&E('__calls[1].o.model')==='gguf/on-this-device',E(`JSON.stringify(__calls.map(c=>c.o.model))`));await fin(1,'Here is the answer.');E(`ASST.model=''`);
+  });
+  await T('one Continue',async()=>{
+    E(`window.__d={id:'own1',title:'t',ts:nowISO(),msgs:[{role:'user',content:'q'},{role:'assistant',content:'The tide comes in twice a',cut:'closed'}]};ACHATS.unshift(__d)`);
+    await E(`(async()=>{await lr48Put({id:'j1',label:'assistant',state:'interrupted',content:'The tide comes in twice a day, near',ts:1});await lr48Put({id:'j2',label:'studio',state:'interrupted',content:'Something else',ts:2});await lr48Recover();})()`);
+    ok('an answer that goes on in its chat is not offered a second time in Local',E(`lr48List().then(l=>l.map(r=>r.id).join())`)&&(await E(`lr48List().then(l=>l.filter(r=>/^j/.test(r.id)).map(r=>r.id).join())`))==='j2',await E(`lr48List().then(l=>JSON.stringify(l.map(r=>[r.id,r.label,r.state])))`));
+    ok('and the words only the other copy had are in the chat',E(`__d.msgs[1].content`)==='The tide comes in twice a day, near',E(`__d.msgs[1].content`));
+    ok('a small model goes on with the picture',E(`JSON.stringify(fin64ContMsgs({messages:[{role:'user',content:'what is this',ids59:['p1']}]},'It is a','gguf/x')).includes('p1')`));
+    await E(`lr48Drop('j2')`);
+  });
+  await T('the journal can be older than the chat',async()=>{
+    E(`window.__c={id:'old1',title:'t',ts:nowISO(),msgs:[{role:'user',content:'q'},{role:'assistant',content:'',streaming:true,tools:[{name:'a'},{name:'b'}]}],sv71:200};ACHATS.unshift(__c)`);
+    await E(`IDB.set('asst-live71:old1',JSON.stringify({win:'gone',at:100,from:0,msgs:[{role:'user',content:'q'},{role:'assistant',content:'',streaming:true,tools:[]}]}))`);await E(`chHeal71()`);
+    ok('steps saved after the last journal entry are kept',E(`__c.msgs[1].tools.length`)===2&&!E(`__c.msgs[1].streaming`),E(`JSON.stringify(__c)`));
+  });
   await T('one at a time',async()=>{
     E(`document.querySelector('#asst-new').click();__calls.length=0`);await send('slow one');await type('and then this');E(`send40()`);await sleep(60);
     ok('a second message waits for the first',E('__calls.length')===1&&E(`document.querySelector('#asst-input').value`)==='and then this',E('__calls.length'));
@@ -86,7 +112,7 @@ const ok=(n,c,x)=>{if(!c){bad++;console.log('FAIL',n,JSON.stringify(x===undefine
     const n=E(`document.querySelectorAll('#asst-thread .am').length`);ok('a long chat draws its newest messages',n>=40&&n<=60&&/number 399/.test(q('#asst-thread')),n);
     ok('message and place still match',E(`document.querySelector('#asst-thread').children[399].dataset.t40i`)==='399');
     E(`document.querySelector('.more71,.chMore71,[data-chmore71]').click()`);ok('earlier ones on demand',E(`document.querySelectorAll('#asst-thread .am').length`)===n+100,E(`document.querySelectorAll('#asst-thread .am').length`));
-    E(`ACHAT=ACHATS[1].id;renderAsst();document.querySelector('#asst-all71').click()`);ok('all chats, by day',/Today/.test(q('.modal')),q('.modal').slice(0,200));
+    E(`ACHAT=ACHATS[1].id;renderAsst();document.querySelector('#asst-all71').click()`);ok('a chat in the sheet looks like a row that can be pressed',E(`getComputedStyle(document.querySelector('[data-chopen71]')).minHeight`)==='56px',E(`document.querySelector('[data-chopen71]').className`));ok('all chats, by day',/Today/.test(q('.modal')),q('.modal').slice(0,200));
     E(`{const s=document.querySelector('#chats71-q');s.value='heron nests';s.oninput()}`);await sleep(200);
     ok('found by what was said',E(`document.querySelectorAll('[data-chopen71]').length`)===1&&/heron/.test(E(`document.querySelector('#chats71-list mark').textContent`)),q('#chats71-list').slice(0,300));
     E(`document.querySelector('[data-chopen71]').click()`);ok('and opened at those words',E('ACHAT')==='long'&&!!E(`document.querySelector('[data-t40i="31"].chHit71')`),E('ACHAT'));

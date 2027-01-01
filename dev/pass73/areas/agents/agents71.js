@@ -65,9 +65,9 @@ function stopAll71(){
   const n=FLIGHT71.size,safe=f=>{try{f();}catch(e){console.warn('[stop]',e);}};
   STOP71.until=Date.now()+1500;
   safe(()=>{if(FACTORY.on||FACTORY_BUSY)factoryStop();});
-  [()=>relayAbort,()=>BOT_ABORT,()=>CALL71.ctl,()=>ASST_ABORT,()=>cnAbort,()=>cmpAbort,()=>trAbort,()=>CU_ABORT,()=>S1_ABORT,()=>EVO41_BUSY,()=>GAME53_RUN&&GAME53_RUN.ctl]
+  [()=>relayAbort,()=>BOT_ABORT,()=>CALL71.ctl,()=>ASST_ABORT,()=>cnAbort,()=>cmpAbort,()=>trAbort,()=>labAbort,()=>S1_BENCH_ABORT,()=>HR_ABORT,()=>GENUI_ABORT,()=>CU_ABORT,()=>S1_ABORT,()=>EVO41_BUSY,()=>GAME53_RUN&&GAME53_RUN.ctl]
     .forEach(f=>safe(()=>{const c=f();if(c&&c.abort)c.abort();}));
-  safe(()=>FLOW53_RUNNING.forEach(c=>c.abort()));
+  safe(()=>FLOW53_RUNNING.forEach(c=>c.abort()));safe(()=>CH_RUN71.forEach(a=>a.abort()));
   JOBS71.forEach(j=>safe(j.stop));
   FLIGHT71.forEach(f=>{f.stopped=true;f.ctl.abort();});
   return n;
@@ -133,7 +133,8 @@ function relayTick71(key,a,model){
 }
 function relayLost71(e){if(!e||!e.cost71||e.seen71)return;try{e.seen71=true;}catch(_){}relaySpend(e.cost71);}
 const relayCut71=(key,e)=>{RELAY71.live.delete(key);relayLost71(e);throw e;};
-const relayWhy71=e=>/load failed|failed to fetch|network|connection/i.test(String(e&&e.message||e))?'The connection dropped. On a phone this happens when the screen locks or you switch apps.':String(e&&e.message||e);
+const relayWhy71=e=>(/Could not reach [^(]*|This device is offline[^(]*/.exec(String(e&&e.message||e))||[''])[0].trim()||relayDrop71(e);   // never got there: say that, not that it dropped
+const relayDrop71=e=>/load failed|failed to fetch|network|connection/i.test(String(e&&e.message||e))?'The connection dropped. On a phone this happens when the screen locks or you switch apps.':String(e&&e.message||e);
 function relayFail71(e){
   relayLost71(e);if(!RS)return;
   RS.cut71=!!RS.capHit71;
@@ -146,7 +147,7 @@ function relayFail71(e){
 function relayKeep71(state){
   if(!RS||SPILL54.hold)return;
   RS.cap71=+$('#relay-cap').value;if(ACTIVE_TASK)RS.taskId71=ACTIVE_TASK.id;
-  let s=null;if(state!=='done')try{s=JSON.stringify({state,at:Date.now(),run:RS});}catch(e){console.warn('[relay] could not be kept',e);return;}
+  let s=null;if(state!=='done')try{s=JSON.stringify({state,at:Date.now(),win:CH_WIN71,run:RS});}catch(e){console.warn('[relay] could not be kept',e);return;}
   RELAY71.q=RELAY71.q.then(()=>IDB.set('relay71',s)).then(ok=>{if(ok===false&&RELAY71.warned!==(RS&&RS.id)){RELAY71.warned=RS&&RS.id;toast('This relay cannot be kept if the page closes: browser storage is full or off.',5000);}}).catch(e=>console.warn('[relay]',e));
 }
 /* PURE. Any saved shape of a relay (a running one, an exported file, a History entry) as a session that can go on. */
@@ -403,6 +404,12 @@ function fcShip71(it,m){
   const g=GRAPH_ACTIVE||(GRAPHS[0]&&GRAPHS[0].id);
   if(g)graphLearnFromRun(g,{task:it.title,outcome:'passed',steps:FACTORY_ORDER.filter(s=>!FACTORY_SIZES[it.size].skip.includes(s)),model:m});
 }
+/* The line runs in one window. A second one used to start it too, and every station was paid for twice. */
+async function fcBoot71(){
+  const there=async()=>!!FACTORY.win71&&FACTORY.win71!==CH_WIN71&&(await chAlive71()).includes('gb71:'+FACTORY.win71);
+  if(await there()){await sleep(2000);if(await there()){FACTORY.on=false;fcSync71();return false;}}   // asked twice: a page that is just closing still holds its name
+  if(FACTORY.on)factoryStart();return true;
+}
 function fcSync71(){const b=$('#fc-start');if(b)b.textContent=FACTORY.on?'■ Stop the line':'▶ Start the line';}
 /* Unfinished first, then the newest finished, and it says when some are not shown. */
 function fcShown71(){return FACTORY_Q.filter(x=>x.state!=='done').concat(FACTORY_Q.filter(x=>x.state==='done').slice(0,12)).slice(0,60);}
@@ -442,21 +449,23 @@ const CALL71={ctl:null};
 /* PURE. Calls a step may still use: the last one is kept for putting the parts together, or everything before it is wasted. */
 function uc71Left(calls,max,label){return max-calls-(/^(plan|worker|skeptic|repair)/.test(label)?1:0);}
 /* Checkpoint of an agent run after each step: its files, what it did and what it cost. */
-function agent71Save(c,slot,text,s){
-  c.vfs41=s.vfs;c.live71=carry42(s);slot.cost=s.cost;slot.agentTask={prompt:text,status:'interrupted',steps:s.trace.length,more71:true};saveAChats();
+const carry71More=(was,now)=>was&&now?(was.slice(0,2600)+'\n'+now).slice(0,5200):now||was||'';
+function agent71Save(c,slot,text,s,was){
+  c.vfs41=s.vfs;c.live71=carry71More(was,carry42(s));slot.cost=s.cost;slot.agentTask={prompt:text,status:'interrupted',steps:s.trace.length,more71:true};saveAChats();
 }
 /* How it ended. A run that broke or was stopped can go on; a plain new message still starts fresh. */
-function agent71End(c,slot,r){
+function agent71End(c,slot,r,was){
   delete c.live71;c.hold71='';
   const did=(r.trace||[]).some(s=>s.kind&&s.obs);
-  if((r.status==='error'||r.status==='aborted')&&did){c.hold71=carry42(r);slot.agentTask.more71=true;}
+  if((r.status==='error'||r.status==='aborted')&&(did||was)){c.hold71=carry71More(was,did?carry42(r):'');slot.agentTask.more71=true;}
 }
 function agent71Cont(){const c=achat();if(c&&c.hold71){c.carry42=c.hold71;c.hold71='';}}
 /* After a reload nothing is running, so an agent message still marked as working was cut off. */
 function agent71Mend(list){
   let n=0;(list||[]).forEach(c=>(c.msgs||[]).forEach(m=>{
     if(!m||!m.streaming||!m.agentTask||m.agentTask.status!=='interrupted')return;
-    m.streaming=false;const k=m.agentTask.steps;m.error='The page closed while this was running. '+(k===1?'The finished step and its files are':k+' finished steps and their files are')+' kept.';
+    m.streaming=false;const k=m.agentTask.steps;m.error='The page closed while this was running. '+(!k?'What was done before is':k===1?'The finished step and its files are':k+' finished steps and their files are')+' kept.';
+    c.cost=(c.cost||0)+(m.cost||0);   // it is added to the chat only when a run ends
     if(c.live71){c.hold71=c.live71;delete c.live71;}n++;}));
   return n;
 }
@@ -490,7 +499,6 @@ async function agents71Boot(){
   const pop=POP71;   // a tab opened in its own window: the work it finds is still running in the other one
   const safe=(n,f)=>{try{return f();}catch(e){console.warn('[agents71] '+n,e);}};
   safe('spend',()=>{$('#spendtext').textContent=money(SESSION_SPEND);});
-  safe('chats',()=>{if(!pop&&agent71Mend(ACHATS)&&currentView()==='assistant')renderAsst();});
   safe('tuning',()=>{const k=pop?'':rsi71Undo();if(k)toast('Autoresearch was cut off, so the setting it was trying ('+k+') is back to what it was.',6000);});
   safe('yolo',()=>{const y=store.get('yolo71',{});if(y.artifact)yolo71Show(y,'From your last YOLO run: '+String(y.objective||'').slice(0,120));});
   safe('wiring',()=>{
@@ -504,9 +512,14 @@ async function agents71Boot(){
   });
   if(!pop)try{
     const raw=await IDB.get('relay71',null),sv=typeof raw==='string'?JSON.parse(raw):null;
-    if(sv&&sv.run&&!RS&&!relayAbort){
-      RELAY71.saved=sv;if((sv.run.rounds||[]).length)saveRelay(relayFrom71(sv.run));
-      relayBack71();if(sv.state==='running')toast('Your last relay was cut off. Open Relay to continue it.',5000);
+    const away=!!sv&&sv.state==='running'&&!!sv.win&&sv.win!==CH_WIN71&&(await chAlive71()).includes('gb71:'+sv.win);   // another window is working on it now
+    if(sv&&sv.run&&!away&&!RS&&!relayAbort){
+      RELAY71.saved=sv;relayBack71();
+      /* filed and said once: it used to come back to History at every start, also after it was deleted there */
+      if(sv.state==='running'&&!sv.told71){
+        if((sv.run.rounds||[]).length)saveRelay(relayFrom71(sv.run));
+        toast('Your last relay was cut off. Open Relay to continue it.',5000);
+        sv.told71=1;IDB.set('relay71',JSON.stringify(sv)).catch(e=>console.warn('[relay]',e));}
     }
   }catch(e){console.warn('[relay] the unfinished relay could not be read',e);}
 }

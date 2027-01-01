@@ -56,3 +56,14 @@
     what:'History is searched by its words, and importing an older file adds to it without pushing anything out or doubling it',
     run:()=>{const mine=[{id:'n',ts:'2026'}],old=[{id:'o1',ts:'2024'},{id:'o2',ts:'2025'},{id:'n',ts:'2026'}];return g.chText71({prompt:'Say "hi"\nthere'}).includes('say "hi"\nthere')+'|'+g.chJoin71(mine,old,2).map(x=>x.id).join();},expect:v=>v==='true|n,o2',
     antiWhat:'and a field name is not something that was said',anti:()=>g.chText71({prompt:'x',usage:{a:1},cost:2}).includes('usage'),antiExpect:v=>v===false});
+  add({id:'finished-layer-is-not-cut',sub:'assistant',uses:['chLost71','chCut71'],
+    what:'an answer from a finished layer stays an answer when the next layer breaks: it says so, and no Continue is offered for it',
+    run:()=>{const m=()=>({role:'assistant',content:'A whole answer.',whole71:1,streaming:true}),a=Object.assign(m(),{error:'The next layer did not finish. The connection dropped.'}),b=m();
+      return [g.chLost71(a),!!a.error,a.cut||'',!!g.chCut71(b,'closed').error,b.cut||'',b.streaming].join();},expect:v=>v==='false,true,,true,,false',
+    antiWhat:'and one that was being written is',anti:()=>g.chCut71({role:'assistant',content:'half',streaming:true},'closed').cut,antiExpect:v=>v==='closed'});
+  add({id:'turn-keeps-its-model',sub:'assistant',uses:['chCfg71','chRun71Start','chRun71End'],
+    what:'a turn that is still running keeps the model it was sent with when another chat is opened',
+    run:()=>{const L=g.ACHATS.slice(),was=g.ACHAT,c=g.achatNew('self-test turn');c.model='x/sent-with';const r={};
+      try{g.chRun71Start(c,r);const d=g.achatNew('self-test other');d.model='x/other';return g.chCfg71(c).model+'|'+g.asstCfg().model;}
+      finally{g.chRun71End(r);g.ACHATS=L;g.ACHAT=was;}},expect:v=>v==='x/sent-with|x/other',
+    antiWhat:'and with nothing running it is the model of the chat on screen',anti:()=>g.chCfg71({id:'none',msgs:[]}).model===g.asstCfg().model,antiExpect:v=>v===true});

@@ -5,7 +5,7 @@ pre{white-space:pre-wrap;font:12px/1.45 ui-monospace,Menlo,monospace;background:
 <p><button id="go">Check every look</button><button id="quick">Check four looks</button><button id="gaunt">Run the self-test</button><button id="lay">Check the layout</button><button id="perf">Measure speed</button></p><p><input id="cmd" aria-label="Frames to show" style="width:60%;font:14px ui-monospace,monospace;padding:8px" value="skin=editorial&view=three&sub=editor&base=9db642a"> <button id="shot">Show frames</button></p><p id="st" role="status">Ready.</p><pre id="out"></pre></div>
 <div class="shots" id="host"></div>
 <script>
-/* Pass 71. Runs the readability, self-test and layout checks inside a real browser, phones included.
+/* Runs the readability, self-test and layout checks inside a real browser, phones included.
    #shot=1&skin=editorial&flip=0&view=three&sub=edit&w=390&h=844[&base=<commit>]  shows frames side by side instead. */
 let H=new URLSearchParams(location.hash.slice(1));const $=s=>document.querySelector(s),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const APP='../../index.html';let core='';
@@ -46,7 +46,7 @@ async function layout(){
       const r=w.eval(`(()=>{const v=document.querySelector('.view.active');if(!v)return'no view';const o=[];if(document.documentElement.scrollWidth>innerWidth+1)o.push('page '+document.documentElement.scrollWidth);if(v.scrollWidth>v.clientWidth+1)o.push('view '+v.scrollWidth+'>'+v.clientWidth);return o.join(', ')})()`);
       if(r){bad++;log(W+' '+t+': '+r);}}rm();}
   say((bad?'FAIL':'PASS')+' layout: '+n+' screens, '+bad+' wider than the phone');}
-async function perf(){const out=[];for(const base of [H.get('base')||'9db642a',null,H.get('base')||'9db642a',null]){const t0=performance.now(),{w,rm}=await frame({base});const boot=performance.now()-t0-900;
+async function perf(){const out=[];for(const base of [H.get('base')||'38dd2a5',null,H.get('base')||'38dd2a5',null]){const t0=performance.now(),{w,rm}=await frame({base});const boot=performance.now()-t0-900;
     const r=w.eval(`(()=>{const T=REGISTRY.tabs.filter(t=>!tabHidden(t.id)).map(t=>t.id);T.forEach(t=>go(t));const a=performance.now();for(let i=0;i<2;i++)T.forEach(t=>{go(t);document.body.offsetHeight;});const b=performance.now();for(let i=0;i<20;i++)applyUI();const c=performance.now();return [(b-a)/T.length/2,(c-b)/20]})()`);
     rm();out.push((base?'before':'after')+': open '+Math.round(boot)+' ms, switch page '+r[0].toFixed(1)+' ms, apply look '+r[1].toFixed(2)+' ms');log(out.at(-1));}say('Speed measured');}
 $('#go').onclick=()=>audit(()=>true).catch(e=>say('ERROR '+e.message));$('#quick').onclick=()=>audit(c=>['editorial','sunset','forest','dark'].includes(c.skin||c.theme)).catch(e=>say('ERROR '+e.message));

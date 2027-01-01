@@ -4,12 +4,14 @@ const ok=(n,c,x)=>{if(!c){bad++;console.log('FAIL',n,JSON.stringify(x));}};
   const idb=newIdb();let w=await boot(f,{idb}),E=c=>{try{return w.eval(c);}catch(e){return 'ERR '+e.message;}};const has=n=>E(`typeof ${n}`)!=='undefined';
   const reload=async(o={})=>{const ls=dumpLs(w);w.close();w=await boot(f,Object.assign({idb,ls},o));E(`DL=[];downloadBlob=(n,b)=>DL.push([n,b.size])`);};
   E(`DL=[];downloadBlob=(n,b)=>DL.push([n,b.size]);go('webos')`);await sleep(150);
+  /* waits for something that is written in after a read, up to eight seconds: a busy machine is slower than any fixed time */
+  const until=async c=>{for(let i=0;i<160&&E(c)!==true;i++)await sleep(50);};
   const click=s=>E(`(()=>{const e=document.querySelector(${JSON.stringify(s)});if(!e)return 'none';e.click();return 'ok'})()`);
   const type=(s,v)=>E(`(()=>{const t=document.querySelector(${JSON.stringify(s)});t.value=${JSON.stringify(v)};t.dispatchEvent(new Event('input',{bubbles:true}))})()`);
   /* windows after leaving */
   E(`A1=wosInstall({name:'One',html:'<p>hello</p>',src:'x'});wosOpen(A1.id)`);await sleep(150);E(`go('home')`);await sleep(60);
   ok('pages are taken out when WebOS is left',E(`document.querySelectorAll('#wos-root iframe').length`)===0);
-  E(`go('webos')`);await sleep(200);ok('window filled again',E(`document.querySelectorAll('#wos-root .wos-win iframe').length`)===1&&/hello/.test(E(`document.querySelector('#wos-root .wos-win iframe').srcdoc`)),E(`document.querySelector('#wos-root .wos-body').innerHTML.slice(0,90)`));
+  E(`go('webos')`);await until(`/hello/.test((document.querySelector('#wos-root .wos-win iframe')||{}).srcdoc||'')`);ok('window filled again',E(`document.querySelectorAll('#wos-root .wos-win iframe').length`)===1&&/hello/.test(E(`document.querySelector('#wos-root .wos-win iframe').srcdoc`)),E(`document.querySelector('#wos-root .wos-body').innerHTML.slice(0,90)`));
   /* export */
   await E(`wosExportApp(A1.id)`);ok('export is named and whole',E(`DL[0][0]`)==='One.html'&&E(`DL[0][1]`)===12,E(`DL`));
   E(`DL=[];downloadText('a.txt','hello')`);ok('two arguments as before',E(`DL[0].join()`)==='a.txt,5',E(`DL`));
@@ -70,6 +72,7 @@ const ok=(n,c,x)=>{if(!c){bad++;console.log('FAIL',n,JSON.stringify(x));}};
   /* phone, and a reload */
   E(`WOS.iconPos={files:{x:900,y:50}};WOS.wins.forEach((x,i)=>{x.max=false;x.x=900;x.y=3000;x.w=820;x.h=700});saveWos()`);await reload({width:390});
   E(`(()=>{const g=(s,W,H)=>{Object.defineProperty(s,'clientWidth',{configurable:true,get:()=>W});Object.defineProperty(s,'clientHeight',{configurable:true,get:()=>H});};go('webos');g(document.querySelector('#wos-desk'),375,600);g(document.querySelector('#wos-root'),375,700);wosRender();})()`);await sleep(250);
+  await until(`/my work/.test(WOS_STUDIO.files['index.html'])`);await until(`[...document.querySelectorAll('#wos-root iframe')].some(f=>/run me/.test(f.srcdoc||''))`);
   ok('App Studio after a reload',/my work/.test(E(`WOS_STUDIO.files['index.html']`))&&E(`WOS_STUDIO.name`)==='Rocket',E(`WOS_STUDIO.files['index.html'].slice(0,40)`));
   ok('a running project after a reload',/run me/.test(E(`(document.querySelector('#wos-root iframe[data-wapp="${(m.apps.find(a=>a.name==='Proj')||{}).id}"]')||{}).srcdoc||''`)));
   ok('songs after a reload',(E(`WOS.music71`)||[]).length===1&&(await E(`IDB.get('wosSong71:'+((WOS.music71||[])[0]||{}).id,null)`)||{}).buf!=null);
@@ -99,6 +102,9 @@ const ok=(n,c,x)=>{if(!c){bad++;console.log('FAIL',n,JSON.stringify(x));}};
   /* plugins */
   E(`go('plugins');plug53Test=async()=>({findings:[],reg:null})`);type('#plug53-ask','half a thought');E(`plug53Render()`);ok('what you typed in Plugins stays',E(`document.querySelector('#plug53-ask').value`)==='half a thought');
   if(has('plug71Import')){const r=await E(`plug71Import(JSON.stringify([{id:'aa',name:'A',caps:[],code:'1'},{id:'bb',name:'B',caps:[],code:'2'},{id:'!!'}]),'import')`);ok('a file of many plugins goes back in',r.ok.length===2&&r.bad.length===1,r);}else ok('import many',false);
+  /* an app that another GlassBox window ran since starts from what is stored now */
+  E(`go('webos');WOS.wins=[];wosRender()`);await E(`(async()=>{const A1=WOS.apps.find(a=>a.name==='One');WOS71.data[A1.id]={todo:'old'};await IDB.set('wosData71:'+A1.id,{todo:'newer, from the other window'});})()`);E(`wosOpen(WOS.apps.find(a=>a.name==='One').id)`);await until(`/newer/.test((document.querySelector('#wos-root .wos-win iframe')||{}).srcdoc||'')`);
+  ok('an app opens with what another window saved',/newer, from the other window/.test(E(`(document.querySelector('#wos-root .wos-win iframe')||{}).srcdoc`)));
   /* words that can be read */
   w.eval(fs.readFileSync(__dirname+'/aud71.js','utf8'));E(`go('webos');WOS.wins=[];WOS.widgets=true;wosRender();['settings','store','notes','clock','calc','appstore','monitor','files','browser','studio','toolbox','music'].forEach(a=>wosOpen(a));wosNotify('a','b','good');wosPetSay('hi')`);await sleep(200);
   let worst=[];for(const ui of ['dark','light']){E(`UI.theme='${ui}';applyUI()`);for(const [t,g] of [['liquiddark',0],['liquid',0],['platinum',0],['vista',1],['solar',1],['paper',0],['luna',0],['nord',0],['amiga',1]]){E(`WOS.theme='${t}';WOS.glass={style:'tinted',blur:26,magnify:true,tiles:true,all:${!!g}};wosRender();wosStartMenu(true);wosPalette(true);document.querySelector('#wos-notifs').hidden=false`);worst=worst.concat(w.__wosAud().filter(x=>!(/span\.wos-s56i$/.test(x.sig)&&x.r>=3)).map(x=>t+' '+ui+' '+x.r+' '+x.sig));}}

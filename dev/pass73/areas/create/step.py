@@ -56,7 +56,7 @@ sub("  safeSrcdoc54(f,composePreview(true));\n}\nfunction renderConsole(){", "  
 # a fix that returns one file no longer throws the others away
 sub("    if(Object.keys(files).length){WS.files=files;WS.entry=pickEntry(files);WS.active=WS.entry;wsSave();renderStudio();runPreview();toast('Applied fix');}",
     "    if(acc.finishReason==='length')toast('The answer was cut off at the length limit, so nothing was changed. Try again with another model.',5200);\n"
-    "    else if(Object.keys(files).length){const m71=se71Merge(WS.files,files,WS.entry);WS.files=m71.files;WS.entry=m71.entry;if(WS.files[WS.active]==null)WS.active=WS.entry;wsSave();renderStudio();runPreview();toast('Applied the fix to '+Object.keys(files).join(', ').slice(0,120)+'. The version before it is in History.',4200);}")
+    "    else if(se71Usable(files)){const m71=se71Merge(WS.files,files,WS.entry);WS.files=m71.files;WS.entry=m71.entry;if(WS.files[WS.active]==null)WS.active=WS.entry;wsSave();renderStudio();runPreview();toast('Applied the fix to '+Object.keys(files).join(', ').slice(0,120)+'. The version before it is in History.',4200);}")
 sub("  /* A textarea will not scroll a selection into view on its own. Line-height maths is the\n     only handle we have without a real editor component. */\n  const before=ta.value.slice(0,i).split('\\n').length;\n  const lh=parseFloat(getComputedStyle(ta).lineHeight)||16;\n  ta.scrollTop=Math.max(0,(before-6)*lh);\n",
     "  se71Reveal(i);   /* pass 71: counts wrapped lines too */\n")
 sub("  if(fb)fb.onclick=()=>{STX.findOpen=!STX.findOpen;$('#stx-find').hidden=!STX.findOpen;\n    if(STX.findOpen)$('#stx-fq').focus();};", "  if(fb)fb.onclick=()=>se71Find(true);   /* pass 71: find sits with the editor, which on a phone is far above this panel */")
@@ -129,11 +129,13 @@ sub("  await IDB.set('asset.'+id,{dataUrl:dataUrl||'',svg:svg||''});\n", "  /* p
 sub("  $('#ds-gensave').onclick=async()=>{\n    await assetAdd({kind:'svg',name:DESIGN.gen+'-'+DESIGN.genSeed+'.svg',svg:DS_SVG,\n      meta:{gen:DESIGN.gen,seed:DESIGN.genSeed}});\n    toast('Saved to assets');};",
     "  $('#ds-gensave').onclick=async()=>{\n    try{await assetAdd({kind:'svg',name:DESIGN.gen+'-'+DESIGN.genSeed+'.svg',svg:DS_SVG,\n      meta:{gen:DESIGN.gen,seed:DESIGN.genSeed}});\n    toast('Saved to assets');}catch(e){toast(e.message,4000);}};")
 sub("  const host=$('#ds-panel');if(!host)return;\n  ({palette:dsPalette", "  const host=$('#ds-panel');if(!host)return;draft71Take(host);\n  ({palette:dsPalette")
-sub("    [DESIGN.panel]||dsPalette)(host);\n}", "    [DESIGN.panel]||dsPalette)(host);draft71Put(host);\n}")
+sub("    [DESIGN.panel]||dsPalette)(host);\n}", "    [DESIGN.panel]||dsPalette)(host);draft71Put(host);full71Tidy();\n}")
+sub("  GO57++;\n", "  GO57++;full71Off();   /* pass 73: a full screen canvas or preview closes when you go elsewhere; the tab bar used to stay hidden */\n")
 # a colour picker or a slider stays in your hand while you move it
 sub("  $('#ds-seed').oninput=e=>set(e.target.value);\n", "  $('#ds-seed').oninput=e=>{const v=e.target.value;if(!hexToRgb(v))return;DESIGN.seed=v;saveDesign();$('#ds-seedhex').value=v;const r=host.querySelector('.ds-ramp');   /* pass 71: the page is rebuilt when you let go */\n    if(r)r.innerHTML=tokensBuild().ramp.map(s=>`<i style=\"background:${s.hex};color:${s.l>0.6?'#000':'#fff'}\" data-tone=\"${s.hex}\">${s.tone}</i>`).join('');};\n  $('#ds-seed').onchange=e=>set(e.target.value);\n")
 sub("  $('#ds-radius').oninput=e=>{DESIGN.radius=+e.target.value;re();};\n", "  $('#ds-radius').oninput=e=>{DESIGN.radius=+e.target.value;saveDesign();text44(e.target.nextElementSibling,DESIGN.radius+'px');};\n  $('#ds-radius').onchange=re;\n")
 cut("  const cards=await Promise.all(ASSET_INDEX.slice(0,60).map(async a=>{", "function initDesign(){", "  as71Design(grid);\n}\n\n")
+sub("      if(im.ok)await assetAdd({kind:'comfy',name:ref.filename,dataUrl:im.dataUrl,meta:{custom:true}});}", "      if(im.ok)try{await assetAdd({kind:'comfy',name:ref.filename,dataUrl:im.dataUrl,meta:{custom:true}});}catch(e){msg.innerHTML='<b style=\"color:var(--bad)\">'+esc(e.message)+'</b>';return;}}")
 # Paint
 sub("  try{DSP_UNDO.push(c.toDataURL('image/png'));}catch(_){}\n", "  try{DSP_UNDO.push(pt71Copy(c));}catch(_){}\n", 2)
 sub("  try{DSP_REDO.push(c.toDataURL('image/png'));}catch(_){}\n", "  try{DSP_REDO.push(pt71Copy(c));}catch(_){}\n")
@@ -185,6 +187,7 @@ sub("""      <button class="btn small" id="dsv-dl">⬇ SVG</button>
 """)
 sub("connMenu(connMake('image',dsvSvg(),'Vector drawing','design'))", "connMenu(connLive69('image',()=>dsvSvg(),'Vector drawing','design'))")
 sub("    const t=b.dataset.dsvadd;\n", "    const t=b.dataset.dsvadd;vx71Snap();VX71.tool='select';\n")
+sub("  const rerender=()=>{saveDsv();dsVector(host);};\n", "  const rerender=()=>{saveDsv();vx71Pick(DSV.sel);vx71Live();};   /* pass 73: rebuilding the panel closed the full screen and left the tab bar hidden */\n")
 cut("  const f=$('#dsv-fill');if(f)f.oninput=()=>{DSV.fill=f.value;", "  const dl=$('#dsv-dl');", "  vx71Bind();\n")
 sub("downloadText(dsvSvg(),'drawing.svg','image/svg+xml')", "downloadText('drawing.svg',dsvSvg(),'image/svg+xml')")
 # Sites

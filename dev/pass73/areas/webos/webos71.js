@@ -68,7 +68,7 @@ function wos71Tag(data){
 /* PURE. A document with its storage put in first, before any script of the app's own. */
 function wos71Doc(html,data){
   const s=play56Doc(html);if(!s||s.indexOf('<script data-gb-ls71>')>=0)return s;const tag=wos71Tag(data);
-  return /<head[^>]*>/i.test(s)?s.replace(/<head[^>]*>/i,m=>m+tag):tag+s;
+  return /<head(?:\s[^>]*)?>/i.test(s)?s.replace(/<head(?:\s[^>]*)?>/i,m=>m+tag):tag+s;   /* not <header>: the app's first script came before its storage */
 }
 /* PURE. One change from an app, applied. Returns the new data, or null when it is refused. */
 function wos71Apply(data,m){
@@ -79,8 +79,10 @@ function wos71Apply(data,m){
   return d;
 }
 async function wos71Data(id){if(!WOS71.data[id]){const v=await IDB.get('wosData71:'+id,null);if(!WOS71.data[id])WOS71.data[id]=v&&typeof v==='object'?v:{};}return WOS71.data[id];}
+/* For an app that opens: what is stored now, because another GlassBox window may have run it since. */
+async function wos71Fresh(id){if(!WOS71.saveT[id]&&!WOS71.full[id])delete WOS71.data[id];return wos71Data(id);}
 async function wos71Take(id,m){
-  await wos71Data(id);const d=wos71Apply(WOS71.data[id],m);if(!d)return;WOS71.data[id]=d;
+  const was=await wos71Data(id),d=wos71Apply(WOS71.data[id]||was,m);if(!d)return;WOS71.data[id]=d;
   clearTimeout(WOS71.saveT[id]);WOS71.saveT[id]=setTimeout(()=>wos71Put(id),150);
 }
 /* a change from an app running in its own window. Every open GlassBox hears it, so each starts from what is stored. */
@@ -156,7 +158,7 @@ function wos71Touch(src,id){
   const tag='<script data-pad71>('+WOS71_PADJS+')('+JSON.stringify(P)+','+JSON.stringify(id)+');<\/script>';
   return /<\/body>/i.test(src)?src.replace(/<\/body>/i,m=>tag+m):src+tag;
 }
-async function wos71Game(f){const d=await wos71Data('arcade');f.srcdoc=wos71Doc(wos71Touch(wosGameSrc(f.dataset.wgame),f.dataset.wgame),d);}
+async function wos71Game(f){const d=await wos71Fresh('arcade');f.srcdoc=wos71Doc(wos71Touch(wosGameSrc(f.dataset.wgame),f.dataset.wgame),d);}
 
 /* ── calculator ── */
 /* PURE. A sum with brackets and the usual order of operations. NaN when it is not finished. */

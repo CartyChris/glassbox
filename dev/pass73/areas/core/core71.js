@@ -52,7 +52,7 @@ function ls71(keys,fn,undo){
 /* Puts the open project away and brings another one in. Nothing has changed when this throws. Each value is moved, not
    copied, so a switch needs no spare room. */
 async function projectMove71(pid){
-  const from=ACTIVE_PROJECT;
+  const from=ACTIVE_PROJECT;if(away73())throw new Error('another window opened a different project, so reload this page first');
   await spill71Swap(from,pid);
   ls71(PROJECT_KEYS.flatMap(k=>['gb.'+k,pKey(from,k),pKey(pid,k)]).concat('gb.projects','gb.activeProject'),()=>{
     PROJECT_KEYS.forEach(k=>{
@@ -64,12 +64,13 @@ async function projectMove71(pid){
     localStorage.setItem('gb.projects',JSON.stringify(PROJECTS));localStorage.setItem('gb.activeProject',JSON.stringify(pid));
   },()=>{ACTIVE_PROJECT=from;});
   SPILL54.moving=true;                                                    // until the reload: memory still holds the other project
+  UPD52_T=0;await upd52Snap(APP_BUILD);                                   // what an update compares with is this project now, not the one before
 }
 /* Takes what a deleted project kept in IndexedDB. */
 async function projectGone71(pid){
   const m=spill54Meta();
   for(const k of Object.keys(SPILL54.keys)){delete m[spillId71(k,pid)];await IDB.set(spillAt71(k,pid),null);}
-  spill54SetMeta(m);await IDB.set(brainKey(pid),null);
+  spill54SetMeta(m);for(const k of [brainKey(pid),sv71Key(pid),'brainbin71::'+pid])await IDB.set(k,null);
 }
 /* The open project's put-away copy is a second copy of what is open, and it took up to half of the room there is. It is
    written again when the project is left. Not on the first start of a new build, which compares storage with a snapshot. */
@@ -78,6 +79,95 @@ function projectTidy71(){
   let n=0;PROJECT_KEYS.forEach(k=>{const p=pKey(ACTIVE_PROJECT,k),v=localStorage.getItem(p);if(v!=null){n+=v.length;localStorage.removeItem(p);}});
   return n;
 }
+
+/* ── going to this build, back to an older one, and forward again ── */
+/* Builds before pass 71 keep 60 chats, 150 runs and 500 notes, and put every project's chats in the one shared place. Somebody who
+   opens an older build for a moment (a saved build, a rollback) and sends one message there would cut everything beyond that. So
+   what an older build can reach is kept a second time under a name it does not know: see `keep73` and `over73`. */
+const OLD73={assistantchats:60,runs:150};
+/* PURE. What else is stored in the same transaction as `k`: [[name, value] …]. */
+function also73(k,v){
+  const l=/^spill54:(.+)$/.exec(k);if(l&&OLD73[l[1]])return[['keep73:'+l[1],v]];
+  if(/^brain::/.test(k))return[['over73:'+k,v&&Array.isArray(v.docs)&&v.docs.length>400?v.docs.slice(200):null]];
+  return[];
+}
+/* PURE. A list as it is now plus what the kept copy has and it lacks, except chats deleted here. `gone`: [[id, when] …]. */
+function back73(now,kept,gone){
+  const dead=new Map(gone||[]);
+  return spill54Merge(now,(Array.isArray(kept)?kept:[]).filter(x=>x&&!((dead.get(x.id)||0)>=(x.u71||1))));
+}
+/* The first start after another build was open here: put back what that one could not keep. A list well under the older limit was not
+   cut, so nothing is put back there and what was deleted in the older build stays deleted. */
+async function return73(){
+  const was=store.get('build52','');if(!was||was===APP_BUILD)return 0;let n=0;
+  for(const k of Object.keys(OLD73)){
+    const kept=await IDB.getStrict('keep73:'+k);if(typeof kept!=='string')continue;
+    const at=await IDB.getStrict('spill54:'+k),here=ACTIVE_PROJECT==='default'?'gb.'+k:pKey('default',k);
+    let head=null,full=null,old=null;try{head=JSON.parse(localStorage.getItem(here)||'[]');}catch(_){}try{full=JSON.parse(at||'[]');}catch(_){}try{old=JSON.parse(kept);}catch(_){}
+    const now=spill54Merge(head,full);if(now.length<OLD73[k]-10)continue;const all=back73(now,old,k==='assistantchats'?store.get('asstGone71',[]):[]);if(all.length===now.length)continue;
+    if(await IDB.set('spill54:'+k,JSON.stringify(all))!==false)n+=all.length-now.length;
+  }
+  for(const p of PROJECTS){
+    const k=brainKey(p.id),over=await IDB.getStrict('over73:'+k);if(!Array.isArray(over)||!over.length)continue;
+    const b=await IDB.getStrict(k);if(!b||!Array.isArray(b.docs)||b.docs.length<450)continue;
+    const have=new Set(b.docs.map(d=>d&&d.id)),add=over.filter(d=>d&&!have.has(d.id)&&!(b.gone71||{})[d.id]);if(!add.length)continue;
+    b.docs=b.docs.concat(add);if(await IDB.set(k,b)!==false)n+=add.length;
+  }
+  return n;
+}
+/* The database did not open: note how much is here, and say so when part of a long list is only in there. */
+function off73(){
+  SPILL54.off={assistantchats:ACHATS.length,creations:CREATIONS.length};
+  const m=spill54Meta();if(!['assistantchats','creations','runs'].some(k=>{const x=m[spillId71(k)];return x&&x.n>x.kept;}))return;
+  setTimeout(()=>toast('The browser did not open its storage, so older chats and Creations are not shown. They are still kept. Close Glassbox Jet and open it again.',10000),1500);
+}
+/* A chat that comes back out of a backup is not deleted any more; the note that it was would take it away again. */
+function undead73(...lists){
+  const ids=new Set(lists.flatMap(l=>Array.isArray(l)?l.map(c=>c&&c.id):[])),g=store.get('asstGone71',[]);if(!Array.isArray(g)||!g.some(x=>ids.has(x[0])))return;
+  store.set('asstGone71',g.filter(x=>!ids.has(x[0])));
+}
+/* PURE. Settings an update may put back. Work is not a setting: an older copy of a list would push out what was made since, and the lists
+   of one project never go into another. */
+function setting73(k,snapPid,pid){
+  const b=String(k).replace(/^gb\./,'');
+  if(/^(spill54|assistantchats|runs|creations|relays|ws|projects|activeProject|projectsMigrated|asstGone71|upd71|p\..*)$/.test(b))return false;
+  return snapPid===pid||!PROJECT_KEYS.includes(b);
+}
+/* PURE. What an update lost is put back, except what belongs to a project that is not the open one: switching project reloads the page, a
+   new build can arrive in that very reload, and one project's lists then turned up in the other. */
+function lost73(k,snapPid,pid){const b=String(k).replace(/^gb\./,'');return snapPid===pid||!(PROJECT_KEYS.includes(b)||/^p\./.test(b));}
+function snapPid73(keys){try{return JSON.parse((keys||{})['gb.activeProject']||'"default"');}catch(_){return 'default';}}
+
+/* ── two windows ── */
+/* Where a setting of this window's project is in localStorage. Another window can open a different project; from then on this one's work
+   goes to its own project's place and no longer over the other's. */
+function lsKey73(k){
+  if(!SPILL54.home||SPILL54.hold||!PROJECT_KEYS.includes(k))return 'gb.'+k;
+  return away73()?pKey(ACTIVE_PROJECT,k):'gb.'+k;
+}
+function away73(){const now=localStorage.getItem('gb.activeProject');return !!now&&now!==JSON.stringify(ACTIVE_PROJECT);}
+/* Runs, relays and Creations that another window added come in here, so that the next save of this window does not drop them. */
+const SYNC73={t:0};
+function had73(k,v){const h=SPILL54.had[k]||(SPILL54.had[k]=new Set());(Array.isArray(v)?v:[]).forEach(x=>{if(x&&x.id!=null)h.add(x.id);});return h;}
+async function pull73(){
+  let n=0;
+  for(const k of ['runs','creations','relays']){
+    if(SPILL54.hold||SPILL54.moving||!SPILL54.ok||away73())return n;
+    const mine=k==='creations'?CREATIONS:store.get(k,[]);let theirs=[];try{theirs=JSON.parse(localStorage.getItem('gb.'+k)||'[]');}catch(_){}
+    if(spill54Meta()[spillId71(k)])try{theirs=spill54Merge(theirs,JSON.parse(await IDB.get(spillAt71(k),'[]')||'[]'));}catch(_){}
+    if(SPILL54.hold||SPILL54.moving||away73()||!Array.isArray(theirs))return n;
+    const had=had73(k,mine),add=theirs.filter(x=>x&&x.id!=null&&!had.has(x.id));if(!add.length)continue;
+    had73(k,add);n+=add.length;const all=add.concat(mine);
+    if(k==='creations'){CREATIONS=all;if(currentView()==='creations')try{renderCreations();}catch(_){}}
+    SPILL54.mem[k]=JSON.stringify(all);
+  }
+  return n;
+}
+addEventListener('storage',e=>{
+  if(!e||!e.key)return;
+  if(e.key==='gb.activeProject'&&SPILL54.home&&away73()&&PROJECTS)toast('Another window opened a different project. This one still shows “'+((activeProject()||{}).name||'')+'” and saves to it. Reload this page to follow.',9000);
+  if(/^gb\.(runs|creations|relays|spill54)$/.test(e.key)){clearTimeout(SYNC73.t);SYNC73.t=setTimeout(()=>pull73().catch(x=>console.warn('[pull73]',x)),700);}
+});
 
 /* ── backups ── */
 /* Never in a backup and never taken from one: keys and the settings that hold them, what may run without asking, caches, and
@@ -151,7 +241,7 @@ async function restore71(b,mode){
   const home=b.project&&known.has(b.project)?b.project:ACTIVE_PROJECT;
   const put=async(pid,k,v)=>{
     if(RUNS71.test(k))v=off71(v);
-    if(pid===ACTIVE_PROJECT){if(store.set(k,merge?merge71(store.get(k,null),v):v)===false)failed.push(k);return;}
+    if(pid===ACTIVE_PROJECT){if(store.set(k,merge?k==='ui'?Object.assign({},v,store.get(k,null)):merge71(store.get(k,null),v):v)===false)failed.push(k);return;}
     let cur=null;try{cur=JSON.parse(localStorage.getItem(pKey(pid,k)));}catch(_){}
     if(SPILL54.keys[k]&&SPILL54.ok){const f=await IDB.get(spillAt71(k,pid),null);if(typeof f==='string')try{cur=spill54Merge(cur,JSON.parse(f));}catch(_){}}
     let next=merge?merge71(cur,v):v;
@@ -169,6 +259,7 @@ async function restore71(b,mode){
     for(const [k,v] of Object.entries(rec.data||{}))if(PROJECT_KEYS.includes(k))await put(pid,k,v);
     await brain(pid,rec.brain);}
   await bodies71(b.idb,merge,failed);
+  undead73(b.data.assistantchats,...Object.values(b.others||{}).map(r=>r&&r.data&&r.data.assistantchats));
   if(store.set('projects',PROJECTS)===false)failed.push('projects');
   if(!await spill71Flush())failed.push('chats and Creations');
   return{groups:Object.keys(b.data).length,failed:[...new Set(failed)]};
@@ -308,8 +399,8 @@ function carry71(opts,err){
 function holdPartial71(x,err){if(err&&err.partial){x.partial=err.partial;x.stalled=err.stalled||'dropped';}return x;}
 /* PURE. Everything a request asks for besides its messages: two requests are the same only when this is too. */
 function same71(body){const o=Object.assign({},body);delete o.messages;delete o.input;delete o.instructions;return JSON.stringify(o);}
-/* PURE. May this answer stand in for the next identical request? Not when it was cut, went round in circles or only called a tool. */
-function keepable71(acc){return !!acc&&!acc.degenerated&&!acc.stalled&&!acc.partial&&!/^(length|loop|content_filter|error)$/.test(String(acc.finishReason||''))&&!(acc.toolCalls&&acc.toolCalls.some(Boolean));}
+/* PURE. May this answer stand in for the next identical request? Not when it was cut, stopped without saying that it was done, went round in circles or only called a tool. */
+function keepable71(acc){return !!acc&&!acc.degenerated&&!acc.stalled&&!acc.partial&&!(acc.open73&&!acc.finishReason)&&!/^(length|loop|content_filter|error)$/.test(String(acc.finishReason||''))&&!(acc.toolCalls&&acc.toolCalls.some(Boolean));}
 
 /* ── updates ── */
 /* PURE. What tells one served copy of the page from another, without reading it. */

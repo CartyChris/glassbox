@@ -4,7 +4,7 @@ const ok=(n,c,x)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify
   const idb=newIdb();let w=await boot(f,{idb});const E=c=>w.eval(c);
   ok('idb mode',E('IDB.mode')==='idb'&&E('SPILL54.ok')===true,[E('IDB.mode'),E('SPILL54.ok')]);
   // studio history
-  E(`go('studio');WS.files={'index.html':'<p>one</p>'};WS.entry=WS.active='index.html';wsSave();WS.files['index.html']='<p>two</p>';wsSave();`);for(let i=0;i<40&&!((await E('sv71List()'))||[]).length;i++)await sleep(100);await sleep(150);
+  E(`go('studio');WS.files={'index.html':'<p>one</p>'};WS.entry=WS.active='index.html';wsSave();WS.files['index.html']='<p>two</p>';wsSave();`);for(let i=0;i<60&&((await E('sv71List()'))||[]).length<2;i++)await sleep(100);
   let L=await E('sv71List()');ok('a version per outside change',L.length>=2&&L[0].files['index.html']==='<p>one</p>',L.map(v=>v.why));
   E(`document.querySelector('#st-history71').click()`);await sleep(100);
   ok('history shows',E(`document.querySelectorAll('#st-hist71 .sv71').length`)>=2,E(`document.querySelector('#st-hist71').innerHTML`).slice(0,300));

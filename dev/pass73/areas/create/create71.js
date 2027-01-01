@@ -21,7 +21,10 @@ function as71Blob(url){
   return new Blob([u],{type});
 }
 const as71Body=b=>b&&(b.dataUrl||b.svg)||'';
-function as71Save(rec,body){const d=as71Body(body);if(!d)return toast('That file is missing from this browser',2600);downloadBlob(as71Name(rec&&rec.name,d),as71Blob(d));}
+const as71Far=d=>/^(https?|blob):/i.test(d);   // some models answer with a picture's address instead of the picture
+function as71Save(rec,body){const d=as71Body(body);if(!d)return toast('That file is missing from this browser',2600);
+  if(as71Far(d)){const a=document.createElement('a');a.href=d;a.target='_blank';a.rel='noopener';a.download=String(rec&&rec.name||'picture');a.click();return;}
+  downloadBlob(as71Name(rec&&rec.name,d),as71Blob(d));}
 
 /* ── what was typed stays typed: changing a panel or a model used to empty the box ── */
 const DRAFT71_IDS=['gen-prompt','gen-seed','gen-vprompt','slop-in','ds-skinbrief','ds-skinmodel','ds-cfwf','ds-cfseed'];
@@ -49,6 +52,8 @@ function full71Off(el){
   (el?[el]:[...document.querySelectorAll('.full71')]).forEach(e=>{e.classList.remove('full71');e.querySelectorAll('.full71x').forEach(x=>x.remove());});
   document.documentElement.classList.remove('has-full71');
 }
+/* The tab bar is hidden while something fills the screen. When that something is rebuilt or left, the bar has to come back. */
+function full71Tidy(){if(document.documentElement.classList.contains('has-full71')&&!document.querySelector('.full71'))full71Off();}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.full71'))full71Off();});
 
 /* ═══ Studio's editor ═══ */
@@ -153,13 +158,15 @@ function se71Place(x){
 function se71Doc(h){SE71.doc=h;SE71.lines=null;SE71.seen.clear();return h;}
 const se71Tag=w=>w?` <button type="button" class="btn ghost small" data-go71="${esc(w.file)}" data-ln71="${+w.line}">Go to line ${+w.line}</button>`:'';
 
+/* PURE. A text field ends every line with \n. Steps measured on a Windows file (\r\n) took letters away when they were redone. */
+const se71Lf=t=>{const s=String(t==null?'':t);return s.includes('\r')?s.replace(/\r\n?/g,'\n'):s;};
 /* Shows the open file without disturbing it: the caret, the scroll and the steps stay with each file. */
 function se71Show(){
-  const ta=$('#st-editor');if(!ta)return;const f=WS.active,t=String(WS.files[f]==null?'':WS.files[f]),same=SE71.ws===WS.files;
+  const ta=$('#st-editor');if(!ta)return;const f=WS.active,t=se71Lf(WS.files[f]),same=SE71.ws===WS.files;
   if(SE71.ws&&SE71.hist[SE71.file])Object.assign(SE71.hist[SE71.file],{text:SE71.text,s:ta.selectionStart,e:ta.selectionEnd,top:ta.scrollTop});
-  if(!same){for(const k of Object.keys(SE71.hist))if(SE71.hist[k].text!==WS.files[k])delete SE71.hist[k];SE71.ws=WS.files;}
+  if(!same){for(const k of Object.keys(SE71.hist))if(WS.files[k]==null||SE71.hist[k].text!==se71Lf(WS.files[k]))delete SE71.hist[k];SE71.ws=WS.files;}
   const was=SE71.file;SE71.file=f;const h=se71Hist();
-  if((h.done.length||h.undone.length)&&h.text!==t){const d=ud71Diff(h.text,t);if(d){h.t=0;ud71Push(h,d,0);}}
+  if((h.done.length||h.undone.length||(same&&was===f))&&h.text!==t){const d=ud71Diff(h.text,t);if(d){h.t=0;ud71Push(h,d,0);}}
   h.text=SE71.text=t;
   if(ta.value!==t||was!==f){
     const s=Math.min(h.s,t.length),e=Math.min(h.e,t.length);
@@ -233,7 +240,7 @@ function se71Key(e){
   if(mod&&!e.altKey){
     if(k==='z'){e.preventDefault();se71Undo(e.shiftKey);}
     else if(k==='y'&&!e.metaKey){e.preventDefault();se71Undo(true);}
-    else if(k==='f'){e.preventDefault();se71Find(true);}
+    else if(k==='f'&&!e.shiftKey){e.preventDefault();se71Find(true);}   // with Shift it is the app's own full screen
     else if(k==='g'){e.preventDefault();se71Next(e.shiftKey?-1:1);}
     return;
   }
@@ -260,7 +267,7 @@ function se71Find(open){
 function se71Count(){
   const ta=$('#st-editor'),{q,cs}=se71Q(),hits=se71Finds(ta.value,q,cs),i=hits.findIndex(h=>h.s===ta.selectionStart&&h.e===ta.selectionEnd);
   text44($('#sf71-n'),!q?'':!hits.length?'Not in this file':i<0?hits.length+(hits.length===1?' match':' matches'):(i+1)+' of '+hits.length);
-  const o=!q?[]:Object.keys(WS.files).filter(f=>f!==WS.active).map(f=>[f,se71Finds(String(WS.files[f]),q,cs)]).filter(x=>x[1].length);
+  const o=!q?[]:Object.keys(WS.files).filter(f=>f!==WS.active).map(f=>[f,se71Finds(se71Lf(WS.files[f]),q,cs)]).filter(x=>x[1].length);
   $('#sf71-else').innerHTML=o.length?'<span class="mini">Also in</span> '+o.slice(0,12).map(([f,h])=>`<button type="button" class="btn ghost small" data-sf71="${esc(f)}" data-at71="${h[0].s}">${esc(f)} (${h.length})</button>`).join(' '):'';
   return hits;
 }
@@ -293,8 +300,12 @@ async function se71Add(list){
 }
 /* A fix may bring back only the files it changed; the others stay. An answer that was cut off changes nothing. */
 function se71Merge(now,files,entry){
+  /* an answer without file names reads as index.html; in a project whose page has another name it is that page */
+  const k=Object.keys(files);if(k.length===1&&k[0]==='index.html'&&now['index.html']==null&&/\.html?$/i.test(entry||''))files={[entry]:files[k[0]]};
   const all=Object.assign({},now,files);return{files:all,entry:all[entry]!=null?entry:pickEntry(all)};
 }
+/* PURE. Is there anything in an answer to put into the project? Words alone ("I cannot do that") read as an index.html. */
+function se71Usable(files){const k=Object.keys(files||{});return !!k.length&&!(k.length===1&&k[0]==='index.html'&&!/<[a-z!]/i.test(files[k[0]]));}
 function se71Boot(){
   const ta=$('#st-editor');if(!ta)return;const on=(id,f)=>{const b=$(id);if(b)b.onclick=f;};
   ta.addEventListener('input',se71Input);ta.addEventListener('keydown',se71Key);
@@ -365,15 +376,17 @@ function pt71Canvas(){
   PT71.el=at;DSP_CTX=at.getContext('2d',{willReadFrequently:true});pt71Blank();pt71Bind(at);PT71.ready=pt71Load();return at;
 }
 async function pt71Load(){
-  const v=await IDB.get(PT71_KEY,null);if(!v||!v.png)return false;
+  let v;try{v=await IDB.getStrict(PT71_KEY);}
+  catch(_){PT71.blind=true;toast('Your last painting could not be read just now, so nothing is saved over it. Reload the page to try again.',7000);return false;}
+  if(!v||!v.png)return false;
   const im=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=v.png;});if(!im)return false;
   const k=document.createElement('canvas');k.width=v.w||im.width;k.height=v.h||im.height;k.getContext('2d').drawImage(im,0,0);
-  if(PT71.touched){DSP_UNDO.unshift(k);return true;}                               // drawn on before it arrived: the old one is one undo away
+  if(PT71.touched){DSP_UNDO.unshift(k);if(DSP_DRAW)DSP_DRAW.was.undo.unshift(k);return true;}                               // drawn on before it arrived: the old one is one undo away
   pt71Put(k);clearTimeout(PT71.t);PT71.t=0;PT71.touched=false;return true;
 }
 function pt71Dirty(){PT71.touched=true;clearTimeout(PT71.t);PT71.t=setTimeout(pt71Save,700);}
 async function pt71Save(){
-  clearTimeout(PT71.t);PT71.t=0;const c=PT71.el;if(!c||DSP_DRAW){if(DSP_DRAW)pt71Dirty();return;}
+  clearTimeout(PT71.t);PT71.t=0;const c=PT71.el;if(PT71.blind)return false;if(!c||DSP_DRAW){if(DSP_DRAW)pt71Dirty();return;}
   const w=c.width,h=c.height;
   const png=c.toBlob?await new Promise(r=>c.toBlob(b=>{if(!b)return r('');const f=new FileReader();f.onload=()=>r(String(f.result));f.onerror=()=>r('');f.readAsDataURL(b);},'image/png')):c.toDataURL('image/png');
   const ok=png&&await IDB.set(PT71_KEY,{v:1,w,h,png,ts:nowISO()})!==false;
@@ -390,8 +403,8 @@ function pt71Size(v){
 /* ── one stroke ── A see-through line is drawn solid on its own sheet and laid over the picture once. Drawing it straight
    onto the picture made it darker wherever it was redrawn, so 30% opacity came out nearly solid. */
 function pt71Begin(ev,p){
-  const c=PT71.el,free=DSP.tool==='brush'||DSP.tool==='eraser';dspSnapshot();
-  DSP_DRAW={id:ev.pointerId,type:ev.pointerType||'mouse',at:Date.now(),len:0,free,from:p,last:p,mid:p,w:pt71Width(DSP.size,ev.pointerType,ev.pressure),base:DSP_UNDO[DSP_UNDO.length-1],alpha:DSP.alpha,ctx:DSP_CTX};
+  const c=PT71.el,free=DSP.tool==='brush'||DSP.tool==='eraser',was={undo:DSP_UNDO.slice(),redo:DSP_REDO.slice()};dspSnapshot();
+  DSP_DRAW={id:ev.pointerId,type:ev.pointerType||'mouse',at:Date.now(),len:0,free,from:p,last:p,mid:p,w:pt71Width(DSP.size,ev.pointerType,ev.pressure),base:DSP_UNDO[DSP_UNDO.length-1],alpha:DSP.alpha,ctx:DSP_CTX,was};
   const s=DSP_DRAW;
   if(free&&s.alpha<1){const b=PT71.buf||(PT71.buf=document.createElement('canvas'));b.width=c.width;b.height=c.height;s.ctx=b.getContext('2d');s.sheet=b;}
   if(!free)return;
@@ -420,9 +433,11 @@ function pt71Lay(){
 function pt71End(){
   const s=DSP_DRAW;if(!s)return;
   if(s.free&&s.len){const g=s.ctx;g.lineWidth=s.w;g.beginPath();g.moveTo(s.mid.x,s.mid.y);g.lineTo(s.last.x,s.last.y);g.stroke();}
-  pt71Lay();DSP_DRAW=null;if(!s.free&&!s.to)DSP_UNDO.pop();pt71Dirty();
+  pt71Lay();DSP_DRAW=null;if(!s.free&&!s.to)pt71Steps(s);pt71Dirty();
 }
-function pt71Drop(){const s=DSP_DRAW;if(!s)return;DSP_DRAW=null;DSP_UNDO.pop();pt71Put(s.base);}
+/* A touch that drew nothing leaves Undo and Redo as they were. The first finger of a two-finger tap used to empty Redo. */
+function pt71Steps(s){DSP_UNDO.splice(0,DSP_UNDO.length,...s.was.undo);DSP_REDO.splice(0,DSP_REDO.length,...s.was.redo);}
+function pt71Drop(){const s=DSP_DRAW;if(!s)return;DSP_DRAW=null;pt71Steps(s);pt71Put(s.base);}
 function pt71Down(ev){
   if(ev.pointerType==='mouse'&&ev.button>0)return;
   const now=Date.now(),act=pt71Take(DSP_DRAW,ev.pointerType,PT71.pen,now);if(ev.pointerType==='pen')PT71.pen=now;
@@ -595,7 +610,7 @@ function as71Fresh(area){(AS71.urls[area]||[]).forEach(u=>{try{URL.revokeObjectU
 async function as71Load(el){
   if(!el||el._l71)return;el._l71=true;const area=el.dataset.area71,b=await (area==='gen'?genAssetBody:assetBody)(el.dataset.th71),d=as71Body(b);
   if(!d){el.textContent='Missing';el.classList.add('gone71');return;}
-  const u=URL.createObjectURL(as71Blob(d));(AS71.urls[area]=AS71.urls[area]||[]).push(u);
+  const far=as71Far(d),u=far?d:URL.createObjectURL(as71Blob(d));if(!far)(AS71.urls[area]=AS71.urls[area]||[]).push(u);
   const v=/^data:video/i.test(d),m=document.createElement(v?'video':'img');if(v){m.controls=true;m.playsInline=true;m.preload='metadata';}else m.alt=el.dataset.name71||'';
   if(/^data:(audio|model|application)/i.test(d)){el.textContent='No preview';return;}
   m.src=u;el.textContent='';el.appendChild(m);
@@ -715,6 +730,8 @@ async function gen71Check(j){
   genJobUpdate(j.id,{state:'ready',ended:Date.now(),urls:s.urls.filter(u=>!/^data:/.test(u)),miss:0,note:''});
   if(via==='gemini')await gen71Keep(j);else toast('Your film is ready. Open Create Studio, Video, to save it.',4600);
 }
+/* PURE. An order that was being sent when the page closed: nothing will ever answer it, and it had no Remove button. */
+const gen71Lost=j=>!j.op&&/^(submitting|queued|running)$/.test(j.state||'')&&Date.now()-(j.started||0)>600000;
 const gen71Open=()=>GEN_JOBS.filter(j=>j.op&&j.state==='running');
 /* Looks every ten seconds while a film is being made and the page is in view, less often when the provider does not answer. */
 function gen71Tick(){
@@ -812,5 +829,6 @@ function lx71Assets(assets){
 }
 
 document.addEventListener('input',e=>{const id=e.target&&e.target.id;if(id&&DRAFT71_IDS.includes(id))draft71Set(id,e.target.value);});
-addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{if(GEN_JOBS.some(j=>j.state==='saving'))GEN_JOBS.forEach(j=>{if(j.state==='saving')j.state=(j.urls||[]).length?'ready':'failed';});gen71Tick();},6000);});
+addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{GEN_JOBS.forEach(j=>{if(/^(saving|ready)$/.test(j.state)&&!GEN71.here[j.id])j.state=(j.urls||[]).length?'ready':j.op?'running':'failed';});   /* a film that came back as bytes is asked for again: it is paid for, and the provider keeps it two days */
+  GEN_JOBS.filter(gen71Lost).forEach(j=>genJobUpdate(j.id,{state:'failed',ended:Date.now(),error:'the page was closed before the provider confirmed it. Look on its own site before you ask again'}));gen71Jobs();gen71Tick();},6000);});
 

@@ -41,6 +41,11 @@ function ed3Kit71(THREE,E){
     if(wire)E.top().forEach(r=>r.traverse(o=>[].concat(o.isMesh&&o.material||[]).forEach(m=>{if(m.wireframe===false){m.wireframe=true;put.push(m);}})));
     try{E.renderer.render(scene,camera);}finally{put.forEach(m=>{m.wireframe=false;});}
   }
+  /* Up to pass 72 the Wireframe switch was written into every material and saved. Switching it off still takes that away. */
+  function unwire(){
+    const all=new Set();E.top().forEach(r=>r.traverse(o=>[].concat(o.isMesh&&o.material||[]).forEach(m=>{if(typeof m.wireframe==='boolean')all.add(m);})));
+    const l=[...all];if(l.length&&l.every(m=>m.wireframe))E.exec({do(){l.forEach(m=>{m.wireframe=false;});},undo(){l.forEach(m=>{m.wireframe=true;});}});
+  }
   /* a picture of the scene without the editor's handles on it */
   function shot(){
     const off=[HELPERS,E.tcHelper,E.box].filter(o=>o.visible);off.forEach(o=>{o.visible=false;});
@@ -155,9 +160,10 @@ function ed3Kit71(THREE,E){
   }
   function ungroup(o){
     const kids=[...o.children],par=o.parent;if(!kids.length||o.geometry||!par)return E.post('err','only a group can be taken apart');
-    const was=kids.map(pose);
-    E.exec({do(){kids.forEach(k=>par.attach(k));par.remove(o);E.select(kids[0]);},
-      undo(){par.add(o);kids.forEach((k,i)=>{o.add(k);posed(k,was[i]);});E.select(o);}});
+    /* a name that starts with "__" is the editor's own: out of its group such a part was in no list and in no export */
+    const was=kids.map(pose),names=kids.map(k=>k.name);
+    E.exec({do(){kids.forEach(k=>{par.attach(k);if(/^__/.test(k.name))k.name=k.name.replace(/^[_\s]+/,'')||'Part';});par.remove(o);E.select(kids[0]);},
+      undo(){par.add(o);kids.forEach((k,i)=>{o.add(k);posed(k,was[i]);k.name=names[i];});E.select(o);}});
   }
   function view(a){
     const b=new THREE.Box3();E.top().forEach(o=>{if(o.visible)b.expandByObject(o);});
@@ -226,7 +232,7 @@ function ed3Kit71(THREE,E){
     wake();const o=E.sel();
     if(c==='bg')look({b:a.color?new THREE.Color(a.color):null,f:scene.fog},a);
     else if(c==='fog')look({b:scene.background,f:a.on?new THREE.Fog(a.color||0x11151f,a.near||5,a.far||40):null},a);
-    else if(c==='wire')wire=!!a.on;
+    else if(c==='wire'){wire=!!a.on;if(!wire)unwire();}
     else if(c==='p3dMesh'){const r=tris();
       if(a.id)E.post('tris69',Object.assign({id:a.id},r));else E.post('p3dmesh',r.tris||r);}
     else if(c==='exportGLTF')gltf(false);
@@ -403,14 +409,16 @@ function a3dFatal71(m){return /HTTP (400|401|403|404|410|422)\b/.test(String(m||
 const a3dStopped71=()=>Object.assign(new Error('stopped waiting. The model is still being made; collect it below when you like'),{stop71:true});
 /* The surface pass. If it fails, the shape that is already paid for is kept. */
 async function a3dTexture71(P,spec,id1,geo,seen){
+  let id2='';
   try{
     a3dStatus('The shape is done. Starting the surface pass…',58);
     const s2=P.submit(spec,'refine',id1),r2=await a3dCall(P.id,s2.path,{method:'POST',body:JSON.stringify(s2.body)});
-    const id2=(r2&&(r2.result||r2.id||r2.task_id))||'';if(!id2)throw new Error('the provider gave no task for it');
+    id2=(r2&&(r2.result||r2.id||r2.task_id))||'';if(!id2)throw new Error('the provider gave no task for it');
     seen(id2);a3dJob71({id:id2,shape:id1,stage:'texture',provider:P.id,spec,ts:nowISO()});
     return await a3dPoll(P,id2,'texture',60,95);
   }catch(e){
-    if(e.stop71)throw e;
+    /* the surface may still be on its way (an hour went by, the key was changed): the order is kept, so it can be collected */
+    if(e.stop71||(id2&&!e.final71))throw e;
     toast('The surface pass did not work ('+String(e.message||e).slice(0,120)+'). The plain shape was kept.',7000);return geo;
   }
 }

@@ -10,3 +10,4 @@
   {id:'long-chat-draws-all',export:'chFrom71',why:'a long chat freezes a phone',broken:()=>()=>0},
   {id:'import-pushes-out',export:'chJoin71',why:'importing an old file deletes newer history',broken:()=>(a,b,n)=>(b||[]).concat(a||[]).slice(0,n)},
   {id:'search-field-names',export:'chText71',why:'searching History matches everything',broken:()=>x=>JSON.stringify(x)},
+  {id:'turn-follows-the-screen',export:'chCfg71',why:'a turn of a chat on this device is finished by the cloud model of the chat opened meanwhile',broken:()=>()=>window.__gb.asstCfg()},

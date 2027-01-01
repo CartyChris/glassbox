@@ -11,3 +11,6 @@
   {id:'refusal-says-nothing',export:'httpSays71',why:'a refusal is a number and no way forward',broken:()=>s=>'HTTP '+s},
   {id:'dropped-answer-lost',export:'dropped71',why:'a tunnel throws away the half that had arrived',broken:()=>()=>null},
   {id:'update-check-blind',export:'mark71',why:'every return to the app downloads the whole page again',broken:()=>()=>''},
+  {id:'older-build-cuts-chats',export:'back73',why:'one message sent in an older build throws away every chat after the sixtieth',broken:()=>n=>n},
+  {id:'settings-button-rolls-back-work',export:'setting73',why:'the button that puts settings back also puts back last week\'s chats',broken:()=>()=>true},
+  {id:'limit-cuts-what-is-here',export:'keepMax71',why:'a start without the database cuts the chat list to sixty',broken:()=>k=>k==='creations'?200:60},

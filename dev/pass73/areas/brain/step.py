@@ -31,6 +31,11 @@ line("  const usedDocs=pickedDocs;\n","  const usedDocs=pickedDocs;brain71Used(u
 body("function brainFind(q,limit){","async function brainAsk(q,opts){","/* pass 71: words, not pieces of words; two-letter words, accents, endings and other alphabets; rare words first. */\nfunction brainFind(q,limit){return find71Notes(q,brainLive(),limit);}\n")
 line("    /* An answered question is brain activity too,","    brain71Used(hits.map(h=>h.doc.name),q);\n    /* An answered question is brain activity too,")
 
+# a restored Brain is the one in memory too: the next save merged the old one back into it
+line("    if(!bok)failed.push('brain');\n  }\n","    if(!bok)failed.push('brain');else await brainLoad();\n  }\n")
+if "  await brain(home,b.brain);\n" in s:line("  await brain(home,b.brain);\n","  await brain(home,b.brain);if(b.brain&&home===ACTIVE_PROJECT)await brainLoad();\n")
+line("  try{IDB.set(brainKey(pid),null);}catch(e){}","  try{IDB.set(brainKey(pid),null);IDB.set('brainbin71::'+pid,null);IDB.set('brainmore71::'+pid,null);}catch(e){}")
+if "|ed3-scene69(-at)?)$/;" in s:line("|ed3-scene69(-at)?)$/;","|office-drafts71|writer-versions71|ed3-scene69(-at)?)$/;")   # what Office keeps goes into a backup
 # ── import
 line("      if(m)meta[m[1].toLowerCase()]=m[2].trim();});\n    body=body.slice(fm[0].length);",
      "      if(m)meta[m[1].toLowerCase()]=m[2].trim().replace(/^(['\"])([\\s\\S]*)\\1$/,'$2');});\n    {const l=/^tags:[ \\t]*\\r?\\n((?:[ \\t]*-[ \\t]*.+(?:\\r?\\n|$))+)/im.exec(fm[1]);if(l)meta.tags=l[1].split(/\\r?\\n/).map(t=>t.replace(/^\\s*-\\s*/,'').trim().replace(/^['\"]|['\"]$/g,'').replace(/\\s+/g,'-')).filter(Boolean).join(', ');}\n    body=body.slice(fm[0].length);")
@@ -88,7 +93,7 @@ line("""      <button class="btn ghost small" data-bview="${i}">view</button>
 body("  el.querySelectorAll('[data-bon]').forEach(c=>c.onchange=async()=>{","/* ---------- source ---------- */","""  /* pass 71: by id. The list moves while it is on screen, and a position then meant another note. */
   el.querySelectorAll('[data-bon]').forEach(c=>c.onchange=async()=>{
     const d=BRAIN.docs.find(x=>x.id===c.dataset.bon);if(!d)return renderBrainList();
-    d.on=c.checked;d.upd71=Date.now();await brainSave();renderBrainList();renderBrainStatus();});
+    d.on=c.checked;d.on71=Date.now();await brainSave();renderBrainList();renderBrainStatus();});
   el.querySelectorAll('[data-bview]').forEach(b=>b.onclick=()=>note71(b.dataset.bview));
   el.querySelectorAll('[data-bdel]').forEach(b=>b.onclick=()=>brain71Drop([b.dataset.bdel]));
 }
@@ -150,7 +155,7 @@ line("    const p=parseSkillMd(raw,$('#sk-name').value||'skill');\n    const rec
 line("    if(idx==null)SKILLS.push(rec);else SKILLS[idx]=rec;","    if(idx==null)SKILLS.push(rec);else{const i=SKILLS.indexOf(s);if(i<0)SKILLS.push(rec);else SKILLS[i]=rec;}")
 line("    d.querySelector('[data-del]').onclick=()=>{SKILLS.splice(i,1);saveSkills();renderSkills();};","    d.querySelector('[data-del]').onclick=()=>gone71(()=>SKILLS,SKILLS.indexOf(s),saveSkills,renderSkills,'skill');")
 line("    d.querySelector('[data-del]').onclick=()=>{PROMPTS.splice(i,1);savePrompts();renderPrompts();};","    d.querySelector('[data-del]').onclick=()=>gone71(()=>PROMPTS,PROMPTS.indexOf(p),savePrompts,renderPrompts,'prompt');")
-line("b.onclick=()=>{store.set('lib',store.get('lib',[]).filter(x=>x.id!==b.dataset.dl));renderLibrary();});","b.onclick=()=>{const l=store.get('lib',[]),i=l.findIndex(x=>x.id===b.dataset.dl);gone71(()=>l,i,()=>store.set('lib',l),renderLibrary,'preset');});")
+line("b.onclick=()=>{store.set('lib',store.get('lib',[]).filter(x=>x.id!==b.dataset.dl));renderLibrary();});","b.onclick=()=>{let l=store.get('lib',[]);const i=l.findIndex(x=>x.id===b.dataset.dl);gone71(()=>l=store.get('lib',[]),i,()=>store.set('lib',l),renderLibrary,'preset');});")
 line("    const files=[...e.target.files];\n    for(const f of files){\n      const txt=await f.text();","    const files=[...e.target.files],did71={new:0,updated:0,same:0};\n    for(const f of files){\n      const txt=await f.text();")
 line("      SKILLS.push({name:p.name,desc:p.desc,body:p.body||txt,on:true});\n","      if((p.body||txt).trim())did71[skill71Put({name:p.name,desc:p.desc,body:p.body||txt,on:true})]++;\n")
 line("    toast(`${files.length} skill(s) added`);","    toast([did71.new&&did71.new+(did71.new===1?' skill added':' skills added'),did71.updated&&did71.updated+' updated',did71.same&&did71.same+' already here'].filter(Boolean).join(', ')||'Those files are empty',3000);")
@@ -216,7 +221,20 @@ line("""      const rd=new FileReader();
 line("  if(pr)pr.onclick=()=>{ofwClearHits();setTimeout(()=>window.print(),60);};","  if(pr)pr.onclick=()=>{ofwClearHits();print71();};")
 line("  el.addEventListener('input',()=>{clearTimeout(saveT);saveT=setTimeout(()=>{ofwSaveDoc();ofwStats();},420);});","  el.addEventListener('input',()=>{clearTimeout(saveT);saveT=setTimeout(()=>{saveT=null;ofwSaveDoc();ofwStats();},420);});\n  addEventListener('pagehide',()=>{if(saveT){clearTimeout(saveT);saveT=null;ofwSaveDoc();}});")
 
+# a kind chosen while the model works must not receive what was made for the other one
+line("const r=await officeGenerate(OFFICE.kind,brief,","const k71=OFFICE.kind,r=await officeGenerate(k71,brief,")
+line("const r=await officeRefineDoc(OFFICE.kind,OFFICE.doc,ins,","const k71=OFFICE.kind,r=await officeRefineDoc(k71,OFFICE.doc,ins,")
+line("    OFFICE.cost=(OFFICE.cost||0)+(r.cost||0);\n    officePush(r.doc,","    if(OFFICE.kind!==k71)office71Kind(k71);\n    OFFICE.cost=(OFFICE.cost||0)+(r.cost||0);\n    officePush(r.doc,",2)
 # ── Calc
+line("    if(peek()&&peek().t==='op'&&peek().v==='^'){eat();return{k:'bin',op:'^',l,r:parsePow()};}  // right assoc","    while(peek()&&peek().t==='op'&&peek().v==='^'){eat();l={k:'bin',op:'^',l,r:parseUnary()};}   // pass 71: from the left, as Excel does: 2^3^2 is 64")
+# more than 65,536 lines of notes stopped every message in Safari, which takes no more arguments than that
+line("  const mx=a=>{const m=Math.max.apply(null,a.concat([0]));return m>0?m:1;};","  const mx=a=>{const m=a.reduce((x,y)=>y>x?y:x,0);return m>0?m:1;};")
+line("    case 'un':{const v=num(ofcEvalAst(ast.e,sheet,seen));return ast.op==='-'?-v:v;}","    case 'un':{const V=ofcEvalAst(ast.e,sheet,seen),all=calc71Each(V,0,x=>{const n=num(x);return ast.op==='-'?-n:n;});if(all)return all;const v=num(V);return ast.op==='-'?-v:v;}")
+line("      const L=ofcEvalAst(ast.l,sheet,seen),R=ofcEvalAst(ast.r,sheet,seen);\n","      const L=ofcEvalAst(ast.l,sheet,seen),R=ofcEvalAst(ast.r,sheet,seen);\n      {const all=calc71Each(L,R,(x,y)=>ofcEvalAst({k:'bin',op:ast.op,l:{k:'num',v:x},r:{k:'num',v:y}},sheet,seen));if(all)return all;}\n")
+# a sheet can be deleted now: Undo went by position and wrote the deleted sheet's cells over the sheet that took its place
+line("  return{b:b.id,s:b.active,sel:OFC.sel,rows","  return{b:b.id,s:b.active,sh71:sh,sel:OFC.sel,rows")
+line("  OFC.active=b.id;\n  b.active=Math.min(snap.s,b.sheets.length-1);\n","  const at71=b.sheets.indexOf(snap.sh71);if(at71<0)return false;   /* pass 71: that sheet was deleted */\n  OFC.active=b.id;\n  b.active=at71;\n")
+line("toast('That edit belonged to a workbook that is gone',2600);","toast('That edit belonged to a sheet or workbook that is gone',2600);",2)
 line("||v==='#NAME?'||v==='#DIV/0!';}","||v==='#NAME?'||v==='#DIV/0!'||v==='#N/A';}")
 line("    if(/[A-Za-z_$]/.test(ch)){\n      let j=i;while","    {const x=calc71Sheet(s,i);if(x){out.push(x.tok);i=x.to;continue;}}\n    if(/[A-Za-z_$]/.test(ch)){\n      let j=i;while")
 line("    if(t.t==='ref'){p++;return{k:'ref',v:t.v};}\n    if(t.t==='range'){p++;return{k:'range',a:t.a,b:t.b};}","    if(t.t==='ref'){p++;return{k:'ref',v:t.v,sh:t.sh};}\n    if(t.t==='range'){p++;return{k:'range',a:t.a,b:t.b,sh:t.sh};}")

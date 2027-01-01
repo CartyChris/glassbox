@@ -46,10 +46,11 @@ sub("  if(s){s.focus();s.oninput=()=>{", "  if(s){if(!matchMedia('(pointer:coars
 sub('<input class="wos-in" data-wsearch placeholder="Search apps…" autofocus>', '<input class="wos-in" data-wsearch type="search" placeholder="Search apps" aria-label="Search apps">')
 before("  wosFillFolders();\n}\n/* srcdoc is written after render", "  wos71Fill();\n")
 
+sub("  return /<head[^>]*>/i.test(s)?s.replace(/<head[^>]*>/i,m=>m+PLAY56_TAG):PLAY56_TAG+s;", "  return /<head(?:\\s[^>]*)?>/i.test(s)?s.replace(/<head(?:\\s[^>]*)?>/i,m=>m+PLAY56_TAG):PLAY56_TAG+s;")
 # frames: storage of their own, games with touch
 sub("    f.srcdoc=play56Doc(wosGameSrc(f.dataset.wgame));\n", "    wos71Game(f);\n")
 sub("    if(a&&a.url){f.src=a.url;continue;}", "    if(a&&a.url){f.src=wos71Url(a.url)||'about:blank';continue;}")
-sub("    f.srcdoc=play56Doc(html)||'<!doctype html>", "    f.srcdoc=wos71Doc(html,await wos71Data(id))||'<!doctype html>")
+sub("    f.srcdoc=play56Doc(html)||'<!doctype html>", "    f.srcdoc=wos71Doc(html,await wos71Fresh(id))||'<!doctype html>")
 sub("  if(app.kind==='project')return wosFolderView(app);\n  if(app.kind==='single'||app.kind==='link')\n", "  if(app.kind==='project')return w&&w.run71?wos71RunView(app,w):wosFolderView(app);\n  if(app.kind==='link')return wos71LinkView(app);\n  if(app.kind==='single')\n")
 i = s.index("      const a=wosApp(el.dataset.wrun);if(!a)return;"); j = s.index("    if((el=g('data-wtostudio'))){", i)
 s = s[:i] + "      const a=wosApp(el.dataset.wrun);if(!a)return;\n      const w=wosOpen(a.id);w.run71=true;saveWos();wosRender();   /* pass 71: a state of the window, so it survives a redraw and a reload */\n      return;}\n" + s[j:]
@@ -157,6 +158,10 @@ before(CASES, r"""  add({id:'webos-windows-within-reach',sub:'webos',uses:['wos7
       return [i>0&&i<d.indexOf('<title>'),/localStorage/.test(d),d.includes('<\/script>1'),JSON.stringify(m),JSON.stringify(g.wos71Apply(m,{k:'a',del:1})),JSON.stringify(g.wos71Apply(m,{clear:1}))].join('|');},
     expect:v=>v==='true|true|false|{"a":"1","b":"2"}|{"b":"2"}|{}',
     antiWhat:'and an app cannot keep more than its share',anti:()=>g.wos71Apply({},{k:'a',v:'x'.repeat(2000001)}),antiExpect:v=>v===null});
+  add({id:'webos-storage-comes-first',sub:'webos',uses:['wos71Doc'],
+    what:'an app without a head of its own, but with a header, still finds its storage before its first script',
+    run:()=>{const d=g.wos71Doc('<script>first()<\/script><header>x</header>',{});return d.indexOf('data-gb-ls71')>=0&&d.indexOf('data-gb-ls71')<d.indexOf('first()');},expect:v=>v===true,
+    antiWhat:'and it is put in once',anti:()=>g.wos71Doc(g.wos71Doc('<p>a</p>',{}),{}).split('<script data-gb-ls71>').length-1,antiExpect:v=>v===1});
   add({id:'webos-calculator-adds-up',sub:'webos',uses:['wos71Key'],
     what:'the calculator does long sums, brackets and the usual order, and starts again after an answer',
     run:()=>['2+3+4=','2×(3+4)=','2+3×4=','7−10=','0.1+0.2=','9÷0=','1+1=5','(2+3'].map(k=>{const s=[...k].reduce((x,c)=>g.wos71Key(x,c),{e:''});return s.say||s.e;}).join('|'),

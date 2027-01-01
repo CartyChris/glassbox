@@ -54,3 +54,15 @@
   add({id:'launcher-zip-has-the-pictures',sub:'launcher',uses:['lx71Assets'],
     what:'a project exported as a .zip has its pictures, byte for byte',run:()=>{const r=g.lx71Assets({'img/a.png':'data:image/png;base64,iVBORw==','b.png':'https://x/b.png'});return [...(r.files['img/a.png']||[])].join()+'|'+r.linked;},expect:v=>v==='137,80,78,71|1',
     antiWhat:'and nothing is made up when there are none',anti:()=>Object.keys(g.lx71Assets({}).files).length,antiExpect:v=>v===0});
+  add({id:'windows-file-undo-redo',sub:'studio',uses:['se71Lf','ud71Diff','ud71Put'],
+    what:'undo and redo in a file with Windows line ends give back every letter',
+    run:()=>{const a=g.se71Lf('a\r\nb\r\ncdefgh'),b='a\nbX\ncdefgh',op=g.ud71Diff(a,b),back=g.ud71Put(b,op,true).replace(/\r\n/g,'\n');return back+'|'+g.ud71Put(back,op,false);},expect:v=>v==='a\nb\ncdefgh|a\nbX\ncdefgh',
+    antiWhat:'and a file without them stays as it is',anti:()=>g.se71Lf('a\nb'),antiExpect:v=>v==='a\nb'});
+  add({id:'words-are-not-a-fix',sub:'studio',uses:['se71Usable','se71Merge'],
+    what:'an answer in words alone does not replace the page, and a page without a name goes to the page you have',
+    run:()=>g.se71Usable({'index.html':'I cannot do that.\n'})+'|'+JSON.stringify(g.se71Merge({'game.html':'<p>bad'},{'index.html':'<p>good'},'game.html')),expect:v=>v==='false|{"files":{"game.html":"<p>good"},"entry":"game.html"}',
+    antiWhat:'and a page or a script is used',anti:()=>g.se71Usable({'index.html':'<h1>x</h1>'})&&g.se71Usable({'a.js':'go()'}),antiExpect:v=>v===true});
+  add({id:'film-order-never-confirmed',sub:'create',uses:['gen71Lost'],
+    what:'a film order that was being sent when the page closed is not shown as being sent for ever',
+    run:()=>g.gen71Lost({state:'submitting',started:Date.now()-3600e3}),expect:v=>v===true,
+    antiWhat:'and one the provider confirmed is still waited for',anti:()=>g.gen71Lost({state:'running',op:'x',started:Date.now()-3600e3})||g.gen71Lost({state:'submitting',started:Date.now()}),antiExpect:v=>v===false});

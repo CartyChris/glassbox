@@ -88,7 +88,8 @@ self.addEventListener('fetch', e => {
   e.waitUntil(orKept.then(() => {}, () => {}));
   e.respondWith(Promise.race([
     orKept,
-    new Promise(res => setTimeout(() => kept().then(hit => { if (hit) res(hit); }, () => {}), PAGE_WAIT))
+    /* Only the page that was asked for: with nothing kept for this address, /linux on a slow line opened the app's front page. */
+    new Promise(res => setTimeout(() => caches.match(key).then(hit => { if (hit) res(hit); }, () => {}), PAGE_WAIT))
   ]));
 });
 
