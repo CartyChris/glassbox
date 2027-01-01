@@ -19,7 +19,7 @@ function cost71(acc,model,messages){
   const u=use71(acc,messages);if(!u)return null;
   const p=price71(model),c=(u.prompt_tokens||0)*p.pin+(u.completion_tokens||0)*p.pout;
   if(!acc.usage){acc.use71=u;if(!c)return null;}
-  if(c&&(p.guess||!acc.usage)){acc.costEst71=true;const s=typeof document!=='undefined'&&$('#spendpill');if(s)s.title='Session spend. Part of it is an estimate: some calls were stopped, or their provider gave no figure.';}
+  if(c&&(p.guess||!acc.usage)){acc.costEst71=true;const s=typeof document!=='undefined'&&!SPILL54.hold&&$('#spendpill');if(s)s.title='Session spend. Part of it is an estimate: some calls were stopped, or their provider gave no figure.';}
   return c;
 }
 /* A call that broke or was stopped: what had already been written is paid for, so it is counted, once. */
