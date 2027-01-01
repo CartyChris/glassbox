@@ -36,7 +36,7 @@ The theme work of pass 71 went live inside pass 72. This pass adds what was left
 | Restoring a backup left the painting and the investigations out, and Replace brought old chats back in a project that was put away (found by the review of the pull request) | `backup-comes-back`, core |
 
 ## Numbers
-APP_BUILD `53b993bb8cd50241`. Everything below ran in jsdom, on this page.
+APP_BUILD `4bb07f7285cf1dae`. Everything below ran in jsdom, on this page.
 
 | Check | Result |
 |---|---|
@@ -47,6 +47,12 @@ APP_BUILD `53b993bb8cd50241`. Everything below ran in jsdom, on this page.
 | A full profile, 72 to 73, back to 72, forward again | every item there |
 | Contrast, 86 looks, every tab, pressed and hover states, 4.5:1 (on the build before the last fix, which changed no look) | 2 left, both `#jvs-core` at 4.46, a decoration. Pass 70 had 308,772 below 3:1 |
 | WebOS contrast, 29 themes, light and dark | 11,622 before, 0 after |
+
+## After the merge
+Opened live in a real browser: it loads, and the self-test passes 784 of 785 there. The one failure, `light-tinted-buttons-readable`, was the test's own: it
+measured the app's light look through whatever look was worn, so 41 of 86 looks got "the health check found something" after the update. It now measures
+without the worn look (`stock73`). `pw/looks73.cjs` runs the self-test in every look; run it before a release. The self-test also no longer marks the
+session's spend as an estimate.
 
 ## Nothing missing
 `node dev/pass73/pw/preserve73.cjs <pass-72 page> GlassBox.html` compares ids, functions, top-level names, hooks, storage keys, exports, cases, sabotages,

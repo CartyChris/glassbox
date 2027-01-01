@@ -34007,6 +34007,12 @@ function skinSnapshot(){
   return{ui:JSON.parse(JSON.stringify(UI)),css:SKIN.css||'',
     name:(SKIN.active&&SKIN.active.name)||'Stock',ts:nowISO()};
 }
+/* Runs fn with the app's own colours, whatever look is worn, and puts the look back exactly. For the self-test. */
+function stock73(fn){
+  const de=document.documentElement,el=document.getElementById('gb-skin'),style=de.getAttribute('style'),css=el&&el.textContent;
+  try{de.removeAttribute('style');if(el)el.textContent='';return fn();}
+  finally{if(style!=null)de.setAttribute('style',style);if(el)el.textContent=css;}
+}
 function skinCssEl(){
   let el=document.getElementById('gb-skin');
   if(!el){el=document.createElement('style');el.id='gb-skin';document.head.appendChild(el);}
@@ -35978,12 +35984,12 @@ function gauntletCases(g){
     what:'in the light theme a secondary (tinted) button keeps dark accent text, not white on a pale tint',
     run:()=>{const de=document.documentElement,keep=de.getAttribute('data-theme');const b=document.createElement('button');
       b.className='btn small';b.textContent='x';document.body.appendChild(b);
-      try{de.setAttribute('data-theme','light');return getComputedStyle(b).color;}finally{b.remove();de.setAttribute('data-theme',keep||'dark');}},
+      try{de.setAttribute('data-theme','light');return stock73(()=>getComputedStyle(b).color);}finally{b.remove();de.setAttribute('data-theme',keep||'dark');}},
     expect:v=>v!=='rgb(255, 255, 255)'&&/^rgb/.test(v),
     antiWhat:'and the primary button in the light theme is white on solid blue',
     anti:()=>{const de=document.documentElement,keep=de.getAttribute('data-theme');const b=document.createElement('button');
       b.className='btn';b.textContent='x';document.body.appendChild(b);
-      try{de.setAttribute('data-theme','light');return getComputedStyle(b).color;}finally{b.remove();de.setAttribute('data-theme',keep||'dark');}},
+      try{de.setAttribute('data-theme','light');return stock73(()=>getComputedStyle(b).color);}finally{b.remove();de.setAttribute('data-theme',keep||'dark');}},
     antiExpect:v=>v==='rgb(255, 255, 255)'});
 
   /* ── pass 37 ── */
@@ -75473,7 +75479,7 @@ function cost71(acc,model,messages){
   const u=use71(acc,messages);if(!u)return null;
   const p=price71(model),c=(u.prompt_tokens||0)*p.pin+(u.completion_tokens||0)*p.pout;
   if(!acc.usage){acc.use71=u;if(!c)return null;}
-  if(c&&(p.guess||!acc.usage)){acc.costEst71=true;const s=typeof document!=='undefined'&&$('#spendpill');if(s)s.title='Session spend. Part of it is an estimate: some calls were stopped, or their provider gave no figure.';}
+  if(c&&(p.guess||!acc.usage)){acc.costEst71=true;const s=typeof document!=='undefined'&&!SPILL54.hold&&$('#spendpill');if(s)s.title='Session spend. Part of it is an estimate: some calls were stopped, or their provider gave no figure.';}
   return c;
 }
 /* A call that broke or was stopped: what had already been written is paid for, so it is counted, once. */
@@ -94407,7 +94413,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='53b993bb8cd50241';
+const APP_BUILD='4bb07f7285cf1dae';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
