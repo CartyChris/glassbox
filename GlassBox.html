@@ -37590,6 +37590,10 @@ function gauntletCases(g){
     what:'the workspace backup, which says it is everything you made, includes your chats, runs and artifacts',
     run:()=>['assistantchats','runs','artlib','assetIndex','genAssets'].every(k=>g.BACKUP71.includes(k)),expect:v=>v===true,
     antiWhat:'and never a key or a setting that can hold one',anti:()=>g.BACKUP71.some(k=>/key|secret|token|settings|conn|provider/i.test(k)),antiExpect:v=>v===false});
+  add({id:'backup-comes-back',sub:'storage',uses:['BODY71'],
+    what:'the painting, the 3D scene, Studio history, pictures and investigations a backup holds are all accepted when it is restored',
+    run:()=>['paint71','ed3-scene69','ed3-scene69-at','studio-versions71','studio-versions71:p1','artlib:a1','asset.a1','genasset.a1','eeinv.i1','rea:evidence','wosStudio71'].filter(k=>!g.BODY71.test(k)).join(),expect:v=>v==='',
+    antiWhat:'and nothing that could hold a key or change the app is',anti:()=>['key','providers','persistDir','alt54:html','spill54:runs','catalog'].filter(k=>g.BODY71.test(k)).join(),antiExpect:v=>v===''});
   add({id:'creations-limit-raised',sub:'storage',uses:['crFits69'],
     what:'with IndexedDB there is room for more creations than localStorage could hold',
     run:()=>g.crFits69(200,1,600),expect:v=>v===true,
@@ -44425,6 +44429,7 @@ const GAUNTLET_SABOTAGE=[
   {id:'studio-change-unseen',export:'sv71Change',why:'replacing a project leaves no version to go back to',broken:()=>()=>''},
   {id:'unpriced-called-free',export:'modelBilling',why:'a paid model is labelled free',broken:()=>()=>({kind:'free'})},
   {id:'sent-picture-dropped',export:'media71',why:'the picture you sent never arrives',broken:()=>()=>null},
+  {id:'backup-drops-painting',export:'BODY71',why:'a backup holds your painting and quietly leaves it out when it is restored',broken:()=>/^(wosApp:|artlib:|asset\.|genasset\.)/},
   {id:'sent-prompt-wiped',export:'goTo',why:'what you sent is wiped as the page opens',broken:()=>v=>go(v)},
   {id:'sent-palette-dropped',export:'pal71',why:'the palette you sent changes nothing',broken:()=>()=>null},
   {id:'callpath-always-ok',export:'callPathVerdict',
@@ -73800,7 +73805,7 @@ function scrub71(v,d){
     o[k]=scrub71(x,(d||0)+1);});
   return o;
 }
-const BODY71=/^(wosApp:|wosFiles:|wosData71:|a3dAsset:|lxApp:|artlib:|asset\.|genasset\.|plugin:|plug53:|att59:|print3d:)|^(specs36|tutor38|studio-versions71(:[\w-]{1,40})?|office-drafts71|writer-versions71|wosStudio71|ed3-scene69(-at)?)$/;
+const BODY71=/^(wosApp:|wosFiles:|wosData71:|a3dAsset:|lxApp:|artlib:|asset\.|genasset\.|plugin:|plug53:|att59:|print3d:)|^(specs36|tutor38|studio-versions71(:[\w-]{1,40})?|paint71|rea:evidence|eeinv\.[\w-]{1,60}|office-drafts71|writer-versions71|wosStudio71|ed3-scene69(-at)?)$/;
 /* Everything else this browser holds that a person made, and the other projects. */
 async function backupMore71(out,o){
   out.project=ACTIVE_PROJECT;
@@ -73810,7 +73815,7 @@ async function backupMore71(out,o){
   let left=0,used=JSON.stringify(out.idb).length;
   for(const k of keys){
     if(typeof k!=='string'||!BODY71.test(k)||k in out.idb)continue;
-    try{const v=await IDB.getStrict(k);if(v==null)continue;const n=JSON.stringify(v).length;if(used+n>o.max){left++;continue;}used+=n;out.idb[k]=v;}catch(_){left++;}
+    try{let v=await IDB.getStrict(k);if(v==null)continue;if(/^(rea:|eeinv\.)/.test(k))v=scrub71(v);const n=JSON.stringify(v).length;if(used+n>o.max){left++;continue;}used+=n;out.idb[k]=v;}catch(_){left++;}
   }
   if(left)out.leftOut=Math.max(out.leftOut||0,left);
   if(o.projects)await projectsOut71(out);
@@ -73861,10 +73866,13 @@ async function restore71(b,mode){
     let cur=null;try{cur=JSON.parse(localStorage.getItem(pKey(pid,k)));}catch(_){}
     if(SPILL54.keys[k]&&SPILL54.ok){const f=await IDB.get(spillAt71(k,pid),null);if(typeof f==='string')try{cur=spill54Merge(cur,JSON.parse(f));}catch(_){}}
     let next=merge?merge71(cur,v):v;
-    if(SPILL54.keys[k]&&SPILL54.ok&&Array.isArray(next)&&JSON.stringify(next).length>SPILL54.cap){
+    const long=SPILL54.keys[k]&&SPILL54.ok,far=long&&Array.isArray(next)&&(JSON.stringify(next).length>SPILL54.cap||(k==='assistantchats'&&next.length>60));
+    if(far){
       if(await IDB.set(spillAt71(k,pid),JSON.stringify(next))===false){failed.push(k);return;}
       const m=spill54Meta();m[spillId71(k,pid)]={n:next.length,at:Date.now()};spill54SetMeta(m);next=spill54Head(next,SPILL54.cap);}
-    try{localStorage.setItem(pKey(pid,k),JSON.stringify(next));}catch(_){failed.push(k);}
+    try{localStorage.setItem(pKey(pid,k),JSON.stringify(next));}catch(_){failed.push(k);return;}
+    /* the whole list fits here now: a longer one left in the database would be added back to it when that project opens */
+    if(long&&!far){if(await IDB.set(spillAt71(k,pid),null)===false){failed.push(k);return;}const m=spill54Meta();if(m[spillId71(k,pid)]){delete m[spillId71(k,pid)];spill54SetMeta(m);}}
   };
   const brain=async(pid,v)=>{if(!v||typeof v!=='object')return;
     try{const cur=merge?await IDB.getStrict(brainKey(pid)):null;if(await IDB.set(brainKey(pid),cur?merge71(cur,v):v)===false)failed.push('brain');}catch(_){failed.push('brain');}};
@@ -94399,7 +94407,7 @@ async function persistInit(){
    worker updating is NOT the same thing as the user seeing the new app: clients.claim() makes
    a new worker control the page, but the HTML already parsed keeps running until something
    reloads it. This is what lets the app notice and say so. */
-const APP_BUILD='90ffd3ef660aec43';
+const APP_BUILD='53b993bb8cd50241';
 const PWA={reg:null,state:'unknown',why:'',prompt:null,update:null,checking:false,lastCheck:0};
 
 /* ── Staying current, which is the whole problem on iOS ──────────────────────
@@ -98789,7 +98797,7 @@ stripEdges,tabEdges,traceDiff,tdAlign,tdStepKey,tdSpansFor,tdSourceList,renderRu
     skinSuspended,skinRestoreSuspended,
     SKIN_PRESETS,SKIN_SCHEMA,renderDesign,initDesign,dsHeroArt,
     inline71,sv71Change,sv71Trim,sv71List,sv71Back,sv71Note,SV71,keepMax71,spill71Swap,backup71,BACKUP71,media71,pal71,connToGen,connToDesign,studioTake71,
-    idbLost71,idb71,spillId71,spillAt71,spill71Flush,ls71,projectMove71,projectTidy71,scrub71,SKIP71,merge71,off71,restore71,restoreRead71,restoreSays71,restoreAsk71,dlArgs71,nap71,netSays71,again71,httpSays71,dropped71,carry71,same71,keepable71,mark71,wipe71,also73,back73,setting73,lsKey73,pull73,undead73,return73,lost73,
+    idbLost71,idb71,spillId71,spillAt71,spill71Flush,ls71,projectMove71,projectTidy71,scrub71,SKIP71,BODY71,merge71,off71,restore71,restoreRead71,restoreSays71,restoreAsk71,dlArgs71,nap71,netSays71,again71,httpSays71,dropped71,carry71,same71,keepable71,mark71,wipe71,also73,back73,setting73,lsKey73,pull73,undead73,return73,lost73,
     chPut71,chCut71,chLost71,chMerge71,chTrim71,chAlts71,chPick71,chAtt71Back,chDrafts71Keep,chHit71,chSnip71,chDay71,chFrom71,chSkip71,chText71,chJoin71,chBusy71,CH_RUN71,chRun71Start,chRun71End,chCfg71,
     undo71,fold71,words71,stem71,score71,find71Notes,mix71,omni71,open71,palList71,file71,brain71Fix,brain71Merge,brain71Save,brain71Load,brain71Drop,brain71Back,brain71Many,brain71Plan,import71Says,import71Read,bin71List,bin71Show,note71,asked71,notes71Mark,notes71HTML,brain71Used,piece71,bm71More,skill71Keep,skill71Put,BR71,num71,calc71Val,calc71Round,crit71,calc71Fn,calc71Each,xl71Sheets,xl71Array,brain71Unseen,calc71Sheet,rows71,delim71,ofc71Commit,ofc71Tap,ofc71Paste,ofc71Manage,ofc71Rows,OFC71,xl71Ok,xl71Formula,xl71Names,xl71Cell,xlsx71,docx71,pptx71,office71Doc,office71Kind,office71Edit,office71Boot,OFFICE71,blocks71,md71Out,clean71,ofw71Keep,ofw71List,ofw71Back,ofw71Show,print71,
     relayShare71,relayFrom71,relayTrim71,cost71,price71,limit71,fcMerge71,fcFiles71,fcNext71,fcPick71,uc71Left,hub71Keep,agent71Mend,hist71Text,relayWhy71,agent71End,

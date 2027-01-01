@@ -227,6 +227,23 @@ const mkChats=(n,p,z)=>`ACHATS=Array.from({length:${n}},(_,i)=>({id:'${p}'+i,tit
     const idb4=newIdb();w=await boot(f,{idb:idb4});w.__s=snap;await w.eval(`stateImport(JSON.parse(__s),{mode:'replace'})`);await sleep(150);ls=dumpLs(w);w.close();w=await boot(f,{idb:idb4,ls});
     ok('a state file brings back all the chats of the project it was saved in',w.eval('ACTIVE_PROJECT')===q&&w.eval('ACHATS.length')===90,[w.eval('ACTIVE_PROJECT'),w.eval('ACHATS.length')]);w.close();
   }));
+  A.push(part('replaced from a backup',async()=>{
+    const idb=newIdb();let w=await boot(f,{idb});await sleep(200);
+    const pid=w.eval(`projectCreate('Away').id`);let ls=dumpLs(w);
+    await w.eval(`IDB.set(PT71_KEY,{v:1,w:2,h:2,png:'data:image/png;base64,iVBORw0KGgo=',ts:nowISO()})`);
+    await w.eval(`IDB.set('eeinv.inv1',{schema:'EE/1',id:'inv1',title:'Case',runLog:[]})`);await w.eval(`IDB.set('rea:evidence',[{id:'e1',note:'seen'}])`);
+    w.__o=JSON.stringify([chat('new1','new')]);w.eval(`localStorage.setItem(pKey('${pid}','assistantchats'),__o)`);
+    const file=JSON.stringify(await w.eval('persistCollect()'));ok('a backup holds the painting and the investigations',/"paint71"/.test(file)&&/"eeinv\.inv1"/.test(file)&&/"rea:evidence"/.test(file));
+    /* a fresh browser gets them back */
+    const idb2=newIdb();let w2=await boot(f,{idb:idb2});w2.__f=file;await w2.eval(`persistImportZipJson(__f,'replace')`);
+    ok('a fresh browser gets the painting back',(await w2.eval('IDB.get(PT71_KEY,null)')||{}).w===2);
+    ok('and the investigations',(await w2.eval(`IDB.get('eeinv.inv1',null)`)||{}).title==='Case'&&(await w2.eval(`IDB.get('rea:evidence',[])`)).length===1);w2.close();
+    /* the project that is put away has a long list in the database; the file has a short one */
+    w.__l=JSON.stringify(Array.from({length:90},(_,i)=>chat('old'+i,'old')));await w.eval(`IDB.set(spillAt71('assistantchats','${pid}'),__l)`);w.eval(`(()=>{const m=spill54Meta();m[spillId71('assistantchats','${pid}')]={n:90,at:1};spill54SetMeta(m);localStorage.setItem(pKey('${pid}','assistantchats'),JSON.stringify(JSON.parse(__l).slice(0,5)));})()`);
+    w.__f=file;await w.eval(`persistImportZipJson(__f,'replace')`);await sleep(150);ls=dumpLs(w);ls['gb.activeProject']=JSON.stringify(pid);
+    for(const k of Object.keys(ls))if(k.startsWith('gb.p.'+pid+'.'))ls['gb.'+k.slice(('gb.p.'+pid+'.').length)]=ls[k];
+    w.close();w=await boot(f,{idb,ls});await sleep(300);ok('Replace leaves none of the old list in a project that was put away',w.eval(`ACHATS.map(c=>c.id).join()`)==='new1',w.eval(`ACHATS.length+' '+ACHATS.slice(0,3).map(c=>c.id)`));w.close();
+  }));
   await Promise.all(A);
   console.log(bad?bad+' FAILED':'all ok');process.exit(bad?1:0);
 })();

@@ -48,6 +48,10 @@ before(CASES, r"""  add({id:'light-dark-keeps-both-halves',sub:'appearance',uses
     what:'the workspace backup, which says it is everything you made, includes your chats, runs and artifacts',
     run:()=>['assistantchats','runs','artlib','assetIndex','genAssets'].every(k=>g.BACKUP71.includes(k)),expect:v=>v===true,
     antiWhat:'and never a key or a setting that can hold one',anti:()=>g.BACKUP71.some(k=>/key|secret|token|settings|conn|provider/i.test(k)),antiExpect:v=>v===false});
+  add({id:'backup-comes-back',sub:'storage',uses:['BODY71'],
+    what:'the painting, the 3D scene, Studio history, pictures and investigations a backup holds are all accepted when it is restored',
+    run:()=>['paint71','ed3-scene69','ed3-scene69-at','studio-versions71','studio-versions71:p1','artlib:a1','asset.a1','genasset.a1','eeinv.i1','rea:evidence','wosStudio71'].filter(k=>!g.BODY71.test(k)).join(),expect:v=>v==='',
+    antiWhat:'and nothing that could hold a key or change the app is',anti:()=>['key','providers','persistDir','alt54:html','spill54:runs','catalog'].filter(k=>g.BODY71.test(k)).join(),antiExpect:v=>v===''});
   add({id:'creations-limit-raised',sub:'storage',uses:['crFits69'],
     what:'with IndexedDB there is room for more creations than localStorage could hold',
     run:()=>g.crFits69(200,1,600),expect:v=>v===true,
@@ -59,6 +63,7 @@ after(SAB, r"""  {id:'theme-two-halves',export:'tk71Twin',why:'the light/dark sw
   {id:'studio-change-unseen',export:'sv71Change',why:'replacing a project leaves no version to go back to',broken:()=>()=>''},
   {id:'unpriced-called-free',export:'modelBilling',why:'a paid model is labelled free',broken:()=>()=>({kind:'free'})},
   {id:'sent-picture-dropped',export:'media71',why:'the picture you sent never arrives',broken:()=>()=>null},
+  {id:'backup-drops-painting',export:'BODY71',why:'a backup holds your painting and quietly leaves it out when it is restored',broken:()=>/^(wosApp:|artlib:|asset\.|genasset\.)/},
   {id:'sent-prompt-wiped',export:'goTo',why:'what you sent is wiped as the page opens',broken:()=>v=>go(v)},
   {id:'sent-palette-dropped',export:'pal71',why:'the palette you sent changes nothing',broken:()=>()=>null},
 """)

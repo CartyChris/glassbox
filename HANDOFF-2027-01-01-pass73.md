@@ -33,18 +33,19 @@ The theme work of pass 71 went live inside pass 72. This pass adds what was left
 | A chat finishing in the background used the model of the chat on screen, so an on-device chat could reach the cloud | chat |
 | A prompt sent to Create was wiped as the page opened | `sent-prompt-stays` |
 | "To the ground" put a light at minus infinity | three |
+| Restoring a backup left the painting and the investigations out, and Replace brought old chats back in a project that was put away (found by the review of the pull request) | `backup-comes-back`, core |
 
 ## Numbers
-APP_BUILD `90ffd3ef660aec43`. Everything below ran in jsdom, on this page.
+APP_BUILD `53b993bb8cd50241`. Everything below ran in jsdom, on this page.
 
 | Check | Result |
 |---|---|
 | `check.py`, `gb-lint`, `tools/check-manual.mjs` | clean |
-| Self-test | 784 cases run; the same 8 that need a real layout fail here on pass 72 too; none new |
-| Sabotage | 629 tried, 625 caught. `layout-audit-blind`, `clamp-noop`, `fold-forgets-open` and `modal-notrap` need a real layout and are not caught on pass 72 here either |
+| Self-test | 785 cases run; the same 8 that need a real layout fail here on pass 72 too; none new |
+| Sabotage | 630, of which 626 are caught (629 were run on the build before the last fix, the newest one on this build). `layout-audit-blind`, `clamp-noop`, `fold-forgets-open` and `modal-notrap` need a real layout and are not caught on pass 72 here either |
 | End-to-end tests, nine areas | all pass |
 | A full profile, 72 to 73, back to 72, forward again | every item there |
-| Contrast, 86 looks, every tab, pressed and hover states, 4.5:1 | 2 left, both `#jvs-core` at 4.46, a decoration. Pass 70 had 308,772 below 3:1 |
+| Contrast, 86 looks, every tab, pressed and hover states, 4.5:1 (on the build before the last fix, which changed no look) | 2 left, both `#jvs-core` at 4.46, a decoration. Pass 70 had 308,772 below 3:1 |
 | WebOS contrast, 29 themes, light and dark | 11,622 before, 0 after |
 
 ## Nothing missing

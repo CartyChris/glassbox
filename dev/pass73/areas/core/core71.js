@@ -184,7 +184,7 @@ function scrub71(v,d){
     o[k]=scrub71(x,(d||0)+1);});
   return o;
 }
-const BODY71=/^(wosApp:|wosFiles:|a3dAsset:|lxApp:|artlib:|asset\.|genasset\.|plugin:|plug53:|att59:|print3d:)|^(specs36|tutor38|studio-versions71(:[\w-]{1,40})?|ed3-scene69(-at)?)$/;
+const BODY71=/^(wosApp:|wosFiles:|a3dAsset:|lxApp:|artlib:|asset\.|genasset\.|plugin:|plug53:|att59:|print3d:)|^(specs36|tutor38|studio-versions71(:[\w-]{1,40})?|paint71|rea:evidence|eeinv\.[\w-]{1,60}|ed3-scene69(-at)?)$/;
 /* Everything else this browser holds that a person made, and the other projects. */
 async function backupMore71(out,o){
   out.project=ACTIVE_PROJECT;
@@ -194,7 +194,7 @@ async function backupMore71(out,o){
   let left=0,used=JSON.stringify(out.idb).length;
   for(const k of keys){
     if(typeof k!=='string'||!BODY71.test(k)||k in out.idb)continue;
-    try{const v=await IDB.getStrict(k);if(v==null)continue;const n=JSON.stringify(v).length;if(used+n>o.max){left++;continue;}used+=n;out.idb[k]=v;}catch(_){left++;}
+    try{let v=await IDB.getStrict(k);if(v==null)continue;if(/^(rea:|eeinv\.)/.test(k))v=scrub71(v);const n=JSON.stringify(v).length;if(used+n>o.max){left++;continue;}used+=n;out.idb[k]=v;}catch(_){left++;}
   }
   if(left)out.leftOut=Math.max(out.leftOut||0,left);
   if(o.projects)await projectsOut71(out);
@@ -245,10 +245,13 @@ async function restore71(b,mode){
     let cur=null;try{cur=JSON.parse(localStorage.getItem(pKey(pid,k)));}catch(_){}
     if(SPILL54.keys[k]&&SPILL54.ok){const f=await IDB.get(spillAt71(k,pid),null);if(typeof f==='string')try{cur=spill54Merge(cur,JSON.parse(f));}catch(_){}}
     let next=merge?merge71(cur,v):v;
-    if(SPILL54.keys[k]&&SPILL54.ok&&Array.isArray(next)&&JSON.stringify(next).length>SPILL54.cap){
+    const long=SPILL54.keys[k]&&SPILL54.ok,far=long&&Array.isArray(next)&&(JSON.stringify(next).length>SPILL54.cap||(k==='assistantchats'&&next.length>60));
+    if(far){
       if(await IDB.set(spillAt71(k,pid),JSON.stringify(next))===false){failed.push(k);return;}
       const m=spill54Meta();m[spillId71(k,pid)]={n:next.length,at:Date.now()};spill54SetMeta(m);next=spill54Head(next,SPILL54.cap);}
-    try{localStorage.setItem(pKey(pid,k),JSON.stringify(next));}catch(_){failed.push(k);}
+    try{localStorage.setItem(pKey(pid,k),JSON.stringify(next));}catch(_){failed.push(k);return;}
+    /* the whole list fits here now: a longer one left in the database would be added back to it when that project opens */
+    if(long&&!far){if(await IDB.set(spillAt71(k,pid),null)===false){failed.push(k);return;}const m=spill54Meta();if(m[spillId71(k,pid)]){delete m[spillId71(k,pid)];spill54SetMeta(m);}}
   };
   const brain=async(pid,v)=>{if(!v||typeof v!=='object')return;
     try{const cur=merge?await IDB.getStrict(brainKey(pid)):null;if(await IDB.set(brainKey(pid),cur?merge71(cur,v):v)===false)failed.push('brain');}catch(_){failed.push('brain');}};
