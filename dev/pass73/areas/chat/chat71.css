@@ -1,0 +1,41 @@
+<style id="chat71">
+/* ═══ PASS 71 — chats: find, try again, long threads, one hand ═══ */
+.chDay71{font-size:12px;font-weight:600;color:var(--ink3);padding:10px 4px 2px}
+.asst-chat .chSnip71{display:block;width:100%;white-space:normal;opacity:1;color:var(--ink2);font-size:12px;line-height:1.35;overflow:hidden;max-height:2.7em}
+.chSnip71 mark,.chats71 mark{background:color-mix(in srgb,var(--acc) 30%,transparent);color:var(--ink);border-radius:3px;padding:0 1px}
+.chTag71{display:inline-block;font-size:12px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--ink) 11%,transparent);border-radius:999px;padding:1px 8px;margin-top:2px}
+#asst-all71{display:none}
+.chMore71{align-self:center;flex:0 0 auto}
+.alt71{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--ink2)}
+.asst-thread .chHit71{outline:2px solid var(--acc);outline-offset:4px;border-radius:12px}
+#asst-next71{flex:0 0 auto;min-height:36px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font:600 13px var(--sans);color:var(--ink);background:color-mix(in srgb,var(--ink) 11%,transparent)}
+#asst-next71[hidden]{display:none}
+.chats71{display:flex;flex-direction:column;gap:10px;min-width:0}
+.chats71>.row{justify-content:space-between;align-items:center;flex-wrap:nowrap}
+.chats71 h3{margin:0}
+#chats71-q{width:100%;min-height:44px;font-size:16px;border-radius:12px}
+#chats71-list{display:flex;flex-direction:column;gap:4px;max-height:60vh;max-height:60dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.chRow71{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;flex:0 0 auto;min-height:56px;padding:9px 12px;text-align:left;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.chRow71:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.chRow71.on{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.chRow71 .t71{display:flex;gap:8px;width:100%;align-items:baseline}
+.chRow71 b{flex:1 1 auto;min-width:0;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chRow71 i{flex:0 0 auto;font-style:normal;font-size:12px;color:var(--ink3)}
+.chRow71 small{width:100%;font-size:13px;line-height:1.35;color:var(--ink2);overflow:hidden;max-height:2.7em;overflow-wrap:anywhere}
+.chRow71 .t40-pin{width:13px;height:13px;margin-right:4px}
+.chUndo71{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px}
+.chActs71{margin-top:10px;gap:8px}
+/* the remove mark on a model chip was ten pixels wide */
+#cmp-chosen [data-x],#cn-members [data-x]{display:inline-grid;place-items:center;min-width:36px;min-height:36px;margin:-8px -10px -8px 0!important;border-radius:50%}
+@media (max-width:899px){
+  #asst-all71{display:inline-flex}
+  .asst-list .chDay71,.asst-list .chSnip71{display:none}
+}
+@media (pointer:coarse){
+  .t40-uact button,.t40-act button{width:40px;height:40px;min-width:40px;min-height:40px}
+  .asst-thread .am.t40u{margin-bottom:40px}
+  .t40-uact{bottom:-41px}
+  .cmp40-send,.cmp40-ib{width:44px;height:44px;min-width:44px}
+  #asst-next71{min-height:44px}
+}
+</style>

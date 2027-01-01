@@ -1,0 +1,9 @@
+<style id="keep71css">
+/* Studio's history, and file buttons that a finger can find */
+#st-hist71{display:grid;gap:8px;max-height:40vh;overflow:auto}
+.sv71{border:1px solid var(--edge);border-radius:10px;padding:8px 10px;background:var(--panel);font-size:12.5px;line-height:1.4;overflow-wrap:anywhere}
+.sv71 b{display:block;color:var(--ink)}
+.sv71 span{color:var(--ink2)}
+.sv71 .row{gap:6px;margin-top:6px}
+@media(hover:none){.st-file b{opacity:1;padding:4px 7px;margin:-4px 0}}
+</style>
